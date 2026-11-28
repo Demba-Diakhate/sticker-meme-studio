@@ -4,6 +4,7 @@ import { EditorCanvas } from './EditorCanvas';
 import { ExportDialog } from './ExportDialog';
 import { History } from './History';
 import { ImageControls } from './ImageControls';
+import { PublishDialog } from './PublishDialog';
 import { Layers } from './Layers';
 import { Properties } from './Properties';
 import { ShapeControls } from './ShapeControls';
@@ -30,6 +31,7 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
         <div className="flex shrink-0 flex-wrap gap-2">
           <SaveDialog editor={editor} mode={mode} />
           <ExportDialog editor={editor} mode={mode} />
+          <PublishDialog editor={editor} mode={mode} />
         </div>
       </div>
 

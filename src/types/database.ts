@@ -167,6 +167,42 @@ export type Database = {
           category_id?: string | null;
         };
       };
+      uploads: {
+        Row: {
+          id: string;
+          user_id: string;
+          creation_id: string | null;
+          type: CreationType;
+          storage_path: string;
+          thumbnail_path: string;
+          image_url: string;
+          thumbnail_url: string;
+          mime_type: 'image/png' | 'image/jpeg' | 'image/webp';
+          width: number;
+          height: number;
+          byte_length: number;
+          status: 'pending' | 'used' | 'deleted';
+          created_at: string;
+          used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          creation_id?: string | null;
+          type: CreationType;
+          storage_path: string;
+          thumbnail_path: string;
+          image_url: string;
+          thumbnail_url: string;
+          mime_type: 'image/png' | 'image/jpeg' | 'image/webp';
+          width: number;
+          height: number;
+          byte_length: number;
+          status?: 'pending' | 'used' | 'deleted';
+          used_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['uploads']['Insert']>;
+      };
       likes: {
         Row: { id: string; user_id: string; creation_id: string; created_at: string };
         Insert: { id?: string; user_id: string; creation_id: string };

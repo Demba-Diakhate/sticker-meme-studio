@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Heart, Image as ImageIcon } from 'lucide-react';
+import { Heart, Image as ImageIcon, Share2 } from 'lucide-react';
 import type { CreationItem } from '@/features/library/types';
 
 function formatDate(value: string): string {
@@ -50,9 +50,17 @@ export function CreationDetail({ creation }: { creation: CreationItem }) {
           </div>
         </dl>
 
-        <Link href={`/${creation.type}s`} className="inline-flex text-sm font-semibold text-violet-300 hover:text-violet-200">
-          Retour à la bibliothèque
-        </Link>
+        <div className="flex flex-wrap gap-4">
+          <Link href={`/${creation.type}s`} className="inline-flex text-sm font-semibold text-violet-300 hover:text-violet-200">
+            Retour à la bibliothèque
+          </Link>
+          <Link
+            href={`/share/${creation.id}`}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-violet-300 hover:text-violet-200"
+          >
+            <Share2 aria-hidden className="size-4" /> Partager / télécharger
+          </Link>
+        </div>
       </div>
     </article>
   );

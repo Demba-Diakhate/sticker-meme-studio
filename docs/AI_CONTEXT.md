@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 5 terminée, Phase 6 en cours.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 6 terminée, Phase 7 en cours.
 
 ## Règles non négociables
 
@@ -21,16 +21,16 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 5 terminée : bibliothèque publique avec catégories, modèles actifs, filtres, tri, pagination et pages de détail |
+| Dernier jalon | Phase 6 terminée : upload validé par Sharp, publication API, page `/share/[id]` avec SEO, partage et téléchargement anonyme idempotent |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migration initiale | appliquée en local via `npx supabase db reset` ; migration Phase 4 appliquée aussi (`thumbnails` rendu privé) ; aucune migration en Phase 5 |
-| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés ; non testés sur projet hébergé |
-| Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, 11 composants dans `src/components/editor/` |
-| Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement depuis l'éditeur validés au niveau HTTP |
+| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4) et `20261128020000_uploads_and_publication.sql` (Phase 6) |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication et refus d'écriture directe dans `creations` ; non testés sur projet hébergé |
+| Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
+| Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
-| Prochaine phase | Phase 6 — Publication et partage (upload, validation, publication, SEO, partage, téléchargement) |
-| Roadmap | `docs/ROADMAP.md` — Phase 6 🟡, Phases 0/1/2/3/4/5 ✅, Gate G1 ✅ (local) |
+| Prochaine phase | Phase 7 — Interactions et administration (likes, favoris, signalements, modération) |
+| Roadmap | `docs/ROADMAP.md` — Phase 7 🟡, Phases 0/1/2/3/4/5/6 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -84,6 +84,32 @@
 - Limite observée : aucun scénario Playwright dans cette phase ; les pages ont été vérifiées par réponses HTTP et contenu rendu, pas par interactions UI automatisées.
 - Rapport détaillé : `docs/PHASE-5.md`.
 
+## Phase 6 — déjà réalisé
+
+- Sharp `0.35.5` : signature binaire, décodage réel, limites 5 Mo / 64–4096 px,
+  contraintes sticker carré transparent, miniature PNG 400 px et chemins générés
+  par le serveur. La validation pure est séparée du service Sharp pour les tests Node.
+- `POST /api/uploads` et `DELETE /api/uploads/[id]` avec suivi `uploads`
+  (`pending`/`used`/`deleted`) ; le bucket public `creations` n'accepte plus
+  d'écriture client. Migration `20261128020000_uploads_and_publication.sql`.
+- `POST /api/creations` et `GET/PATCH/DELETE /api/creations/[id]` : liste blanche
+  stricte, slug serveur, catégorie active compatible, projet possédé, publication
+  visible seulement après validation. Tout échec supprime l'upload et ses fichiers,
+  ainsi qu'une création insérée mais non finalisée.
+- `/share/[id]` avec SEO/Open Graph/Twitter et vrai `404` ; `ShareActions` propose
+  copie, Web Share API avec repli, WhatsApp, Facebook, X et téléchargement. Aucun
+  partage direct vers Instagram n'est annoncé.
+- `POST /api/creations/[id]/download` : anonyme, clé d'idempotence UUID, octets
+  réels en `attachment`, `X-Download-Counted` ; comptage par `record_download()`
+  `SECURITY DEFINER` et trigger serveur, jamais par le client.
+- Miniatures publiques : image et miniature des créations publiées vont dans le
+  bucket public `creations`, car `thumbnails` reste privé depuis la Phase 4.
+- `npm test` 37/37, `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ;
+  intégration UI/API, SEO, partage, téléchargement idempotent, sécurité binaire/JSON/
+  Storage et nettoyage des orphelins vérifiés en local ; fixtures supprimées (0 résidu).
+- Aucune suite E2E persistée ni projet Supabase hébergé testé.
+- Rapport détaillé : `docs/PHASE-6.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -102,7 +128,7 @@
 - Migration : `public.is_admin()` définie après les tables ; `storage.objects` garde son RLS natif et ses policies uniquement.
 - `/admin` filtré dans le proxy via `rpc('is_admin')` avant rendu (redirection HTTP `307`) ; `requireAdmin()` reste le contrôle final.
 - `await io()` dans `AdminContent()` car la validation JWT du SDK Supabase lit `Date.now()` en prerender.
-- Publication, likes/favoris et modération restent des placeholders de Phase 1 ; la persistance serveur des projets est livrée en Phase 4.
+- Likes/favoris et modération restent des placeholders de Phase 1 ; la persistance serveur des projets est livrée en Phase 4 et la publication en Phase 6.
 - Phase 2 : Fabric chargé par `import('fabric')` dans un effet, canvas libéré avec `off()` + `dispose()` ; liste blanche de sérialisation alignée sur Fabric 7.4.0 (inclure `path`, sinon l'export JSON échoue) ; types de documents limités à ceux créés par le moteur.
 - Phase 2 : les images locales sont converties en data URL (jamais de `blob:` persistant) ; URL distantes limitées au HTTPS public ; couleurs limitées à hex/rgb sans URL.
 - Phase 3 : Fabric 7.4.0 positionne les objets avec `originX/originY = 'center'` par défaut ; la création d'objets fixe explicitement `'left'/'top'`.
@@ -116,7 +142,10 @@
 - Phase 5 : `listTemplates()` filtre explicitement `status = 'active'` et la catégorie active en plus de la RLS ; `listCreations()` utilise `count: 'exact'` et `range()` serveur. La recherche neutralise les jokers `%` et `_`.
 - Phase 5 : les pages de détail utilisent `await connection()` et `export const instant = false` pour décider du `404` avant le flux. Un `notFound()` dans un composant streamé ne donnait qu'un corps 404 avec un statut HTTP `200`.
 - Phase 5 : `loadDetailCreation()` est mémoïsé par requête avec `cache()` de React pour partager la lecture entre `generateMetadata()` et la page. Attention : ne jamais envelopper `notFound()` dans un `try/catch` qui l'absorberait.
-- Phase 6 devra choisir explicitement la stratégie des miniatures publiques désormais que le bucket `thumbnails` est privé.
+- Phase 6 : le bucket `thumbnails` reste privé ; les miniatures des créations publiées utilisent le bucket public `creations` avec un chemin validé par `src/lib/storage/creations.ts`. Les projets privés restent sur leur chemin signé.
+- Phase 6 : `src/lib/supabase/service-role.ts` est `server-only` et utilise un client non typé ; aucune clé `service_role` ni fonction de création n'apparaît dans le bundle client (vérifié dans `.next/static`).
+- Phase 6 : la publication est API-only, avec liste blanche de champs et slug serveur ; `publishCreation()` nettoie uploads, fichiers et création non finalisée sur tout échec.
+- Phase 6 : `record_download()` et le trigger `downloads_update_counter` sont la seule source des compteurs ; la clé d'idempotence est un UUID fourni par le client mais validée serveur.
 
 ## Fichiers clés
 
@@ -128,6 +157,7 @@
 - `docs/PHASE-3.md` — rapport de la Phase 3 (deux éditeurs et tests navigateur).
 - `docs/PHASE-4.md` — rapport de la Phase 4 (API projets, ressources privées et tests observés).
 - `docs/PHASE-5.md` — rapport de la Phase 5 (bibliothèque publique et tests HTTP observés).
+- `docs/PHASE-6.md` — rapport de la Phase 6 (publication, partage et tests observés).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -135,9 +165,11 @@
 - `.opencode/commands/handoff.md` — commande `/handoff`.
 - `supabase/migrations/20261128000000_initial_schema.sql` — schéma, RLS et Storage.
 - `supabase/migrations/20261128010000_private_project_thumbnails.sql` — passage du bucket `thumbnails` en privé.
+- `supabase/migrations/20261128020000_uploads_and_publication.sql` — suivi des uploads et retrait des écritures client sur `creations`.
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
 - `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
 - `src/features/library/**`, `src/app/api/{categories,creations,templates}/**`, `src/components/library/**` — bibliothèque publique et pages de détail.
+- `src/features/uploads/**`, `src/features/creations/**`, `src/lib/image/**`, `src/lib/storage/**`, `src/app/api/uploads/**`, `src/app/api/creations/[id]/download/**`, `src/components/sharing/**`, `src/app/(public)/share/[id]/page.tsx` — publication, partage et téléchargement.
 
 ## Reprise après nouvelle session
 
@@ -148,7 +180,7 @@
 
 ## Prochaine action
 
-Démarrer la **Phase 6** (seule phase `🟡 EN COURS`) : installer Sharp, créer `src/lib/image/` et `src/lib/storage/`, puis `POST /api/uploads` et `DELETE /api/uploads/[id]` avec validation binaire serveur (signature, format, taille, dimensions, nom généré). Créer `POST /api/creations` et `GET/PATCH/DELETE /api/creations/[id]`, appliquer le workflow export navigateur → upload → validation → insertion `published`, nettoyer les fichiers orphelins et choisir explicitement la stratégie de miniatures publiques. Créer `/share/[id]` avec métadonnées SEO/Open Graph, partage par lien/Web Share/WhatsApp/Facebook/X et `POST /api/creations/[id]/download` avec clé d'idempotence. Les compteurs doivent rester pilotés par le serveur via triggers/fonctions sécurisées ; ne jamais annoncer de partage direct vers Instagram sans API. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-6.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
+Démarrer la **Phase 7** (seule phase `🟡 EN COURS`, aucun travail effectué pour l'instant) : vérifier/adapter les tables `likes`, `favorites`, `reports` et `moderation_logs` déjà présentes dans la migration initiale ; toute modification passe par une nouvelle migration versionnée. Implémenter `POST/DELETE /api/creations/[id]/like`, `POST/DELETE .../favorite`, `GET /api/favorites`, `POST /api/reports`, puis `GET /api/admin/reports` et `PATCH /api/admin/reports/[id]` avec `requireAdmin()` vérifié dans chaque route admin. Remplacer `/favorites` et `/admin` par des interfaces réelles : masquage d'une création, retrait d'un contenu interdit, consultation des signalements et journalisation de chaque action dans `moderation_logs`. Ne jamais supprimer automatiquement un contenu sur simple signalement non vérifié ; ne jamais modifier les compteurs depuis le client. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-7.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas ouvrir la Phase 8 avant clôture documentée de la Phase 7.
 
 ## Mise à jour de la mémoire
 

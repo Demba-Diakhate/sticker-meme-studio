@@ -8,8 +8,8 @@ sauvegardés, publication instantanée, bibliothèque publique, partage et modé
 - Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript
 - Tailwind CSS 4
 - Supabase (Auth SSR, PostgreSQL + RLS, Storage)
-- Fabric.js sera intégré à la Phase 2
-- Sharp sera intégré à la Phase 6 pour la validation serveur des images
+- Fabric.js `7.4.0` pour le moteur graphique commun aux deux éditeurs
+- Sharp `0.35.5` pour la validation serveur des images et les miniatures publiques
 - Cible de déploiement : Vercel + Supabase
 
 ## Démarrage
@@ -32,7 +32,9 @@ redirigent vers `/login` avec un message explicite.
 
 Les migrations sont versionnées dans `supabase/migrations/`. La migration initiale
 crée les tables, index, triggers de compteurs, politiques RLS, buckets Storage et
-une vue publique des profils (sans le rôle).
+une vue publique des profils (sans le rôle). Les migrations suivantes rendent le
+bucket `thumbnails` privé (Phase 4) et ajoutent le suivi des uploads validés ainsi
+que le retrait des écritures client sur `creations` (Phase 6).
 
 Pour appliquer les migrations sur un projet lié :
 
@@ -63,8 +65,8 @@ src/
 │   ├── supabase/        # clients navigateur, serveur, proxy, configuration
 │   ├── validations/     # schémas Zod
 │   ├── permissions/     # routes protégées et règles d'accès
-│   ├── storage/         # à venir (Phase 6)
-│   ├── image/           # à venir (Phase 6, Sharp)
+│   ├── storage/         # validation des chemins du bucket public `creations`
+│   ├── image/           # validation binaire Sharp et génération des miniatures
 │   └── utils/
 ├── types/               # types partagés et types database
 └── proxy.ts             # rafraîchissement de session + garde optimiste (Next.js 16)
@@ -89,11 +91,11 @@ src/
 - [x] Phase 3 — Meme Maker et Sticker Maker
 - [x] Phase 4 — projets et sauvegarde
 - [x] Phase 5 — bibliothèque publique
-- [ ] Phase 6 — publication, partage et téléchargements (en cours)
-- [ ] Phase 7 — likes, favoris, signalements et administration
+- [x] Phase 6 — publication, partage et téléchargements
+- [ ] Phase 7 — likes, favoris, signalements et administration (en cours)
 - [ ] Phase 8 — tests, optimisation et déploiement
 
-Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-5.md`. La roadmap
+Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-6.md`. La roadmap
 complète des phases 0 à 8, les gates et les critères de sortie sont dans
 `docs/ROADMAP.md`.
 

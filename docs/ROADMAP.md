@@ -26,8 +26,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ✅ terminé | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
 | 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ✅ terminé | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
-| 6 | Publication et partage | Upload, validation, publication, SEO, download | 🟡 EN COURS | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
-| 7 | Interactions et administration | Likes, favoris, signalements, modération | ⬜ à faire | Phase 6 | Application administrable | `docs/PHASE-7.md` |
+| 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
+| 7 | Interactions et administration | Likes, favoris, signalements, modération | 🟡 EN COURS | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
 
 ## Périmètre verrouillé du MVP
@@ -245,23 +245,23 @@ Résultats observés : `npm test` 28/28, `npx tsc --noEmit`, `npm run lint` et `
 
 ---
 
-## Phase 6 — Publication et partage 🟡 EN COURS
+## Phase 6 — Publication et partage ✅ terminé
 
 **Objectif** : cycle complet création → validation → publication → partage → téléchargement.
 
 ### Tâches
 
-- [ ] Installer Sharp et créer `src/lib/image/` et `src/lib/storage/`.
-- [ ] Créer `POST /api/uploads` et `DELETE /api/uploads/[id]`.
-- [ ] Valider signature binaire, format, taille, dimensions et nom de fichier généré côté serveur.
-- [ ] Créer `POST /api/creations`, `GET/PATCH/DELETE /api/creations/[id]`.
-- [ ] Appliquer le workflow de publication : export navigateur → upload → validation → insertion `published` → visibilité.
-- [ ] Nettoyer les fichiers orphelins en cas d'échec.
-- [ ] Créer `/share/[id]` et les métadonnées SEO : titre, description, Open Graph, canonique, type.
-- [ ] Implémenter copie de lien, Web Share API, WhatsApp, Facebook, X et fallback téléchargement.
-- [ ] Créer `POST /api/creations/[id]/download` avec clé d'idempotence.
-- [ ] Comptage serveur uniquement via triggers/fonctions sécurisées.
-- [ ] Ne jamais prétendre de partage direct vers Instagram ou plateforme sans API.
+- [x] Installer Sharp et créer `src/lib/image/` et `src/lib/storage/`.
+- [x] Créer `POST /api/uploads` et `DELETE /api/uploads/[id]`.
+- [x] Valider signature binaire, format, taille, dimensions et nom de fichier généré côté serveur.
+- [x] Créer `POST /api/creations`, `GET/PATCH/DELETE /api/creations/[id]`.
+- [x] Appliquer le workflow de publication : export navigateur → upload → validation → insertion `published` → visibilité.
+- [x] Nettoyer les fichiers orphelins en cas d'échec.
+- [x] Créer `/share/[id]` et les métadonnées SEO : titre, description, Open Graph, canonique, type.
+- [x] Implémenter copie de lien, Web Share API, WhatsApp, Facebook, X et fallback téléchargement.
+- [x] Créer `POST /api/creations/[id]/download` avec clé d'idempotence.
+- [x] Comptage serveur uniquement via triggers/fonctions sécurisées.
+- [x] Ne jamais prétendre de partage direct vers Instagram ou plateforme sans API.
 
 ### Critères de sortie
 
@@ -274,9 +274,11 @@ Résultats observés : `npm test` 28/28, `npx tsc --noEmit`, `npm run lint` et `
 
 **Livrable** : `docs/PHASE-6.md` + cycle complet de création et partage.
 
+Résultats observés : `npm test` 37/37, `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ; migration `20261128020000` appliquée en local ; publication UI et API, page de partage SEO, actions de partage, téléchargement anonyme idempotent, sécurité binaire/JSON/Storage et nettoyage des orphelins vérifiés. Aucune fixture ni création fictive n'est conservée. Détails et limites dans `docs/PHASE-6.md`.
+
 ---
 
-## Phase 7 — Interactions et administration ⬜
+## Phase 7 — Interactions et administration 🟡 EN COURS
 
 **Objectif** : rendre l'application interactive et administrable sans contourner RLS.
 
