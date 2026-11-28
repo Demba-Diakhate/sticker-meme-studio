@@ -1,0 +1,230 @@
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_OBJECT_PROPERTIES,
+  ALLOWED_OBJECT_TYPES,
+  EDITOR_DOCUMENT_VERSION,
+  EDITOR_LIMITS,
+} from './constants.ts';
+import type { EditorDocument } from '@/types/editor';
+
+export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const allowedTypes = new Set<string>(ALLOWED_OBJECT_TYPES);
+const allowedProperties = new Set<string>(ALLOWED_OBJECT_PROPERTIES);
+const allowedMime = new Set<string>(ALLOWED_IMAGE_MIME_TYPES);
+const dangerousFragments = ['blob:', 'javascript:', 'data:text/html', 'vbscript:'];
+const backgroundPattern = /^(?:|transparent|#[0-9a-fA-F]{3,8}|rgba?\([^)]+\))$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function fail<T>(error: string): ValidationResult<T> {
+  return { ok: false, error };
+}
+
+function containsDangerousFragment(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return dangerousFragments.some((fragment) => value.toLowerCase().includes(fragment));
+  }
+  if (Array.isArray(value)) {
+    return value.some(containsDangerousFragment);
+  }
+  if (isRecord(value)) {
+    return Object.values(value).some(containsDangerousFragment);
+  }
+  return false;
+}
+
+/** Vérifie toute source d'image, y compris dans les objets imbriqués (clipPath, styles). */
+function validateNestedSources(value: unknown, index: number): ValidationResult<void> {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const result = validateNestedSources(item, index);
+      if (!result.ok) return result;
+    }
+    return { ok: true, value: undefined };
+  }
+  if (!isRecord(value)) return { ok: true, value: undefined };
+
+  for (const [key, nested] of Object.entries(value)) {
+    if (key === 'src' && typeof nested === 'string') {
+      const source = validateImageSource(nested);
+      if (!source.ok) return fail(`Source d’image invalide dans l’objet ${index + 1}.`);
+      continue;
+    }
+    const result = validateNestedSources(nested, index);
+    if (!result.ok) return result;
+  }
+  return { ok: true, value: undefined };
+}
+
+/** Valide un fichier image local avant tout décodage par le navigateur. */
+export function validateImageFile(file: {
+  name: string;
+  type: string;
+  size: number;
+}): ValidationResult<void> {
+  if (!allowedMime.has(file.type)) {
+    return fail('Format refusé : utilisez un PNG, un WEBP ou un JPEG.');
+  }
+  if (file.size <= 0 || file.size > EDITOR_LIMITS.maxImageBytes) {
+    return fail('Fichier trop volumineux (8 Mo maximum).');
+  }
+  if (file.name.length > 200 || file.name.includes('\u0000')) {
+    return fail('Nom de fichier invalide.');
+  }
+  return { ok: true, value: undefined };
+}
+
+/** Valide les dimensions d'une image décodée ou d'un canvas. */
+export function validateDimensions(width: number, height: number): ValidationResult<void> {
+  const { minDimension, maxImageDimension, maxDimension } = EDITOR_LIMITS;
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < minDimension ||
+    height < minDimension ||
+    width > maxImageDimension ||
+    height > maxDimension
+  ) {
+    return fail('Dimensions non autorisées (64 à 4096 pixels).');
+  }
+  return { ok: true, value: undefined };
+}
+
+/**
+ * Accepte uniquement les URL HTTPS publiques. Les URL blob:, http:, locales ou
+ * pointant vers une IP sont refusées : elles ne doivent jamais alimenter Fabric.
+ */
+export function validateRemoteImageUrl(raw: string): ValidationResult<string> {
+  const value = raw.trim();
+  if (!value) return fail('URL vide.');
+  if (value.length > EDITOR_LIMITS.maxRemoteUrlLength) {
+    return fail('URL trop longue.');
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return fail('URL invalide.');
+  }
+
+  if (url.protocol !== 'https:') return fail('Seules les URL HTTPS sont autorisées.');
+  if (url.username || url.password) return fail('L’URL ne doit pas contenir d’identifiants.');
+
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.includes(':') ||
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
+  ) {
+    return fail('Hôte non autorisé.');
+  }
+
+  return { ok: true, value: url.toString() };
+}
+
+/** Source d'image acceptée par le canvas : data URL image ou URL HTTPS distante. */
+export function validateImageSource(raw: string): ValidationResult<string> {
+  const value = raw.trim();
+  if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+    return { ok: true, value };
+  }
+  return validateRemoteImageUrl(value);
+}
+
+/** Accepte uniquement les couleurs CSS sans URL ni expression. */
+export function validateColor(raw: string): ValidationResult<string> {
+  const value = raw.trim();
+  const hex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  const rgb = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i;
+  if (!hex.test(value) && !rgb.test(value)) return fail('Couleur invalide.');
+  return { ok: true, value };
+}
+
+/** Valide un texte saisi avant ajout au canvas. */
+export function validateText(raw: string): ValidationResult<string> {
+  const value = raw.trim();
+  if (!value) return fail('Le texte ne peut pas être vide.');
+  if (value.length > EDITOR_LIMITS.maxTextLength) {
+    return fail('Texte trop long (500 caractères maximum).');
+  }
+  if (value.includes('\u0000')) return fail('Texte invalide.');
+  return { ok: true, value };
+}
+
+/**
+ * Valide un document Fabric sérialisé avant sauvegarde ou restauration.
+ * Aucune propriété inconnue, aucune source blob:/javascript:, limites appliquées.
+ */
+export function validateCanvasDocument(value: unknown): ValidationResult<EditorDocument> {
+  if (!isRecord(value)) return fail('Document invalide.');
+  if (value.version !== EDITOR_DOCUMENT_VERSION) return fail('Version de document non prise en charge.');
+  if (value.mode !== 'meme' && value.mode !== 'sticker') return fail('Mode d’éditeur invalide.');
+
+  const dimensions = validateDimensions(Number(value.width), Number(value.height));
+  if (!dimensions.ok) return fail(dimensions.error);
+
+  if (!Array.isArray(value.objects)) return fail('Liste d’objets invalide.');
+  if (value.objects.length > EDITOR_LIMITS.maxObjects) {
+    return fail('Nombre d’objets dépassé (80 maximum).');
+  }
+
+  if (value.background !== null && value.background !== undefined) {
+    if (typeof value.background !== 'string' || !backgroundPattern.test(value.background)) {
+      return fail('Couleur de fond invalide.');
+    }
+  }
+
+  let imageCount = 0;
+  for (const [index, rawObject] of value.objects.entries()) {
+    if (!isRecord(rawObject)) return fail(`Objet ${index + 1} invalide.`);
+    if (typeof rawObject.type !== 'string' || !allowedTypes.has(rawObject.type)) {
+      return fail(`Type d’objet non autorisé à la position ${index + 1}.`);
+    }
+    if (containsDangerousFragment(rawObject)) {
+      return fail(`Contenu non autorisé dans l’objet ${index + 1}.`);
+    }
+    for (const key of Object.keys(rawObject)) {
+      if (!allowedProperties.has(key)) {
+        return fail(`Propriété « ${key} » non autorisée dans l’objet ${index + 1}.`);
+      }
+    }
+    for (const key of ['left', 'top', 'width', 'height', 'scaleX', 'scaleY', 'angle', 'opacity']) {
+      const property = rawObject[key];
+      if (property !== undefined && (typeof property !== 'number' || !Number.isFinite(property))) {
+        return fail(`Propriété « ${key} » invalide dans l’objet ${index + 1}.`);
+      }
+    }
+    if (
+      rawObject.filters !== undefined &&
+      (!Array.isArray(rawObject.filters) || rawObject.filters.length > 0)
+    ) {
+      return fail(`Filtre non autorisé dans l’objet ${index + 1}.`);
+    }
+    const sources = validateNestedSources(rawObject, index);
+    if (!sources.ok) return sources;
+    if (rawObject.type === 'FabricImage' || rawObject.type === 'Image') imageCount += 1;
+  }
+
+  if (imageCount > EDITOR_LIMITS.maxImagesPerProject) {
+    return fail('Nombre d’images dépassé (20 maximum).');
+  }
+
+  return {
+    ok: true,
+    value: {
+      version: EDITOR_DOCUMENT_VERSION,
+      mode: value.mode,
+      width: Number(value.width),
+      height: Number(value.height),
+      background: typeof value.background === 'string' ? value.background : null,
+      objects: value.objects,
+    },
+  };
+}

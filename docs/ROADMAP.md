@@ -22,8 +22,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 0 | Audit | Comprendre l'existant et cadrer le plan | ✅ terminé | — | Rapport d'audit + plan | `docs/PHASE-0.md` |
 | 1 | Fondations | Auth SSR, schéma, RLS, routes protégées | ✅ terminé | Phase 0 | Auth fonctionnelle | `docs/PHASE-1.md` |
 | G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ✅ franchi (local) | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
-| 2 | Moteur graphique | Canvas Fabric.js et interactions communes | 🟡 EN COURS | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
-| 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ⬜ à faire | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
+| 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ✅ terminé | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
+| 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | 🟡 EN COURS | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
 | 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ⬜ à faire | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ⬜ à faire | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ⬜ à faire | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
@@ -130,22 +130,22 @@ Résultats détaillés et limites de la validation : `docs/PHASE-1.md`. Le gate 
 
 ---
 
-## Phase 2 — Moteur graphique 🟡 EN COURS
+## Phase 2 — Moteur graphique ✅ terminé
 
 **Objectif** : un moteur Fabric.js unique, réutilisable par les deux éditeurs.
 
 ### Tâches
 
-- [ ] Installer Fabric.js et documenter la version exacte.
-- [ ] Créer `src/hooks/use-editor.ts` comme unique source d'état et de commandes Fabric.
-- [ ] Créer `src/components/editor/` : `EditorLayout`, `Toolbar`, `Sidebar`, `Canvas`, `Properties`, `Layers`, `History`, `TextControls`, `ImageControls`, `ShapeControls`, `ExportDialog`.
-- [ ] Initialiser/détruire le canvas selon le cycle de vie React ; charger les composants Fabric côté client.
-- [ ] Implémenter ajout de texte, image, forme et emoji.
-- [ ] Implémenter sélection simple/multiple, déplacement, resize, rotation, duplication, suppression, verrouillage.
-- [ ] Implémenter calques, annulation/rétablissement et zoom.
-- [ ] Implémenter import d'images locales avec limites de dimensions et de nombre d'éléments.
-- [ ] Valider toute URL de ressource externe avant utilisation.
-- [ ] Implémenter les formats d'export génériques (JSON Fabric + image).
+- [x] Installer Fabric.js et documenter la version exacte (`7.4.0`).
+- [x] Créer `src/hooks/use-editor.ts` comme unique source d'état et de commandes Fabric.
+- [x] Créer `src/components/editor/` : `EditorLayout`, `Toolbar`, `Sidebar`, `EditorCanvas`, `Properties`, `Layers`, `History`, `TextControls`, `ImageControls`, `ShapeControls`, `ExportDialog`.
+- [x] Initialiser/détruire le canvas selon le cycle de vie React ; charger les composants Fabric côté client.
+- [x] Implémenter ajout de texte, image, forme et emoji.
+- [x] Implémenter sélection simple/multiple, déplacement, resize, rotation, duplication, suppression, verrouillage.
+- [x] Implémenter calques, annulation/rétablissement et zoom.
+- [x] Implémenter import d'images locales avec limites de dimensions et de nombre d'éléments.
+- [x] Valider toute URL de ressource externe avant utilisation.
+- [x] Implémenter les formats d'export génériques (JSON Fabric + image).
 
 ### Critères de sortie
 
@@ -156,13 +156,15 @@ Résultats détaillés et limites de la validation : `docs/PHASE-1.md`. Le gate 
 - Tests unitaires : validation JSON, dimensions, nombre d'éléments, props autorisées.
 - Test manuel : ajout, sélection, transformation, annulation, rétablissement, zoom.
 
-**Livrable** : `docs/PHASE-2.md` + éditeur graphique fonctionnel.
+**Livrable** : `docs/PHASE-2.md` + éditeur graphique fonctionnel. Résultats détaillés et tests observés dans ce rapport.
 
 ---
 
-## Phase 3 — Meme Maker et Sticker Maker ⬜
+## Phase 3 — Meme Maker et Sticker Maker 🟡 EN COURS
 
 **Objectif** : configurer le moteur commun pour deux produits distincts.
+
+Déjà en place depuis la Phase 2, sans préjuger de la validation de la phase : les deux routes sont câblées sur `EditorLayout`, les formats sont sélectionnables et le fond transparent est appliqué par défaut au sticker. Les contrôles spécifiques (contour/ombre, gomme, export WhatsApp) restent à livrer et à tester ici.
 
 ### Tâches
 

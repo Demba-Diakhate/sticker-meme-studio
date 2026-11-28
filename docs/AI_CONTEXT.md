@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 1 et Gate G1 validés en local.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 2 terminée, Phase 3 en cours.
 
 ## Règles non négociables
 
@@ -11,7 +11,7 @@
 - Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` au frontend ni contourner RLS.
 - Ne jamais pusher directement sur `main`. Travailler sur `dev`, committer avant de terminer une session.
 - Avant d'écrire du code Next.js, lire le guide concerné dans `node_modules/next/dist/docs/`.
-- Après changement de code : `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- Après changement de code : `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 - Maintenir ce fichier à jour avec la commande `/handoff`.
 - La roadmap exhaustive est `docs/ROADMAP.md` : ne travailler que sur la phase marquée `🟡 EN COURS` et ne jamais franchir un gate non validé.
 - Le rapport d'audit est `docs/PHASE-0.md` ; les rapports de phase suivants sont `docs/PHASE-N.md`.
@@ -21,13 +21,14 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 1 et Gate G1 validés sur Supabase local |
+| Dernier jalon | Phase 2 terminée : moteur Fabric.js opérationnel et vérifié dans le navigateur |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migration initiale | appliquée en local via `npx supabase db reset` |
+| Migration initiale | appliquée en local via `npx supabase db reset` ; aucune nouvelle migration en Phase 2 |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, 4 buckets et 9 policies ; non testés sur projet hébergé |
-| Prochaine phase | Phase 2 — moteur graphique Fabric.js |
-| Roadmap | `docs/ROADMAP.md` — Phase 2 🟡, Gate G1 ✅ (local) |
+| Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, 11 composants dans `src/components/editor/` |
+| Prochaine phase | Phase 3 — Meme Maker / Sticker Maker (contrôles spécifiques et exports produits) |
+| Roadmap | `docs/ROADMAP.md` — Phase 3 🟡, Phases 0/1/2 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -39,6 +40,16 @@
 - Gate G1 franchi en local : migration appliquée, Auth vérifiée, RLS testée avec deux comptes réels (8/8), garde admin confirmée en `307` pour un `user` et en `200` pour un admin, aucun `service_role` dans les 22 fichiers du bundle client.
 - `npx tsc --noEmit`, `npm run lint` et `npm run build` exécutés avec succès après les corrections.
 - Rapport détaillé : `docs/PHASE-1.md`.
+
+## Phase 2 — déjà réalisé
+
+- Fabric.js `7.4.0` installé et importé dynamiquement dans `useEditor` ; les composants n'importent jamais Fabric.
+- `src/hooks/use-editor.ts` : init/nettoyage du canvas, snapshot, ajout texte/emoji/forme/image, sélection, duplication, suppression, verrouillage, calques, historique, zoom, formats, export JSON/image et import JSON.
+- 11 composants dans `src/components/editor/` ; `/editor/meme` et `/editor/sticker` utilisent `EditorLayout`.
+- Validation pure dans `src/lib/editor/` : fichiers, dimensions, couleurs, textes, URL HTTPS/data image, documents JSON et limites (80 objets, 20 images, 8 Mo, 4096 px).
+- `npm test` 12/12, `npx tsc --noEmit`, `npm run lint`, `npm run build` au vert.
+- Vérification navigateur : ajout/transformation/annulation/rétablissement/zoom, export PNG (signature vérifiée), export/restauration JSON, image locale en data URL sans `blob:`, sticker 512 × 512 transparent (alpha 0), responsive 390/820/1440 sans débordement de page.
+- Rapport détaillé : `docs/PHASE-2.md`.
 
 ## Bloquants / environnement
 
@@ -58,7 +69,9 @@
 - Migration : `public.is_admin()` définie après les tables ; `storage.objects` garde son RLS natif et ses policies uniquement.
 - `/admin` filtré dans le proxy via `rpc('is_admin')` avant rendu (redirection HTTP `307`) ; `requireAdmin()` reste le contrôle final.
 - `await io()` dans `AdminContent()` car la validation JWT du SDK Supabase lit `Date.now()` en prerender.
-- Éditeur, publication, likes/favoris et modération restent des placeholders de Phase 1, pas des fonctionnalités terminées.
+- Publication, likes/favoris et modération restent des placeholders de Phase 1 ; l'éditeur graphique est livré en Phase 2 mais la persistance serveur des projets reste à faire en Phase 4.
+- Phase 2 : Fabric chargé par `import('fabric')` dans un effet, canvas libéré avec `off()` + `dispose()` ; liste blanche de sérialisation alignée sur Fabric 7.4.0 (inclure `path`, sinon l'export JSON échoue) ; types de documents limités à ceux créés par le moteur.
+- Phase 2 : les images locales sont converties en data URL (jamais de `blob:` persistant) ; URL distantes limitées au HTTPS public ; couleurs limitées à hex/rgb sans URL.
 
 ## Fichiers clés
 
@@ -66,6 +79,7 @@
 - `docs/ROADMAP.md` — séquence complète des phases 0 à 8, gates et critères de sortie.
 - `docs/PHASE-0.md` — rapport d'audit.
 - `docs/PHASE-1.md` — rapport de la Phase 1.
+- `docs/PHASE-2.md` — rapport de la Phase 2 (moteur graphique et tests observés).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -83,7 +97,7 @@
 
 ## Prochaine action
 
-Démarrer la **Phase 2** (seule phase `🟡 EN COURS`) : installer Fabric.js en documentant la version exacte, lire le guide Next.js concerné avant tout code, puis créer `src/hooks/use-editor.ts` et les composants de `src/components/editor/` sans dupliquer la logique Fabric. Le Gate G1 est déjà franchi en local : ne pas le rejouer sauf divergence d'environnement.
+Démarrer la **Phase 3** (seule phase `🟡 EN COURS`) : ajouter les contrôles spécifiques au meme (taille, alignement, contour, ombre du texte) et au sticker (gomme manuelle, contours, ombres, export PNG transparent et variante 512 × 512 WhatsApp) dans le moteur unique `useEditor`, sans dupliquer Fabric dans les composants. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-3.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
 
 ## Mise à jour de la mémoire
 
