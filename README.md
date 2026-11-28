@@ -1,34 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meme & Sticker Studio
 
-## Getting Started
+Application web de création de memes et de stickers : éditeur canvas, projets
+sauvegardés, publication instantanée, bibliothèque publique, partage et modération.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript
+- Tailwind CSS 4
+- Supabase (Auth SSR, PostgreSQL + RLS, Storage)
+- Fabric.js sera intégré à la Phase 2
+- Sharp sera intégré à la Phase 6 pour la validation serveur des images
+- Cible de déploiement : Vercel + Supabase
+
+## Démarrage
 
 ```bash
+npm install
+cp .env.example .env.local
+# renseigner NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Les variables `NEXT_PUBLIC_*` sont publiques par conception : elles n'accordent
+aucun accès tant que RLS est actif. `SUPABASE_SERVICE_ROLE_KEY` reste côté serveur
+et ne doit jamais être préfixée par `NEXT_PUBLIC_`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sans configuration Supabase, les pages publiques fonctionnent et les pages privées
+redirigent vers `/login` avec un message explicite.
 
-## Learn More
+## Base de données
 
-To learn more about Next.js, take a look at the following resources:
+Les migrations sont versionnées dans `supabase/migrations/`. La migration initiale
+crée les tables, index, triggers de compteurs, politiques RLS, buckets Storage et
+une vue publique des profils (sans le rôle).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pour appliquer les migrations sur un projet lié :
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx supabase link --project-ref <ref>
+npx supabase db push
+```
 
-## Deploy on Vercel
+Pour un environnement local (Docker requis) :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx supabase start
+npx supabase db reset
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> Le projet courant n'est pas encore lié à Supabase : seul le code des migrations
+> a été produit, aucune base distante n'a été modifiée.
+
+## Structure
+
+```text
+src/
+├── app/                 # routes App Router (groupes public / auth / protected, admin, api)
+├── components/          # ui, layout, auth (puis editor, library, creation…)
+├── features/            # logique métier par domaine (auth, editor, projects…)
+├── lib/
+│   ├── supabase/        # clients navigateur, serveur, proxy, configuration
+│   ├── validations/     # schémas Zod
+│   ├── permissions/     # routes protégées et règles d'accès
+│   ├── storage/         # à venir (Phase 6)
+│   ├── image/           # à venir (Phase 6, Sharp)
+│   └── utils/
+├── types/               # types partagés et types database
+└── proxy.ts             # rafraîchissement de session + garde optimiste (Next.js 16)
+```
+
+## Sécurité
+
+- `src/proxy.ts` rafraîchit la session via `getClaims()` et applique une redirection
+  optimiste. Ce n'est **pas** l'unique garde : chaque Server Action, Route Handler
+  et page privée revérifie l'identité via `src/features/auth/session.ts`.
+- Les rôles sont lus depuis `public.profiles`, alimenté uniquement par le serveur ;
+  le client ne peut pas modifier `role`, `status` ou les compteurs.
+- Les fichiers publics et privés utilisent des buckets et des politiques Storage
+  distincts.
+- Aucune clé secrète n'est lue depuis un module accessible au navigateur.
+
+## Phases
+
+- [x] Phase 0 — audit du dépôt
+- [x] Phase 1 — fondations (auth SSR, migrations, RLS, routes protégées)
+- [ ] Phase 2 — moteur graphique Fabric.js
+- [ ] Phase 3 — Meme Maker et Sticker Maker
+- [ ] Phase 4 — projets et sauvegarde
+- [ ] Phase 5 — bibliothèque publique
+- [ ] Phase 6 — publication, partage et téléchargements
+- [ ] Phase 7 — likes, favoris, signalements et administration
+- [ ] Phase 8 — tests, optimisation et déploiement
+
+Le détail de la Phase 1 est dans `docs/PHASE-1.md`.
+
+## Git
+
+Travail sur la branche `dev`. Aucun push direct sur `main`.
