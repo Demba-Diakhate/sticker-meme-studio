@@ -25,8 +25,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ✅ terminé | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
 | 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ✅ terminé | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
 | 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ✅ terminé | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
-| 5 | Bibliothèque | Catégories, modèles, découverte, filtres | 🟡 EN COURS | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
-| 6 | Publication et partage | Upload, validation, publication, SEO, download | ⬜ à faire | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
+| 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
+| 6 | Publication et partage | Upload, validation, publication, SEO, download | 🟡 EN COURS | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ⬜ à faire | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
 
@@ -216,21 +216,21 @@ Résultats observés : `npm test` 23/23, `npx tsc --noEmit`, `npm run lint` et `
 
 ---
 
-## Phase 5 — Bibliothèque 🟡 EN COURS
+## Phase 5 — Bibliothèque ✅ terminé
 
 **Objectif** : découverte publique des catégories, modèles et créations.
 
 ### Tâches
 
-- [ ] Vérifier/adapter `categories` et `templates` déjà présents dans la migration, avec RLS lecture publique des actifs seulement ; nouvelle migration versionnée si changement.
-- [ ] Créer les catégories réelles si la migration ne les contient pas déjà ; ne pas seeder de modèles fictifs.
-- [ ] Prévoir l'administration des modèles (phase 7 pour l'UI admin).
-- [ ] Développer `/memes`, `/stickers`, `/explore` avec données réelles.
-- [ ] Ajouter recherche, filtres par catégorie/type et tri.
-- [ ] Ajouter pagination pour `GET /api/creations`.
-- [ ] Créer les pages de détail `/meme/[slug]` et `/sticker/[slug]`.
-- [ ] Créer `src/components/library/` et `src/features/library/`.
-- [ ] Remplacer les états vides des pages publiques par des états explicites.
+- [x] Vérifier/adapter `categories` et `templates` déjà présents dans la migration, avec RLS lecture publique des actifs seulement ; aucune migration nécessaire.
+- [x] Confirmer les catégories réelles déjà seedées ; aucun modèle fictif inséré.
+- [x] Prévoir l'administration des modèles (phase 7 pour l'UI admin).
+- [x] Développer `/memes`, `/stickers`, `/explore` avec données réelles.
+- [x] Ajouter recherche, filtres par catégorie/type et tri.
+- [x] Ajouter pagination pour `GET /api/creations`.
+- [x] Créer les pages de détail `/meme/[slug]` et `/sticker/[slug]`.
+- [x] Créer `src/components/library/` et `src/features/library/`.
+- [x] Remplacer les états vides des pages publiques par des états explicites.
 
 ### Critères de sortie
 
@@ -241,9 +241,11 @@ Résultats observés : `npm test` 23/23, `npx tsc --noEmit`, `npm run lint` et `
 
 **Livrable** : `docs/PHASE-5.md` + bibliothèque publique fonctionnelle.
 
+Résultats observés : `npm test` 28/28, `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ; API publique et pages vérifiées en HTTP avec des fixtures locales temporaires supprimées ensuite. Aucune création ni aucun modèle fictif n'est conservé. Détails et limites dans `docs/PHASE-5.md`.
+
 ---
 
-## Phase 6 — Publication et partage ⬜
+## Phase 6 — Publication et partage 🟡 EN COURS
 
 **Objectif** : cycle complet création → validation → publication → partage → téléchargement.
 

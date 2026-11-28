@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 4 terminée, Phase 5 en cours.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 5 terminée, Phase 6 en cours.
 
 ## Règles non négociables
 
@@ -21,15 +21,16 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 4 terminée : projets personnels sauvegardés, restaurés et supprimés avec ressources privées |
+| Dernier jalon | Phase 5 terminée : bibliothèque publique avec catégories, modèles actifs, filtres, tri, pagination et pages de détail |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migration initiale | appliquée en local via `npx supabase db reset` ; migration Phase 4 appliquée aussi (`thumbnails` rendu privé) |
+| Migration initiale | appliquée en local via `npx supabase db reset` ; migration Phase 4 appliquée aussi (`thumbnails` rendu privé) ; aucune migration en Phase 5 |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés ; non testés sur projet hébergé |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, 11 composants dans `src/components/editor/` |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement depuis l'éditeur validés au niveau HTTP |
-| Prochaine phase | Phase 5 — Bibliothèque (catégories, modèles actifs, découverte, filtres, pages publiques honnêtes) |
-| Roadmap | `docs/ROADMAP.md` — Phase 5 🟡, Phases 0/1/2/3/4 ✅, Gate G1 ✅ (local) |
+| Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
+| Prochaine phase | Phase 6 — Publication et partage (upload, validation, publication, SEO, partage, téléchargement) |
+| Roadmap | `docs/ROADMAP.md` — Phase 6 🟡, Phases 0/1/2/3/4/5 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -73,6 +74,16 @@
 - Limite observée : les clics de bout en bout dans `SaveDialog` n'ont pas pu être automatisés ; la restauration a été validée par le cycle HTTP complet et le moteur Fabric lui-même avait été vérifié en Phase 3.
 - Rapport détaillé : `docs/PHASE-4.md`.
 
+## Phase 5 — déjà réalisé
+
+- API publiques : `GET /api/categories` (catégories actives), `GET /api/templates` (modèles `active` en catégorie active) et `GET /api/creations` (créations `published` avec recherche, filtres, tri et pagination).
+- Pages `/memes`, `/stickers`, `/explore` alimentées par les données réelles ; `/memes` et `/stickers` forcent leur type. Formulaires GET, réinitialisation et pagination serveur.
+- Pages `/meme/[slug]` et `/sticker/[slug]` avec métadonnées dynamiques et vrai statut `404` pour un slug absent, invalide ou du mauvais type.
+- Aucune migration : les policies `categories_read_active`, `templates_read_active` et `creations_read` de la migration initiale suffisent. Les six catégories réelles existent déjà ; aucun modèle ni aucune création fictive n'est conservé.
+- `npm test` 28/28, `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ; intégration HTTP en local avec fixtures temporaires puis suppression vérifiée (0 résidu).
+- Limite observée : aucun scénario Playwright dans cette phase ; les pages ont été vérifiées par réponses HTTP et contenu rendu, pas par interactions UI automatisées.
+- Rapport détaillé : `docs/PHASE-5.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -101,6 +112,10 @@
 - Phase 4 : `thumbnails` est privé ; les miniatures de projets passent par `GET /api/projects/assets/[projectId]/thumbnail.png`, qui vérifie le propriétaire puis redirige vers une URL signée courte. Aucune miniature de projet n'est servie publiquement.
 - Phase 4 : les images embarquées sont décodées et téléversées côté serveur, puis remplacées dans le JSON par un chemin interne validé par expression régulière stricte (UUID, extension, sans query ni traversée). Aucun `blob:` ni URL publique Storage n'est persisté.
 - Phase 4 : les Route Handlers ne déclarent pas `dynamic = 'force-dynamic'` (incompatible avec Cache Components) ; la lecture des cookies via `getClaims()` les rend dynamiques. Les Server Components qui lisent les projets utilisent `<Suspense>` et `await io()`.
+- Phase 5 : les lectures publiques Supabase passent par `await io()` dans `src/features/library/service.ts` ; les Route Handlers de bibliothèque restent dynamiques via `request.nextUrl.searchParams`, sans `dynamic = 'force-dynamic'`.
+- Phase 5 : `listTemplates()` filtre explicitement `status = 'active'` et la catégorie active en plus de la RLS ; `listCreations()` utilise `count: 'exact'` et `range()` serveur. La recherche neutralise les jokers `%` et `_`.
+- Phase 5 : les pages de détail utilisent `await connection()` et `export const instant = false` pour décider du `404` avant le flux. Un `notFound()` dans un composant streamé ne donnait qu'un corps 404 avec un statut HTTP `200`.
+- Phase 5 : `loadDetailCreation()` est mémoïsé par requête avec `cache()` de React pour partager la lecture entre `generateMetadata()` et la page. Attention : ne jamais envelopper `notFound()` dans un `try/catch` qui l'absorberait.
 - Phase 6 devra choisir explicitement la stratégie des miniatures publiques désormais que le bucket `thumbnails` est privé.
 
 ## Fichiers clés
@@ -112,6 +127,7 @@
 - `docs/PHASE-2.md` — rapport de la Phase 2 (moteur graphique et tests observés).
 - `docs/PHASE-3.md` — rapport de la Phase 3 (deux éditeurs et tests navigateur).
 - `docs/PHASE-4.md` — rapport de la Phase 4 (API projets, ressources privées et tests observés).
+- `docs/PHASE-5.md` — rapport de la Phase 5 (bibliothèque publique et tests HTTP observés).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -121,6 +137,7 @@
 - `supabase/migrations/20261128010000_private_project_thumbnails.sql` — passage du bucket `thumbnails` en privé.
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
 - `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
+- `src/features/library/**`, `src/app/api/{categories,creations,templates}/**`, `src/components/library/**` — bibliothèque publique et pages de détail.
 
 ## Reprise après nouvelle session
 
@@ -131,7 +148,7 @@
 
 ## Prochaine action
 
-Démarrer la **Phase 5** (seule phase `🟡 EN COURS`) : vérifier/adapter `categories` et `templates` avec lecture publique des seuls éléments actifs (nouvelle migration versionnée si changement), créer les catégories réelles sans seeder de modèles fictifs, puis développer `/memes`, `/stickers`, `/explore`, la recherche, les filtres, le tri, la pagination de `GET /api/creations` et les pages `/meme/[slug]` / `/sticker/[slug]`. Créer `src/components/library/` et `src/features/library/` ; remplacer les états vides publics par des états honnêtes puisqu'aucune création n'est publiée avant la Phase 6. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-5.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
+Démarrer la **Phase 6** (seule phase `🟡 EN COURS`) : installer Sharp, créer `src/lib/image/` et `src/lib/storage/`, puis `POST /api/uploads` et `DELETE /api/uploads/[id]` avec validation binaire serveur (signature, format, taille, dimensions, nom généré). Créer `POST /api/creations` et `GET/PATCH/DELETE /api/creations/[id]`, appliquer le workflow export navigateur → upload → validation → insertion `published`, nettoyer les fichiers orphelins et choisir explicitement la stratégie de miniatures publiques. Créer `/share/[id]` avec métadonnées SEO/Open Graph, partage par lien/Web Share/WhatsApp/Facebook/X et `POST /api/creations/[id]/download` avec clé d'idempotence. Les compteurs doivent rester pilotés par le serveur via triggers/fonctions sécurisées ; ne jamais annoncer de partage direct vers Instagram sans API. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-6.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
 
 ## Mise à jour de la mémoire
 

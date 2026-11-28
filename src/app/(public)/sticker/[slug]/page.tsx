@@ -1,0 +1,61 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
+import { CreationDetail } from '@/components/library/CreationDetail';
+import { loadDetailCreation } from '@/features/library/detail';
+import type { CreationItem } from '@/features/library/types';
+import { isSlug } from '@/features/library/validation';
+
+type Props = { params: Promise<{ slug: string }> };
+
+// Le statut 404 doit être décidé avant le flux : cette page bloque volontairement.
+export const instant = false;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  if (!isSlug(slug)) notFound();
+
+  let creation;
+  try {
+    creation = await loadDetailCreation(slug, 'sticker');
+  } catch {
+    return { title: 'Sticker' };
+  }
+
+  if (!creation) notFound();
+  return {
+    title: creation.title,
+    description:
+      creation.description ?? `Sticker publié : ${creation.title} sur Meme & Sticker Studio.`,
+  };
+}
+
+export default async function StickerDetailPage({ params }: Props) {
+  const { slug } = await params;
+  // La vérification doit précéder le flux pour renvoyer un vrai statut 404.
+  await connection();
+
+  if (!isSlug(slug)) notFound();
+
+  let creation: CreationItem | null = null;
+  let loadError = false;
+  try {
+    creation = await loadDetailCreation(slug, 'sticker');
+  } catch {
+    loadError = true;
+  }
+
+  if (!creation && !loadError) notFound();
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-16 sm:px-6">
+      {loadError ? (
+        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          Cette création est momentanément indisponible.
+        </p>
+      ) : (
+        <CreationDetail creation={creation as CreationItem} />
+      )}
+    </main>
+  );
+}

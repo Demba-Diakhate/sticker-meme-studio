@@ -85,16 +85,17 @@ src/
 
 - [x] Phase 0 — audit du dépôt
 - [x] Phase 1 — fondations (auth SSR, migrations, RLS, routes protégées)
-- [ ] Phase 2 — moteur graphique Fabric.js (en cours)
-- [ ] Phase 3 — Meme Maker et Sticker Maker
-- [ ] Phase 4 — projets et sauvegarde
-- [ ] Phase 5 — bibliothèque publique
-- [ ] Phase 6 — publication, partage et téléchargements
+- [x] Phase 2 — moteur graphique Fabric.js
+- [x] Phase 3 — Meme Maker et Sticker Maker
+- [x] Phase 4 — projets et sauvegarde
+- [x] Phase 5 — bibliothèque publique
+- [ ] Phase 6 — publication, partage et téléchargements (en cours)
 - [ ] Phase 7 — likes, favoris, signalements et administration
 - [ ] Phase 8 — tests, optimisation et déploiement
 
-Le détail de la Phase 1 est dans `docs/PHASE-1.md`. La roadmap complète des
-phases 0 à 8, les gates et les critères de sortie sont dans `docs/ROADMAP.md`.
+Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-5.md`. La roadmap
+complète des phases 0 à 8, les gates et les critères de sortie sont dans
+`docs/ROADMAP.md`.
 
 ## Git
 
