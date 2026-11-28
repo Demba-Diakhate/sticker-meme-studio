@@ -7,3 +7,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Continuité du projet
+
+- Au démarrage d'une session, considérer `docs/AI_CONTEXT.md` comme la source de vérité opérationnelle. Il est chargé automatiquement via `opencode.jsonc`.
+- Utiliser `/resume` pour reprendre le fil et `/handoff` pour mettre à jour la mémoire avant de terminer une session.
+- Avant toute modification de code Next.js, lire le guide concerné dans `node_modules/next/dist/docs/` (voir le bloc managé ci-dessus).
+- Ne pas modifier le bloc `BEGIN:nextjs-agent-rules` / `END:nextjs-agent-rules` : `next dev` le régénère.
+- Travailler sur `dev`, ne jamais pusher directement sur `main`, et committer les changements avec la mise à jour du contexte.
+- Vérifications minimales après changement : `npx tsc --noEmit`, `npm run lint`, `npm run build`.

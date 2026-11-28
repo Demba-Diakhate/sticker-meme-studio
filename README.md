@@ -97,3 +97,11 @@ Le détail de la Phase 1 est dans `docs/PHASE-1.md`.
 ## Git
 
 Travail sur la branche `dev`. Aucun push direct sur `main`.
+
+## Continuité des agents IA
+
+`docs/AI_CONTEXT.md` est la mémoire opérationnelle du projet. OpenCode la charge
+automatiquement via `opencode.jsonc`, y compris dans une nouvelle session ou avec
+un autre agent. Après une reprise, utiliser `/resume` ; avant de terminer une
+session de travail, utiliser `/handoff` pour mettre à jour cette mémoire, puis
+committer sur `dev`.
