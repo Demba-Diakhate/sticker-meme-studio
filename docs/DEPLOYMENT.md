@@ -67,7 +67,7 @@ pour les environnements concernés (Preview et Production) :
 | Variable | Portée | Remarque |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | navigateur + serveur | URL du projet Supabase hébergé. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navigateur + serveur | Clé publique. Les projets récents peuvent fournir `publishable key` ; le code accepte aussi `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navigateur + serveur | Clé publique. Définir cette variable même si Supabase affiche une « publishable key » : `src/app/sitemap.ts` la lit directement. `src/lib/supabase/config.ts` accepte aussi `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` pour le reste de l'application. |
 | `SUPABASE_SERVICE_ROLE_KEY` | serveur uniquement | Jamais préfixée par `NEXT_PUBLIC_`, jamais importée dans un composant client. Lue uniquement par `src/lib/supabase/service-role.ts`. |
 | `NEXT_PUBLIC_SITE_URL` | navigateur + serveur | URL publique exacte, sans slash final. |
 
