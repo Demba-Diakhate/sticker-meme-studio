@@ -48,8 +48,9 @@ npx supabase start
 npx supabase db reset
 ```
 
-> Le projet courant n'est pas encore lié à Supabase : seul le code des migrations
-> a été produit, aucune base distante n'a été modifiée.
+> Le Gate G1 a été validé sur un Supabase **local** : la migration y est appliquée
+> et Auth/RLS/Storage ont été vérifiés avec de vrais comptes. Aucun projet hébergé
+> n'est lié et aucune base distante n'a été modifiée.
 
 ## Structure
 
@@ -84,7 +85,7 @@ src/
 
 - [x] Phase 0 — audit du dépôt
 - [x] Phase 1 — fondations (auth SSR, migrations, RLS, routes protégées)
-- [ ] Phase 2 — moteur graphique Fabric.js
+- [ ] Phase 2 — moteur graphique Fabric.js (en cours)
 - [ ] Phase 3 — Meme Maker et Sticker Maker
 - [ ] Phase 4 — projets et sauvegarde
 - [ ] Phase 5 — bibliothèque publique

@@ -100,11 +100,13 @@ Contenu :
 | Commande | Résultat |
 |---|---|
 | `npx next typegen` | ✅ OK |
-| `npx tsc --noEmit` | ✅ OK |
-| `npm run lint` | ✅ OK |
-| `npm run build` | ✅ OK après correction du pied de page |
+| `npx tsc --noEmit` | ✅ OK (relancé après chaque correction) |
+| `npm run lint` | ✅ OK (relancé après chaque correction) |
+| `npm run build` | ✅ OK après correction du pied de page, puis de nouveau après les corrections G1 |
+| `npx supabase start` | ✅ OK après correction de la migration |
+| `npx supabase db reset` | ✅ OK, migration appliquée sans erreur |
 
-### Correction nécessaire pendant la phase
+### Corrections apportées avant la validation
 
 Le build échouait initialement sur `src/components/layout/SiteFooter.tsx` :
 
@@ -115,6 +117,13 @@ while prerendering.
 
 La valeur `new Date().getFullYear()` a été retirée du rendu serveur prérendu. Le copyright est désormais statique, ce qui est sans impact fonctionnel pour le MVP.
 
+Corrections supplémentaires apportées lors du Gate G1 :
+
+- `public.is_admin()` a été déplacée après la création de `public.profiles` (erreur `42P01` lors de la première migration).
+- `alter table storage.objects enable row level security` a été retiré : RLS est déjà actif et la table appartient à `supabase_storage_admin` (erreur `42501`). Les policies sont créées normalement.
+- `src/lib/supabase/proxy.ts` vérifie le rôle via `rpc('is_admin')` avant le rendu de `/admin` ; un utilisateur non admin est redirigé en `307` vers `/dashboard`. `requireAdmin()` reste la vérification finale dans la page.
+- `src/app/admin/page.tsx` appelle `await io()` avant `requireAdmin()` : la validation JWT du SDK Supabase lit `Date.now()`, ce qui déclenchait une erreur de prerender en développement avec Cache Components activé.
+
 ### Autres ajustements techniques
 
 - `middleware.ts` remplacé par `src/proxy.ts` pour rester compatible Next.js 16.
@@ -124,17 +133,33 @@ La valeur `new Date().getFullYear()` a été retirée du rendu serveur prérendu
 - Mapping des erreurs Zod via `error.issues` : `z.flattenError` produisait des clés de champ non typées correctement avec la version installée.
 - Régénération des types Next.js après suppression de l'ancien `src/app/page.js` généré par le scaffold.
 
-## Non-exécuté / en attente
+## Validation environnement — Gate G1
 
-Aucun projet Supabase n'est lié et aucun Docker local n'est disponible dans l'environnement courant. Par conséquent :
+Environnement observé : Supabase **local** démarré avec Docker Desktop `29.8.0`, aucun projet hébergé lié. Les clés locales sont dans `.env.local` (ignoré par Git) et ne sont pas reproduites dans ce rapport.
 
-- la migration `20261128000000_initial_schema.sql` n'a pas encore été appliquée ;
-- les policies RLS n'ont pas été exécutées ni testées contre une vraie base ;
-- les buckets Storage n'ont pas été créés sur une instance réelle ;
-- le flux d'inscription / connexion / confirmation n'a pas été testé à l'exécution ;
-- aucune donnée réelle ni factice n'a été insérée.
+| Contrôle | Méthode | Résultat observé |
+|---|---|---|
+| Migration | `npx supabase db reset` | ✅ appliquée sans erreur |
+| Inscription + jeton | API Auth locale (`signup`, puis `token?grant_type=password`) | ✅ compte test créé et session obtenue |
+| Route protégée | `GET /dashboard` avec cookie de session | ✅ `200`, email du compte affiché |
+| Route protégée anonyme | `GET /dashboard` sans cookie | ✅ `307` vers `/login?next=%2Fdashboard` |
+| RLS entre deux comptes | Deux utilisateurs réels, requêtes REST avec leurs jetons | ✅ 8 contrôles réussis sur 8 (détails ci-dessous) |
+| Non-admin sur `/admin` | `GET /admin` avec le cookie d'un compte `user` | ✅ `307` vers `/dashboard`, aucun contenu d'administration rendu |
+| Admin sur `/admin` | rôle promu en SQL puis `GET /admin` | ✅ `200` avec le contenu réservé aux administrateurs ; rôle restauré ensuite |
+| Buckets Storage | requête sur `storage.buckets` et `pg_policies` | ✅ 4 buckets et 9 policies présents |
+| Clé de service dans le client | analyse des 22 fichiers de `.next/static` | ✅ 0 occurrence de `service_role` ni de la clé locale |
+| Vérifications finales | `npx tsc --noEmit`, `npm run lint`, `npm run build` | ✅ OK |
 
-Ces vérifications sont requises avant de considérer la phase comme validée en environnement cible.
+Détail des 8 contrôles RLS réussis : insertion par le propriétaire, lecture par le propriétaire, lecture croisée vide, modification croisée sans effet, insertion pour autrui refusée, `is_admin()` faux pour un `user`, signalements invisibles pour un `user`, changement de rôle refusé.
+
+Buckets vérifiés : `creations` et `thumbnails` publics en lecture, `templates` public en lecture, `projects` privé. Les policies couvrent la lecture publique des visuels, la propriété des projets/miniatures et l'administration des modèles.
+
+### Non-exécuté / en attente
+
+- Aucun test n'a été fait contre un projet Supabase **hébergé** : seul l'environnement local a été validé.
+- La confirmation d'email n'a pas été exercée : les confirmations sont désactivées dans la configuration locale.
+- Le flux de réinitialisation de mot de passe et l'upload réel de fichiers ne sont pas encore testés à l'exécution.
+- Le premier compte admin en environnement hébergé devra être attribué manuellement en SQL, jamais via l'inscription.
 
 ## Sécurité
 
@@ -145,8 +170,9 @@ Ces vérifications sont requises avant de considérer la phase comme validée en
 - L'accès admin est déterminé côté base via `public.is_admin()`, pas via une revendication client.
 - L'inscription ne peut pas attribuer le rôle admin.
 - Les routes protégées sont vérifiées côté serveur via `requireUser()` / `requireAdmin()` en plus du garde-fou du proxy.
+- `/admin` est filtré avant rendu dans le proxy via `rpc('is_admin')`, avec refus en cas d'erreur (fail closed).
 - Les redirections conservent les cookies de session rafraîchis.
-- Les politiques RLS sont définies dans la migration et doivent être auditées lors de l'application en environnement réel.
+- Les politiques RLS ont été exécutées et vérifiées avec deux comptes réels sur l'environnement local ; leur audit en environnement hébergé reste à faire.
 
 ## Décisions
 
@@ -200,4 +226,4 @@ Ces vérifications sont requises avant de considérer la phase comme validée en
 
 ## Conclusion
 
-Les fondations statiques et compilables sont en place. La phase est prête pour une revue de code et une validation avec environnement Supabase réel ou local avant d'aborder la Phase 2 (éditeur Fabric.js et gestion des créations).
+Les fondations sont en place et le Gate G1 est franchi sur Supabase local : migration appliquée, Auth et RLS vérifiés avec de vrais comptes, Storage inspecté, garde admin confirmée et aucun secret exposé au client. La Phase 2 (moteur graphique Fabric.js) peut démarrer ; les points non exécutés listés ci-dessus restent à vérifier lors de l'intégration avec un environnement hébergé, sans être présentés comme terminés.

@@ -21,25 +21,6 @@ begin
 end;
 $$;
 
--- Source de confiance pour le rôle administrateur : la table profiles.
--- SECURITY DEFINER permet d'éviter une récursion de la politique RLS de profiles.
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.profiles
-    where id = (select auth.uid())
-      and role = 'admin'
-  );
-$$;
-
-grant execute on function public.is_admin() to anon, authenticated;
-
 -- ---------------------------------------------------------------------------
 -- Tables
 -- ---------------------------------------------------------------------------
@@ -161,6 +142,26 @@ create table if not exists public.moderation_logs (
   reason text,
   created_at timestamptz not null default now()
 );
+
+-- Source de confiance pour le rôle administrateur : la table profiles.
+-- Définie après les tables pour que la relation existe au moment de la création.
+-- SECURITY DEFINER permet d'éviter une récursion de la politique RLS de profiles.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = (select auth.uid())
+      and role = 'admin'
+  );
+$$;
+
+grant execute on function public.is_admin() to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Index
@@ -557,7 +558,9 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
-alter table storage.objects enable row level security;
+-- storage.objects possède déjà RLS dans Supabase et appartient à
+-- supabase_storage_admin : ALTER TABLE nécessiterait la propriété de la table.
+-- Les policies ci-dessous suffisent et sont créées avec les droits de migration.
 
 drop policy if exists "storage_public_read_creations" on storage.objects;
 create policy "storage_public_read_creations" on storage.objects

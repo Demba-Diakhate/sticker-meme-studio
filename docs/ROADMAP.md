@@ -20,9 +20,9 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | Ordre | Phase | Objectif | Statut | Dépendance | Livrable | Rapport |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Audit | Comprendre l'existant et cadrer le plan | ✅ terminé | — | Rapport d'audit + plan | `docs/PHASE-0.md` |
-| 1 | Fondations | Auth SSR, schéma, RLS, routes protégées | 🟡 code terminé | Phase 0 | Auth fonctionnelle | `docs/PHASE-1.md` |
-| G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ⛔ bloqué | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
-| 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ⬜ à faire | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
+| 1 | Fondations | Auth SSR, schéma, RLS, routes protégées | ✅ terminé | Phase 0 | Auth fonctionnelle | `docs/PHASE-1.md` |
+| G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ✅ franchi (local) | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
+| 2 | Moteur graphique | Canvas Fabric.js et interactions communes | 🟡 EN COURS | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
 | 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ⬜ à faire | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
 | 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ⬜ à faire | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ⬜ à faire | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
@@ -83,7 +83,7 @@ La structure existante est conservée ; les dossiers ci-dessus sont créés uniq
 
 ---
 
-## Phase 1 — Fondations 🟡 code terminé
+## Phase 1 — Fondations ✅ terminé
 
 **Objectif** : authentification SSR fonctionnelle, schéma versionné, RLS, Storage, routes protégées, layout principal.
 
@@ -98,10 +98,10 @@ La structure existante est conservée ; les dossiers ci-dessus sont créés uniq
 - [x] Mettre en place les routes publiques, protégées et admin avec garde serveur.
 - [x] Créer le layout principal et les pages d'erreur.
 - [x] Documenter dans `docs/PHASE-1.md`.
-- [ ] Appliquer la migration sur un projet Supabase lié ou local.
-- [ ] Vérifier l'inscription/connexion à l'exécution.
-- [ ] Vérifier le comportement RLS avec deux utilisateurs réels.
-- [ ] Vérifier l'accès aux buckets et l'absence de fuite via URL publique.
+- [x] Appliquer la migration sur un projet Supabase lié ou local (Supabase local).
+- [x] Vérifier l'inscription/connexion à l'exécution.
+- [x] Vérifier le comportement RLS avec deux utilisateurs réels.
+- [x] Vérifier l'accès aux buckets et l'absence de fuite via URL publique (bundle client analysé).
 
 **Livrable** : application avec authentification fonctionnelle.
 
@@ -109,26 +109,28 @@ La structure existante est conservée ; les dossiers ci-dessus sont créés uniq
 
 ---
 
-## Gate G1 — Validation environnement ⛔
+## Gate G1 — Validation environnement ✅ franchi (local)
 
 **Objectif** : transformer le code de fondations en fondations réellement vérifiées.
 
 ### Conditions obligatoires
 
-- [ ] Un projet Supabase est lié (`npx supabase link --project-ref <ref>`) **ou** Supabase local démarre (`npx supabase start`, Docker requis).
-- [ ] `npx supabase db push` ou `npx supabase db reset` applique `20261128000000_initial_schema.sql` sans erreur.
-- [ ] Un compte test `user` peut s'inscrire, se connecter, atteindre `/dashboard` et se déconnecter.
-- [ ] Un second compte test ne peut pas lire les projets/favoris du premier.
-- [ ] Un compte non admin ne peut pas accéder à `/admin` ni modifier un rôle.
-- [ ] Les buckets `creations`, `thumbnails`, `projects`, `templates` existent et appliquent les policies attendues.
-- [ ] Aucune clé `service_role` n'apparaît dans le bundle client.
-- [ ] Les commandes `npx tsc --noEmit`, `npm run lint`, `npm run build` repassent après les ajustements.
+- [x] Un projet Supabase est lié (`npx supabase link --project-ref <ref>`) **ou** Supabase local démarre (`npx supabase start`, Docker requis) — **local retenu**.
+- [x] `npx supabase db push` ou `npx supabase db reset` applique `20261128000000_initial_schema.sql` sans erreur.
+- [x] Un compte test `user` peut s'inscrire, se connecter, atteindre `/dashboard` et se déconnecter.
+- [x] Un second compte test ne peut pas lire les projets/favoris du premier.
+- [x] Un compte non admin ne peut pas accéder à `/admin` ni modifier un rôle.
+- [x] Les buckets `creations`, `thumbnails`, `projects`, `templates` existent et appliquent les policies attendues.
+- [x] Aucune clé `service_role` n'apparaît dans le bundle client.
+- [x] Les commandes `npx tsc --noEmit`, `npm run lint`, `npm run build` repassent après les ajustements.
+
+Résultats détaillés et limites de la validation : `docs/PHASE-1.md`. Le gate est franchi pour l'environnement **local** uniquement ; un projet hébergé devra être revérifié avant déploiement.
 
 **En cas d'échec** : corriger la Phase 1, mettre à jour `docs/PHASE-1.md` et `docs/AI_CONTEXT.md`, puis reprendre le gate. Ne pas avancer.
 
 ---
 
-## Phase 2 — Moteur graphique ⬜
+## Phase 2 — Moteur graphique 🟡 EN COURS
 
 **Objectif** : un moteur Fabric.js unique, réutilisable par les deux éditeurs.
 
@@ -362,7 +364,7 @@ Le MVP n'est terminé que lorsque tous les points sont vérifiés :
 
 ## Décisions à valider avant de les prendre
 
-- Création ou liaison du projet Supabase (nécessaire au Gate G1).
+- Liaison d'un projet Supabase hébergé pour le déploiement : le Gate G1 est validé en local, pas sur un projet distant.
 - Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription.
 - Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
 - Stratégie de limitation de fréquence pour publication, upload, like et signalement.

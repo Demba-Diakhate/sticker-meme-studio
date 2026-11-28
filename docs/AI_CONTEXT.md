@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev`.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 1 et Gate G1 validés en local.
 
 ## Règles non négociables
 
@@ -21,13 +21,13 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 1 commitée ; dispositif de continuité agent ajouté |
-| Projet Supabase | non lié |
-| Docker local | indisponible |
-| Migration initiale | écrite, non appliquée |
-| Auth / RLS / Storage runtime | non testés |
-| Prochaine phase (après Gate G1) | Phase 2 — moteur graphique Fabric.js |
-| Roadmap | `docs/ROADMAP.md` — Phase 1 🟡, Gate G1 ⛔ |
+| Dernier jalon | Phase 1 et Gate G1 validés sur Supabase local |
+| Projet Supabase | local opérationnel ; aucun projet hébergé lié |
+| Docker local | disponible (Docker Desktop `29.8.0`) |
+| Migration initiale | appliquée en local via `npx supabase db reset` |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, 4 buckets et 9 policies ; non testés sur projet hébergé |
+| Prochaine phase | Phase 2 — moteur graphique Fabric.js |
+| Roadmap | `docs/ROADMAP.md` — Phase 2 🟡, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -36,14 +36,15 @@
 - Auth SSR : login, register, forgot-password, update-password, confirm et sign-out.
 - Migration `supabase/migrations/20261128000000_initial_schema.sql` : tables, index, triggers de compteurs, RLS, buckets Storage et catégories réelles.
 - Routes publiques, protégées et admin avec placeholders explicites pour les fonctionnalités non livrées.
-- `npx tsc --noEmit`, `npm run lint` et `npm run build` exécutés avec succès.
+- Gate G1 franchi en local : migration appliquée, Auth vérifiée, RLS testée avec deux comptes réels (8/8), garde admin confirmée en `307` pour un `user` et en `200` pour un admin, aucun `service_role` dans les 22 fichiers du bundle client.
+- `npx tsc --noEmit`, `npm run lint` et `npm run build` exécutés avec succès après les corrections.
 - Rapport détaillé : `docs/PHASE-1.md`.
 
 ## Bloquants / environnement
 
-- Aucun projet Supabase lié (`npx supabase link` non effectué).
-- Pas de Docker local, donc `npx supabase start` indisponible.
-- Par conséquent : migration non appliquée, policies RLS non exécutées, flux Auth et Storage non testés à l'exécution, aucune donnée insérée.
+- Aucun bloquant local : Supabase local démarre et la migration est appliquée.
+- `.env.local` contient les clés locales et est ignoré par Git ; ne jamais le committer ni imprimer les clés.
+- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel non testés, premier admin à créer manuellement en SQL.
 
 ## Décisions techniques
 
@@ -54,6 +55,9 @@
 - Formulaires : `useActionState` + Zod ; React Hook Form non installé.
 - Catégories seedées comme taxonomie réelle ; templates non seedés, réservés à l'administration.
 - Pied de page sans `new Date()` afin de rester compatible avec le prerender Cache Components.
+- Migration : `public.is_admin()` définie après les tables ; `storage.objects` garde son RLS natif et ses policies uniquement.
+- `/admin` filtré dans le proxy via `rpc('is_admin')` avant rendu (redirection HTTP `307`) ; `requireAdmin()` reste le contrôle final.
+- `await io()` dans `AdminContent()` car la validation JWT du SDK Supabase lit `Date.now()` en prerender.
 - Éditeur, publication, likes/favoris et modération restent des placeholders de Phase 1, pas des fonctionnalités terminées.
 
 ## Fichiers clés
@@ -79,7 +83,7 @@
 
 ## Prochaine action
 
-Franchir le **Gate G1** de `docs/ROADMAP.md` : lier un projet Supabase ou démarrer un Supabase local, appliquer `20261128000000_initial_schema.sql`, puis vérifier manuellement inscription/connexion, RLS et accès Storage. La Phase 2 (moteur graphique Fabric.js) ne démarre qu'après ce gate.
+Démarrer la **Phase 2** (seule phase `🟡 EN COURS`) : installer Fabric.js en documentant la version exacte, lire le guide Next.js concerné avant tout code, puis créer `src/hooks/use-editor.ts` et les composants de `src/components/editor/` sans dupliquer la logique Fabric. Le Gate G1 est déjà franchi en local : ne pas le rejouer sauf divergence d'environnement.
 
 ## Mise à jour de la mémoire
 

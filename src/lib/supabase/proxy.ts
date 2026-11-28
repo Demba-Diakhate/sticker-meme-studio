@@ -46,18 +46,10 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  // getClaims() vérifie la signature du JWT à chaque appel. getSession() ne
-  // vérifie rien et ne doit jamais servir à autoriser une requête.
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
+  /** Redirection conservant les cookies et en-têtes éventuellement rafraîchis. */
+  function redirectWithSession(destination: string): NextResponse {
+    const redirectResponse = NextResponse.redirect(new URL(destination, request.url));
 
-  if (!claims?.sub && isProtectedPath(request.nextUrl.pathname)) {
-    const loginUrl = new URL('/login', request.url);
-    const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
-    loginUrl.searchParams.set('next', next);
-    const redirectResponse = NextResponse.redirect(loginUrl);
-
-    // Conserve les cookies et en-têtes éventuellement rafraîchis.
     for (const cookie of response.cookies.getAll()) {
       redirectResponse.cookies.set(cookie.name, cookie.value, cookie);
     }
@@ -70,6 +62,30 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
 
     return redirectResponse;
+  }
+
+  // getClaims() vérifie la signature du JWT à chaque appel. getSession() ne
+  // vérifie rien et ne doit jamais servir à autoriser une requête.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  const pathname = request.nextUrl.pathname;
+
+  if (!claims?.sub && isProtectedPath(pathname)) {
+    const loginUrl = new URL('/login', request.url);
+    const next = `${pathname}${request.nextUrl.search}`;
+    loginUrl.searchParams.set('next', next);
+    return redirectWithSession(`${loginUrl.pathname}${loginUrl.search}`);
+  }
+
+  // Garde avant rendu pour `/admin` : évite une coquille HTTP 200 suivie d'une
+  // redirection en flux. `requireAdmin()` reste la vérification finale dans la page.
+  if (claims?.sub && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
+    const { data: isAdmin, error } = await supabase.rpc('is_admin');
+
+    // En cas d'erreur, on refuse l'accès plutôt que de l'autoriser par défaut.
+    if (error || isAdmin !== true) {
+      return redirectWithSession('/dashboard');
+    }
   }
 
   return response;

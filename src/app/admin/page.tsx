@@ -1,10 +1,14 @@
 import { Suspense } from 'react';
+import { io } from 'next/cache';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { requireAdmin } from '@/features/auth/session';
 
 export const metadata = { title: 'Administration' };
 
 async function AdminContent() {
+  // La validation du JWT par le SDK Supabase lit l'heure courante : io() exclut
+  // ce bloc du prerender quand Cache Components est activé.
+  await io();
   const admin = await requireAdmin();
 
   return (
