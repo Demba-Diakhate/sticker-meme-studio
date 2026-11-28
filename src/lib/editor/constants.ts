@@ -140,3 +140,10 @@ export const ALLOWED_OBJECT_PROPERTIES = [
 ] as const;
 
 export const EMOJI_CHOICES = ['😀', '😂', '🥳', '😎', '🤯', '🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉'] as const;
+
+/** Cible de partage WhatsApp : PNG carré transparent. */
+export const WHATSAPP_STICKER_SIZE = 512;
+
+export const ERASER_SIZES = [16, 32, 64, 96] as const;
+
+export const TEXT_ALIGNMENTS = ['left', 'center', 'right'] as const;

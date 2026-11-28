@@ -4,8 +4,9 @@ import {
   ALLOWED_OBJECT_TYPES,
   EDITOR_DOCUMENT_VERSION,
   EDITOR_LIMITS,
+  TEXT_ALIGNMENTS,
 } from './constants.ts';
-import type { EditorDocument } from '@/types/editor';
+import type { EditorDocument, ShadowValue, TextAlignValue } from '@/types/editor';
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -147,6 +148,58 @@ export function validateColor(raw: string): ValidationResult<string> {
   return { ok: true, value };
 }
 
+/** Valide une grandeur bornée avant application à un objet. */
+export function validateBoundedNumber(
+  raw: number,
+  min: number,
+  max: number,
+  label: string
+): ValidationResult<number> {
+  if (!Number.isFinite(raw) || raw < min || raw > max) {
+    return { ok: false, error: `${label} invalide (${min} à ${max}).` };
+  }
+  return { ok: true, value: raw };
+}
+
+/** Alignement de texte accepté par le moteur. */
+export function validateTextAlign(raw: string): ValidationResult<TextAlignValue> {
+  if (!TEXT_ALIGNMENTS.includes(raw as TextAlignValue)) {
+    return { ok: false, error: 'Alignement de texte invalide.' };
+  }
+  return { ok: true, value: raw as TextAlignValue };
+}
+
+/**
+ * Ombre sérialisée par Fabric ou fournie par l'interface. Aucune couleur
+ * formulée comme une URL n'est acceptée, aucune clé inconnue n'est tolérée.
+ */
+export function validateShadowValue(raw: unknown): ValidationResult<ShadowValue> {
+  if (!isRecord(raw)) return fail('Ombre invalide.');
+  const allowedKeys = new Set(['color', 'blur', 'offsetX', 'offsetY', 'affectStroke', 'nonScaling', 'type']);
+  for (const key of Object.keys(raw)) {
+    if (!allowedKeys.has(key)) return fail('Propriété d’ombre non autorisée.');
+  }
+  if (raw.type !== undefined && raw.type !== 'shadow') return fail('Type d’ombre invalide.');
+  if (raw.affectStroke !== undefined && typeof raw.affectStroke !== 'boolean') {
+    return fail('Ombre invalide.');
+  }
+  if (raw.nonScaling !== undefined && typeof raw.nonScaling !== 'boolean') {
+    return fail('Ombre invalide.');
+  }
+  const color = validateColor(typeof raw.color === 'string' ? raw.color : '#000000');
+  if (!color.ok) return color;
+  const blur = validateBoundedNumber(Number(raw.blur ?? 0), 0, 100, 'Flou de l’ombre');
+  if (!blur.ok) return blur;
+  const offsetX = validateBoundedNumber(Number(raw.offsetX ?? 0), -100, 100, 'Décalage X');
+  if (!offsetX.ok) return offsetX;
+  const offsetY = validateBoundedNumber(Number(raw.offsetY ?? 0), -100, 100, 'Décalage Y');
+  if (!offsetY.ok) return offsetY;
+  return {
+    ok: true,
+    value: { color: color.value, blur: blur.value, offsetX: offsetX.value, offsetY: offsetY.value },
+  };
+}
+
 /** Valide un texte saisi avant ajout au canvas. */
 export function validateText(raw: string): ValidationResult<string> {
   const value = raw.trim();
@@ -200,6 +253,28 @@ export function validateCanvasDocument(value: unknown): ValidationResult<EditorD
       if (property !== undefined && (typeof property !== 'number' || !Number.isFinite(property))) {
         return fail(`Propriété « ${key} » invalide dans l’objet ${index + 1}.`);
       }
+    }
+    if (rawObject.textAlign !== undefined) {
+      const align = validateTextAlign(String(rawObject.textAlign));
+      if (!align.ok) return fail(`Alignement invalide dans l’objet ${index + 1}.`);
+    }
+    if (rawObject.stroke !== undefined && rawObject.stroke !== null) {
+      const stroke = validateColor(String(rawObject.stroke));
+      if (!stroke.ok) return fail(`Contour invalide dans l’objet ${index + 1}.`);
+    }
+    if (rawObject.strokeWidth !== undefined) {
+      const width = validateBoundedNumber(Number(rawObject.strokeWidth), 0, 50, 'Épaisseur du contour');
+      if (!width.ok) return fail(`Épaisseur de contour invalide dans l’objet ${index + 1}.`);
+    }
+    if (rawObject.shadow !== undefined && rawObject.shadow !== null) {
+      const shadow = validateShadowValue(rawObject.shadow);
+      if (!shadow.ok) return fail(`Ombre invalide dans l’objet ${index + 1}.`);
+    }
+    if (
+      rawObject.globalCompositeOperation !== undefined &&
+      rawObject.globalCompositeOperation !== 'source-over'
+    ) {
+      return fail(`Opération de composition non autorisée dans l’objet ${index + 1}.`);
     }
     if (
       rawObject.filters !== undefined &&

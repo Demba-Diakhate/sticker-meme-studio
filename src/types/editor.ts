@@ -1,5 +1,14 @@
 export type EditorMode = 'meme' | 'sticker';
 
+export type TextAlignValue = 'left' | 'center' | 'right';
+
+export type ShadowValue = {
+  color: string;
+  blur: number;
+  offsetX: number;
+  offsetY: number;
+};
+
 export type EditorFormat = {
   id: string;
   label: string;
@@ -28,12 +37,18 @@ export type EditorSnapshot = {
   selectedFill: string;
   selectedFontSize: number;
   selectedOpacity: number;
+  selectedTextAlign: TextAlignValue;
+  selectedStroke: string;
+  selectedStrokeWidth: number;
+  selectedShadow: ShadowValue | null;
   selectedLocked: boolean;
   selectedIndex: number | null;
   historyCount: number;
   futureCount: number;
   imageCount: number;
   transparent: boolean;
+  eraserActive: boolean;
+  eraserSize: number;
   layers: LayerInfo[];
   error: string | null;
 };
@@ -51,4 +66,6 @@ export type ExportImageOptions = {
   format: 'png' | 'jpeg' | 'webp';
   multiplier: number;
   transparent: boolean;
+  width?: number;
+  height?: number;
 };

@@ -9,14 +9,18 @@ import {
   EMOJI_CHOICES,
   SERIALIZED_EXTRA_PROPERTIES,
 } from '@/lib/editor/constants';
+import { resolveExportMultiplier } from '@/lib/editor/export';
 import {
+  validateBoundedNumber,
   validateCanvasDocument,
   validateColor,
   validateDimensions,
   validateImageFile,
   validateImageSource,
   validateRemoteImageUrl,
+  validateShadowValue,
   validateText,
+  validateTextAlign,
 } from '@/lib/editor/validation';
 import type {
   EditorDocument,
@@ -24,6 +28,8 @@ import type {
   EditorMode,
   EditorSnapshot,
   ExportImageOptions,
+  ShadowValue,
+  TextAlignValue,
 } from '@/types/editor';
 
 type FabricModule = typeof import('fabric');
@@ -42,12 +48,18 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   selectedFill: '#ffffff',
   selectedFontSize: 48,
   selectedOpacity: 1,
+  selectedTextAlign: 'center',
+  selectedStroke: '',
+  selectedStrokeWidth: 0,
+  selectedShadow: null,
   selectedLocked: false,
   selectedIndex: null,
   historyCount: 0,
   futureCount: 0,
   imageCount: 0,
   transparent: false,
+  eraserActive: false,
+  eraserSize: 32,
   layers: [],
   error: null,
 };
@@ -59,6 +71,35 @@ function objectType(object: FabricObject | undefined): string {
 
 function isImageObject(object: FabricObject): boolean {
   return objectType(object).toLowerCase().includes('image');
+}
+
+/** Extrait une ombre Fabric sous forme de données sérialisables et validées. */
+function readShadow(object: FabricObject | undefined): ShadowValue | null {
+  const raw = (object as { shadow?: unknown } | undefined)?.shadow;
+  if (!raw || typeof raw !== 'object') return null;
+  // Fabric conserve des clés internes sur l'instance Shadow ; toObject() donne
+  // la forme sérialisée que le validateur accepte (comme dans le JSON exporté).
+  const serialized = (raw as { toObject?: () => unknown }).toObject;
+  const record = (typeof serialized === 'function' ? serialized.call(raw) : raw) as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof record.color !== 'string' ||
+    typeof record.blur !== 'number' ||
+    typeof record.offsetX !== 'number' ||
+    typeof record.offsetY !== 'number'
+  ) {
+    return null;
+  }
+  const check = validateShadowValue(record);
+  return check.ok ? check.value : null;
+}
+
+function readTextAlign(object: FabricObject | undefined): TextAlignValue {
+  const raw = (object as { textAlign?: unknown } | undefined)?.textAlign;
+  const check = validateTextAlign(typeof raw === 'string' ? raw : '');
+  return check.ok ? check.value : 'center';
 }
 
 function objectLabel(object: FabricObject, index: number): string {
@@ -98,7 +139,15 @@ export type EditorApi = {
     fill?: string;
     fontSize?: number;
     opacity?: number;
+    textAlign?: TextAlignValue;
+    stroke?: string;
+    strokeWidth?: number;
+    shadow?: ShadowValue | null;
   }) => void;
+  eraserActive: boolean;
+  eraserSize: number;
+  setEraserActive: (active: boolean) => void;
+  setEraserSize: (size: number) => void;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   setZoom: (zoom: number) => void;
@@ -122,6 +171,15 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const undoRef = useRef<string[]>([]);
   const redoRef = useRef<string[]>([]);
   const restoringRef = useRef(false);
+  const eraserSettingsRef = useRef({ active: false, size: 32 });
+  const eraserSurfaceRef = useRef<HTMLCanvasElement | null>(null);
+  const eraserTargetRef = useRef<FabricObject | null>(null);
+  const eraserCursorRef = useRef<FabricObject | null>(null);
+  const eraserDrawingRef = useRef(false);
+  const eraserPendingRef = useRef(false);
+  const eraserReleaseRef = useRef(false);
+  const eraserLastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const eraserRefreshRef = useRef(0);
   const [snapshot, setSnapshot] = useState<EditorSnapshot>(INITIAL_SNAPSHOT);
 
   const setError = useCallback((error: string | null) => {
@@ -146,8 +204,8 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const sync = useCallback(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
-    const objects = canvas.getObjects();
-    const active = canvas.getActiveObjects();
+    const objects = canvas.getObjects().filter((object) => object !== eraserCursorRef.current);
+    const active = canvas.getActiveObjects().filter((object) => object !== eraserCursorRef.current);
     const selected = active[0];
     const format = EDITOR_FORMATS[mode].find(
       (item) => item.width === canvas.width && item.height === canvas.height
@@ -168,12 +226,18 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       selectedFill: typeof selected?.fill === 'string' ? selected.fill : '#ffffff',
       selectedFontSize: Number((selected as { fontSize?: number } | undefined)?.fontSize) || 48,
       selectedOpacity: Number(selected?.opacity ?? 1),
+      selectedTextAlign: readTextAlign(selected),
+      selectedStroke: typeof selected?.stroke === 'string' ? selected.stroke : '',
+      selectedStrokeWidth: Number(selected?.strokeWidth ?? 0),
+      selectedShadow: readShadow(selected),
       selectedLocked: selected?.selectable === false,
       selectedIndex: selected ? objects.indexOf(selected) : null,
       historyCount: undoRef.current.length,
       futureCount: redoRef.current.length,
       imageCount: objects.filter(isImageObject).length,
       transparent: !canvas.backgroundColor,
+      eraserActive: eraserSettingsRef.current.active,
+      eraserSize: eraserSettingsRef.current.size,
       layers: objects.map((object, index) => ({
         index,
         type: objectType(object),
@@ -194,10 +258,173 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     sync();
   }, [serialize, sync]);
 
+  /** Les références de gomme deviennent invalides dès que le canvas est reconstruit. */
+  const resetEraserTarget = useCallback(() => {
+    eraserTargetRef.current = null;
+    eraserSurfaceRef.current = null;
+    eraserDrawingRef.current = false;
+    eraserPendingRef.current = false;
+    eraserReleaseRef.current = false;
+    eraserLastPointRef.current = null;
+  }, []);
+
+  /**
+   * Aplatit les images en un seul calque (PNG transparent) pour que la gomme
+   * retire réellement des pixels, sans laisser d'objet composite dans le JSON.
+   */
+  const prepareEraserTarget = useCallback(async () => {
+    const canvas = fabricCanvasRef.current;
+    const fabric = fabricRef.current;
+    if (!canvas || !fabric) return false;
+    const current = eraserTargetRef.current;
+    if (current && canvas.getObjects().includes(current) && eraserSurfaceRef.current) return true;
+
+    const images = canvas.getObjects().filter(isImageObject);
+    if (images.length === 0) return false;
+    const insertIndex = Math.min(...images.map((image) => canvas.getObjects().indexOf(image)));
+    const viewport = [...canvas.viewportTransform] as [number, number, number, number, number, number];
+    const background = canvas.backgroundColor;
+
+    canvas.discardActiveObject();
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    canvas.backgroundColor = '';
+    let dataUrl: string;
+    try {
+      dataUrl = canvas.toDataURL({
+        format: 'png',
+        multiplier: 1,
+        filter: (object) => isImageObject(object as FabricObject),
+      });
+    } finally {
+      canvas.setViewportTransform(viewport);
+      canvas.backgroundColor = background;
+      canvas.requestRenderAll();
+    }
+
+    const flattened = await fabric.FabricImage.fromURL(dataUrl);
+    flattened.set({
+      left: 0,
+      top: 0,
+      scaleX: 1,
+      scaleY: 1,
+      angle: 0,
+      originX: 'left',
+      originY: 'top',
+      selectable: false,
+      evented: false,
+    });
+    images.forEach((image) => canvas.remove(image));
+    canvas.insertAt(insertIndex, flattened);
+
+    const surface = document.createElement('canvas');
+    surface.width = canvas.width;
+    surface.height = canvas.height;
+    const bitmap = new Image();
+    await new Promise<void>((resolve, reject) => {
+      bitmap.onload = () => resolve();
+      bitmap.onerror = () => reject(new Error('Aplatissement impossible.'));
+      bitmap.src = dataUrl;
+    });
+    surface.getContext('2d')?.drawImage(bitmap, 0, 0);
+
+    eraserSurfaceRef.current = surface;
+    eraserTargetRef.current = flattened;
+    canvas.requestRenderAll();
+    return true;
+  }, []);
+
+  /** Trace un disque (ou une suite de disques) en transparence sur le calque aplati. */
+  const paintEraser = useCallback(
+    (point: { x: number; y: number }, previous: { x: number; y: number } | null) => {
+      const surface = eraserSurfaceRef.current;
+      if (!surface) return;
+      const context = surface.getContext('2d');
+      if (!context) return;
+      const radius = eraserSettingsRef.current.size / 2;
+      const distance = previous
+        ? Math.hypot(point.x - previous.x, point.y - previous.y)
+        : 0;
+      const steps = previous ? Math.max(1, Math.ceil(distance / Math.max(4, radius / 2))) : 0;
+      context.save();
+      context.globalCompositeOperation = 'destination-out';
+      for (let step = 0; step <= steps; step += 1) {
+        const ratio = steps === 0 ? 0 : step / steps;
+        const x = previous ? previous.x + (point.x - previous.x) * ratio : point.x;
+        const y = previous ? previous.y + (point.y - previous.y) * ratio : point.y;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.restore();
+    },
+    []
+  );
+
+  const refreshEraserImage = useCallback(async () => {
+    const surface = eraserSurfaceRef.current;
+    const target = eraserTargetRef.current as
+      | (FabricObject & { setSrc: (src: string) => Promise<void> })
+      | null;
+    const canvas = fabricCanvasRef.current;
+    if (!surface || !target || !canvas) return;
+    const source = surface.toDataURL('image/png');
+    try {
+      await target.setSrc(source);
+      canvas.requestRenderAll();
+    } catch {
+      setError('Mise à jour de la gomme impossible.');
+    }
+  }, [setError]);
+
+  const moveEraserCursor = useCallback(
+    (point: { x: number; y: number }) => {
+      const canvas = fabricCanvasRef.current;
+      const fabric = fabricRef.current;
+      if (!canvas || !fabric) return;
+      if (eraserCursorRef.current) canvas.remove(eraserCursorRef.current);
+      const cursor = new fabric.Circle({
+        left: point.x,
+        top: point.y,
+        radius: eraserSettingsRef.current.size / 2,
+        fill: 'transparent',
+        stroke: '#ffffff',
+        strokeWidth: 1,
+        originX: 'center',
+        originY: 'center',
+        selectable: false,
+        evented: false,
+        excludeFromExport: true,
+      });
+      canvas.add(cursor);
+      eraserCursorRef.current = cursor;
+      canvas.requestRenderAll();
+    },
+    []
+  );
+
+  const removeEraserCursor = useCallback(() => {
+    const canvas = fabricCanvasRef.current;
+    if (canvas && eraserCursorRef.current) canvas.remove(eraserCursorRef.current);
+    eraserCursorRef.current = null;
+  }, []);
+
+  /** Termine un tracé, y compris quand le pointeur a été relâché pendant l'aplatissement. */
+  const finalizeEraser = useCallback(async () => {
+    if (!eraserDrawingRef.current && !eraserPendingRef.current) return;
+    eraserDrawingRef.current = false;
+    eraserPendingRef.current = false;
+    eraserReleaseRef.current = false;
+    eraserLastPointRef.current = null;
+    await refreshEraserImage();
+    removeEraserCursor();
+    commit();
+  }, [commit, refreshEraserImage, removeEraserCursor]);
+
   const restore = useCallback(
     async (json: string) => {
       const canvas = fabricCanvasRef.current;
       if (!canvas) return;
+      resetEraserTarget();
       restoringRef.current = true;
       try {
         const document = JSON.parse(json) as EditorDocument;
@@ -214,7 +441,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       }
       sync();
     },
-    [sync]
+    [resetEraserTarget, sync]
   );
 
   useEffect(() => {
@@ -245,6 +472,49 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       canvas.on('selection:updated', sync);
       canvas.on('selection:cleared', sync);
 
+      canvas.on('mouse:down', (event) => {
+        if (mode !== 'sticker' || !eraserSettingsRef.current.active) return;
+        const point = canvas.getScenePoint(event.e);
+        canvas.discardActiveObject();
+        eraserPendingRef.current = true;
+        eraserReleaseRef.current = false;
+        void prepareEraserTarget()
+          .then((ready) => {
+            if (!ready) {
+              eraserPendingRef.current = false;
+              setError('Ajoutez une image avant d’utiliser la gomme.');
+              return;
+            }
+            eraserDrawingRef.current = true;
+            eraserLastPointRef.current = { x: point.x, y: point.y };
+            paintEraser(point, null);
+            void refreshEraserImage();
+            moveEraserCursor(point);
+            if (eraserReleaseRef.current) void finalizeEraser();
+          })
+          .catch(() => {
+            eraserPendingRef.current = false;
+            setError('Aplatissement de la gomme impossible.');
+          });
+      });
+
+      canvas.on('mouse:move', (event) => {
+        if (mode !== 'sticker' || !eraserSettingsRef.current.active) return;
+        const point = canvas.getScenePoint(event.e);
+        moveEraserCursor(point);
+        if (!eraserDrawingRef.current) return;
+        const previous = eraserLastPointRef.current;
+        paintEraser(point, previous);
+        eraserLastPointRef.current = { x: point.x, y: point.y };
+        eraserRefreshRef.current += 1;
+        if (eraserRefreshRef.current % 4 === 0) void refreshEraserImage();
+      });
+
+      canvas.on('mouse:up', () => {
+        eraserReleaseRef.current = true;
+        if (eraserDrawingRef.current) void finalizeEraser();
+      });
+
       const initial = serialize();
       if (initial) undoRef.current = [JSON.stringify(initial)];
       redoRef.current = [];
@@ -265,7 +535,18 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         void canvas.dispose();
       }
     };
-  }, [commit, mode, serialize, setError, sync]);
+  }, [
+    commit,
+    finalizeEraser,
+    mode,
+    moveEraserCursor,
+    paintEraser,
+    prepareEraserTarget,
+    refreshEraserImage,
+    serialize,
+    setError,
+    sync,
+  ]);
 
   const requireCanvas = useCallback(() => {
     const canvas = fabricCanvasRef.current;
@@ -295,6 +576,8 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         fontFamily: 'Arial',
         fill: '#ffffff',
         textAlign: 'center',
+        originX: 'left',
+        originY: 'top',
       });
       canvas.add(object);
       canvas.setActiveObject(object);
@@ -320,6 +603,8 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         fontSize: 72,
         fill: '#ffffff',
         textAlign: 'center',
+        originX: 'left',
+        originY: 'top',
       });
       canvas.add(object);
       canvas.setActiveObject(object);
@@ -349,6 +634,8 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         fill: color.value,
         stroke: '#ffffff',
         strokeWidth: 2,
+        originX: 'left' as const,
+        originY: 'top' as const,
       };
       let object: FabricObject;
       if (kind === 'circle') {
@@ -403,13 +690,16 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         scaleY: scale,
         left: (canvas.width - image.width * scale) / 2,
         top: (canvas.height - image.height * scale) / 2,
+        originX: 'left',
+        originY: 'top',
       });
       canvas.add(image);
       canvas.setActiveObject(image);
+      resetEraserTarget();
       setError(null);
       commit();
     },
-    [commit, requireCanvas, setError]
+    [commit, requireCanvas, resetEraserTarget, setError]
   );
 
   const addImageFromFile = useCallback(
@@ -568,11 +858,22 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   );
 
   const updateSelected = useCallback(
-    (patch: { text?: string; fill?: string; fontSize?: number; opacity?: number }) => {
+    (patch: {
+      text?: string;
+      fill?: string;
+      fontSize?: number;
+      opacity?: number;
+      textAlign?: TextAlignValue;
+      stroke?: string;
+      strokeWidth?: number;
+      shadow?: ShadowValue | null;
+    }) => {
       const canvas = requireCanvas();
-      if (!canvas) return;
-      const selected = canvas.getActiveObjects();
+      const fabric = fabricRef.current;
+      if (!canvas || !fabric) return;
+      const selected = canvas.getActiveObjects().filter((object) => object !== eraserCursorRef.current);
       if (selected.length === 0) return;
+
       if (patch.text !== undefined) {
         const text = validateText(patch.text);
         if (!text.ok) {
@@ -587,6 +888,36 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
           return;
         }
       }
+      if (patch.stroke !== undefined) {
+        const color = validateColor(patch.stroke);
+        if (!color.ok) {
+          setError(color.error);
+          return;
+        }
+      }
+      if (patch.textAlign !== undefined) {
+        const align = validateTextAlign(patch.textAlign);
+        if (!align.ok) {
+          setError(align.error);
+          return;
+        }
+      }
+      if (patch.strokeWidth !== undefined) {
+        const width = validateBoundedNumber(patch.strokeWidth, 0, 30, 'Épaisseur du contour');
+        if (!width.ok) {
+          setError(width.error);
+          return;
+        }
+      }
+      let shadow: ReturnType<typeof validateShadowValue> | null = null;
+      if (patch.shadow !== undefined) {
+        shadow = patch.shadow === null ? null : validateShadowValue(patch.shadow);
+        if (shadow && !shadow.ok) {
+          setError(shadow.error);
+          return;
+        }
+      }
+
       selected.forEach((object) => {
         if (patch.text !== undefined && 'text' in object) object.set('text', patch.text);
         if (patch.fill !== undefined) object.set('fill', patch.fill);
@@ -595,6 +926,18 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         }
         if (patch.opacity !== undefined) {
           object.set('opacity', Math.max(0, Math.min(1, patch.opacity)));
+        }
+        if (patch.textAlign !== undefined && 'textAlign' in object) {
+          object.set('textAlign', patch.textAlign);
+        }
+        if (patch.stroke !== undefined) object.set('stroke', patch.stroke);
+        if (patch.strokeWidth !== undefined) object.set('strokeWidth', patch.strokeWidth);
+        if (patch.shadow !== undefined) {
+          if (patch.shadow === null || !shadow?.ok) {
+            object.set('shadow', null);
+          } else {
+            object.set('shadow', new fabric.Shadow(shadow.value));
+          }
         }
       });
       canvas.requestRenderAll();
@@ -638,11 +981,12 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       const canvas = requireCanvas();
       if (!canvas) return;
       canvas.setDimensions({ width: format.width, height: format.height });
+      resetEraserTarget();
       canvas.requestRenderAll();
       setError(null);
       commit();
     },
-    [commit, requireCanvas, setError]
+    [commit, requireCanvas, resetEraserTarget, setError]
   );
 
   const setTransparent = useCallback(
@@ -661,9 +1005,42 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     if (!canvas) return;
     canvas.discardActiveObject();
     canvas.clear();
+    resetEraserTarget();
     canvas.requestRenderAll();
     commit();
-  }, [commit, requireCanvas]);
+  }, [commit, requireCanvas, resetEraserTarget]);
+
+  const setEraserActive = useCallback(
+    (active: boolean) => {
+      if (mode !== 'sticker') return;
+      if (!active) {
+        eraserDrawingRef.current = false;
+        eraserPendingRef.current = false;
+        eraserReleaseRef.current = false;
+        eraserLastPointRef.current = null;
+        removeEraserCursor();
+      }
+      eraserSettingsRef.current.active = active;
+      const canvas = fabricCanvasRef.current;
+      if (canvas) {
+        canvas.selection = !active;
+        canvas.defaultCursor = active ? 'crosshair' : 'default';
+        canvas.requestRenderAll();
+      }
+      setSnapshot((current) => ({ ...current, eraserActive: active }));
+    },
+    [mode, removeEraserCursor]
+  );
+
+  const setEraserSize = useCallback((size: number) => {
+    const bounded = validateBoundedNumber(size, 8, 128, 'Taille de la gomme');
+    if (!bounded.ok) {
+      setError(bounded.error);
+      return;
+    }
+    eraserSettingsRef.current.size = bounded.value;
+    setSnapshot((current) => ({ ...current, eraserSize: bounded.value }));
+  }, [setError]);
 
   const loadDocument = useCallback(
     async (document: unknown) => {
@@ -713,13 +1090,23 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     (options: ExportImageOptions): string | null => {
       const canvas = requireCanvas();
       if (!canvas) return null;
+      const resolution = resolveExportMultiplier({
+        multiplier: options.multiplier,
+        width: options.width,
+        height: options.height,
+        canvasWidth: canvas.width,
+        canvasHeight: canvas.height,
+      });
+      if (!resolution.ok) {
+        setError(resolution.error);
+        return null;
+      }
       const previous = canvas.backgroundColor;
       if (options.transparent) canvas.backgroundColor = '';
       try {
-        const multiplier = Math.max(0.25, Math.min(4, options.multiplier));
         return canvas.toDataURL({
           format: options.format,
-          multiplier,
+          multiplier: resolution.value,
           quality: 0.92,
         });
       } finally {
@@ -727,7 +1114,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         canvas.requestRenderAll();
       }
     },
-    [requireCanvas]
+    [requireCanvas, setError]
   );
 
   return {
@@ -747,6 +1134,10 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     moveLayer,
     deleteLayer,
     updateSelected,
+    eraserActive: snapshot.eraserActive,
+    eraserSize: snapshot.eraserSize,
+    setEraserActive,
+    setEraserSize,
     undo,
     redo,
     setZoom,

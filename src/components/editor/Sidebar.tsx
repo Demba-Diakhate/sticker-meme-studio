@@ -1,6 +1,6 @@
 'use client';
 
-import { EDITOR_FORMATS, EDITOR_LIMITS } from '@/lib/editor/constants';
+import { EDITOR_FORMATS, EDITOR_LIMITS, ERASER_SIZES } from '@/lib/editor/constants';
 import { cn } from '@/lib/utils/cn';
 import type { EditorApi } from '@/hooks/use-editor';
 import type { EditorMode } from '@/types/editor';
@@ -46,6 +46,33 @@ export function Sidebar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
           Fond transparent
         </label>
       </div>
+
+      {mode === 'sticker' ? (
+        <div className="border-t border-white/10 pt-4">
+          <p className="text-sm font-semibold text-white">Taille de la gomme</p>
+          <p className="mt-1 text-xs text-slate-400">
+            Activez la gomme, puis glissez sur le sticker pour effacer des pixels de l’image.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Taille de la gomme">
+            {ERASER_SIZES.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => editor.setEraserSize(size)}
+                aria-pressed={snapshot.eraserSize === size}
+                className={cn(
+                  'rounded-lg border px-3 py-1.5 text-xs transition',
+                  snapshot.eraserSize === size
+                    ? 'border-violet-400 bg-violet-500/20 text-white'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                )}
+              >
+                {size} px
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="border-t border-white/10 pt-4 text-xs text-slate-400">
         <p>Limites appliquées :</p>

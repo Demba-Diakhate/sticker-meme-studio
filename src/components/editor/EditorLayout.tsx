@@ -24,9 +24,9 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <Toolbar editor={editor} />
+          <Toolbar editor={editor} mode={mode} />
         </div>
-        <ExportDialog editor={editor} />
+        <ExportDialog editor={editor} mode={mode} />
       </div>
 
       {editor.snapshot.error ? (

@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 2 terminée, Phase 3 en cours.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 3 terminée, Phase 4 en cours.
 
 ## Règles non négociables
 
@@ -21,14 +21,15 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 2 terminée : moteur Fabric.js opérationnel et vérifié dans le navigateur |
+| Dernier jalon | Phase 3 terminée : deux éditeurs opérationnels, contrôles spécifiques et exports vérifiés |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migration initiale | appliquée en local via `npx supabase db reset` ; aucune nouvelle migration en Phase 2 |
+| Migration initiale | appliquée en local via `npx supabase db reset` ; aucune nouvelle migration en Phase 3 |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, 4 buckets et 9 policies ; non testés sur projet hébergé |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, 11 composants dans `src/components/editor/` |
-| Prochaine phase | Phase 3 — Meme Maker / Sticker Maker (contrôles spécifiques et exports produits) |
-| Roadmap | `docs/ROADMAP.md` — Phase 3 🟡, Phases 0/1/2 ✅, Gate G1 ✅ (local) |
+| Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur |
+| Prochaine phase | Phase 4 — Projets et sauvegarde (persistance JSON, restauration, miniatures, RLS propriétaire) |
+| Roadmap | `docs/ROADMAP.md` — Phase 4 🟡, Phases 0/1/2/3 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -51,6 +52,16 @@
 - Vérification navigateur : ajout/transformation/annulation/rétablissement/zoom, export PNG (signature vérifiée), export/restauration JSON, image locale en data URL sans `blob:`, sticker 512 × 512 transparent (alpha 0), responsive 390/820/1440 sans débordement de page.
 - Rapport détaillé : `docs/PHASE-2.md`.
 
+## Phase 3 — déjà réalisé
+
+- Meme Maker : formats `1080×1080`, `1080×1350`, `1200×675` ; contrôles texte taille, alignement, contour et ombre ; valeurs sérialisées dans le document.
+- Sticker Maker : canvas `512×512` transparent, gomme manuelle (aplatissement des images, effacement `destination-out`), export PNG transparent et variante WhatsApp `512×512`.
+- Corrections vérifiées : origine explicite `left/top` des objets Fabric 7.4.0, ombre normalisée via `toObject()` après restauration, clic de gomme enregistré dans l'historique après mise à jour asynchrone de la source, case « Contour » basée sur `stroke`.
+- Validation ajoutée : alignements, ombres, contours, opérations de composition et cible d'export ; 16 tests unitaires réussis.
+- `npx tsc --noEmit`, `npm run lint` et `npm run build` au vert après les corrections.
+- Vérification navigateur : PNG meme `1080×1350` (53 880 octets), PNG sticker et WhatsApp `512×512` (8 156 octets, RGBA, alpha 0 sur les zones effacées), restauration JSON avec alignement/contour/ombre conservés, refus d'une couleur d'ombre `url(...)`.
+- Rapport détaillé : `docs/PHASE-3.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -72,6 +83,10 @@
 - Publication, likes/favoris et modération restent des placeholders de Phase 1 ; l'éditeur graphique est livré en Phase 2 mais la persistance serveur des projets reste à faire en Phase 4.
 - Phase 2 : Fabric chargé par `import('fabric')` dans un effet, canvas libéré avec `off()` + `dispose()` ; liste blanche de sérialisation alignée sur Fabric 7.4.0 (inclure `path`, sinon l'export JSON échoue) ; types de documents limités à ceux créés par le moteur.
 - Phase 2 : les images locales sont converties en data URL (jamais de `blob:` persistant) ; URL distantes limitées au HTTPS public ; couleurs limitées à hex/rgb sans URL.
+- Phase 3 : Fabric 7.4.0 positionne les objets avec `originX/originY = 'center'` par défaut ; la création d'objets fixe explicitement `'left'/'top'`.
+- Phase 3 : `fabric.Shadow` contient des clés internes ; `readShadow()` appelle `toObject()` avant validation.
+- Phase 3 : la gomme aplatit les images en un calque PNG transparent et n'agit que sur les images ; l'historique est validé après la mise à jour asynchrone de la source. Aucun composite n'est persisté dans le JSON.
+- Phase 3 : l'export WhatsApp est calculé par `resolveExportMultiplier`, avec cible `512×512` et transparence forcée ; `globalCompositeOperation` reste limité à `source-over`.
 
 ## Fichiers clés
 
@@ -80,6 +95,7 @@
 - `docs/PHASE-0.md` — rapport d'audit.
 - `docs/PHASE-1.md` — rapport de la Phase 1.
 - `docs/PHASE-2.md` — rapport de la Phase 2 (moteur graphique et tests observés).
+- `docs/PHASE-3.md` — rapport de la Phase 3 (deux éditeurs et tests navigateur).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -97,7 +113,7 @@
 
 ## Prochaine action
 
-Démarrer la **Phase 3** (seule phase `🟡 EN COURS`) : ajouter les contrôles spécifiques au meme (taille, alignement, contour, ombre du texte) et au sticker (gomme manuelle, contours, ombres, export PNG transparent et variante 512 × 512 WhatsApp) dans le moteur unique `useEditor`, sans dupliquer Fabric dans les composants. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-3.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
+Démarrer la **Phase 4** (seule phase `🟡 EN COURS`) : vérifier/adapter la table `projects` et sa RLS propriétaire via une nouvelle migration versionnée si nécessaire, créer `src/features/projects/` et `src/app/api/projects/` (GET/POST collection, GET/PATCH/DELETE item), valider le JSON Fabric côté serveur, stocker les ressources dans le bucket privé `projects` et les miniatures dans `thumbnails`, puis remplacer les placeholders de `/dashboard` et `/my-creations`. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-4.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
 
 ## Mise à jour de la mémoire
 

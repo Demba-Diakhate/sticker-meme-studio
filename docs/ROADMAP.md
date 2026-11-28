@@ -23,8 +23,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 1 | Fondations | Auth SSR, schéma, RLS, routes protégées | ✅ terminé | Phase 0 | Auth fonctionnelle | `docs/PHASE-1.md` |
 | G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ✅ franchi (local) | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
 | 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ✅ terminé | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
-| 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | 🟡 EN COURS | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
-| 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ⬜ à faire | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
+| 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ✅ terminé | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
+| 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | 🟡 EN COURS | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ⬜ à faire | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ⬜ à faire | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ⬜ à faire | Phase 6 | Application administrable | `docs/PHASE-7.md` |
@@ -160,21 +160,21 @@ Résultats détaillés et limites de la validation : `docs/PHASE-1.md`. Le gate 
 
 ---
 
-## Phase 3 — Meme Maker et Sticker Maker 🟡 EN COURS
+## Phase 3 — Meme Maker et Sticker Maker ✅ terminé
 
 **Objectif** : configurer le moteur commun pour deux produits distincts.
 
-Déjà en place depuis la Phase 2, sans préjuger de la validation de la phase : les deux routes sont câblées sur `EditorLayout`, les formats sont sélectionnables et le fond transparent est appliqué par défaut au sticker. Les contrôles spécifiques (contour/ombre, gomme, export WhatsApp) restent à livrer et à tester ici.
+Les deux routes reposent sur `EditorLayout` et le hook unique `useEditor`. Les contrôles texte (taille, alignement, contour, ombre), la gomme manuelle du sticker, l'export transparent et la variante WhatsApp `512×512` sont livrés et vérifiés dans le navigateur. Détails et tests observés : `docs/PHASE-3.md`.
 
 ### Tâches
 
-- [ ] Meme Maker : formats `1080×1080`, `1080×1350`, `1200×675` sélectionnables.
-- [ ] Meme Maker : contrôles texte adaptés (taille, alignement, contour, ombre).
-- [ ] Sticker Maker : canvas carré, fond transparent par défaut.
-- [ ] Sticker Maker : import PNG/WEBP, texte, contours, ombres, formes et gomme manuelle.
-- [ ] Sticker Maker : export PNG transparent par défaut et variante `512×512` pour WhatsApp.
-- [ ] Vérifier poids, transparence et dimensions des fichiers générés.
-- [ ] Créer les pages `/editor/meme` et `/editor/sticker` réelles à partir des placeholders.
+- [x] Meme Maker : formats `1080×1080`, `1080×1350`, `1200×675` sélectionnables.
+- [x] Meme Maker : contrôles texte adaptés (taille, alignement, contour, ombre).
+- [x] Sticker Maker : canvas carré, fond transparent par défaut.
+- [x] Sticker Maker : import PNG/WEBP, texte, contours, ombres, formes et gomme manuelle.
+- [x] Sticker Maker : export PNG transparent par défaut et variante `512×512` pour WhatsApp.
+- [x] Vérifier poids, transparence et dimensions des fichiers générés.
+- [x] Créer les pages `/editor/meme` et `/editor/sticker` réelles à partir des placeholders.
 
 ### Critères de sortie
 
@@ -187,7 +187,7 @@ Déjà en place depuis la Phase 2, sans préjuger de la validation de la phase :
 
 ---
 
-## Phase 4 — Projets et sauvegarde ⬜
+## Phase 4 — Projets et sauvegarde 🟡 EN COURS
 
 **Objectif** : sauvegarder, restaurer, lister et supprimer les projets personnels.
 

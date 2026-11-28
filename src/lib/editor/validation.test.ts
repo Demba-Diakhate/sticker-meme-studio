@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { resolveExportMultiplier } from './export.ts';
 import {
   validateCanvasDocument,
   validateColor,
@@ -7,7 +8,9 @@ import {
   validateImageFile,
   validateImageSource,
   validateRemoteImageUrl,
+  validateShadowValue,
   validateText,
+  validateTextAlign,
 } from './validation.ts';
 
 type TestDocument = {
@@ -72,6 +75,53 @@ test('validateColor refuse les couleurs contenant une URL ou une expression', ()
   assert.equal(validateColor('rgb(255, 0, 0)').ok, true);
   assert.equal(validateColor('url(https://example.com/x.png)').ok, false);
   assert.equal(validateColor('expression(alert(1))').ok, false);
+});
+
+test('validateTextAlign n’accepte que les trois alignements du moteur', () => {
+  assert.equal(validateTextAlign('left').ok, true);
+  assert.equal(validateTextAlign('center').ok, true);
+  assert.equal(validateTextAlign('right').ok, true);
+  assert.equal(validateTextAlign('justify').ok, false);
+});
+
+test('validateShadowValue borne les ombres et refuse les couleurs non sûres', () => {
+  const valid = validateShadowValue({ color: 'rgba(0,0,0,0.4)', blur: 8, offsetX: 2, offsetY: 3 });
+  assert.equal(valid.ok, true);
+  assert.deepEqual(valid.ok ? valid.value : null, {
+    color: 'rgba(0,0,0,0.4)',
+    blur: 8,
+    offsetX: 2,
+    offsetY: 3,
+  });
+  assert.equal(validateShadowValue({ color: 'url(https://example.com/x.png)' }).ok, false);
+  assert.equal(validateShadowValue({ blur: 500 }).ok, false);
+  assert.equal(validateShadowValue({ type: 'Gradient' }).ok, false);
+  assert.equal(validateShadowValue({ malicious: true }).ok, false);
+});
+
+test('resolveExportMultiplier produit un multiple valide pour WhatsApp 512 × 512', () => {
+  const direct = resolveExportMultiplier({
+    multiplier: 2,
+    width: 512,
+    height: 512,
+    canvasWidth: 512,
+    canvasHeight: 512,
+  });
+  assert.equal(direct.ok, true);
+  assert.equal(direct.ok && direct.value, 1);
+
+  const scaled = resolveExportMultiplier({
+    multiplier: 1,
+    width: 512,
+    height: 512,
+    canvasWidth: 1024,
+    canvasHeight: 1024,
+  });
+  assert.equal(scaled.ok && scaled.value, 0.5);
+  assert.equal(
+    resolveExportMultiplier({ multiplier: 1, width: 512, height: 256, canvasWidth: 512, canvasHeight: 512 }).ok,
+    false
+  );
 });
 
 test('validateText refuse le vide, le texte trop long et les caractères de contrôle', () => {
@@ -158,6 +208,34 @@ test('validateCanvasDocument accepte la sérialisation réelle de Fabric 7.4.0',
     evented: true,
   };
   assert.equal(validateCanvasDocument(document).ok, true);
+});
+
+test('validateCanvasDocument accepte un contour et une ombre Fabric valides', () => {
+  const document = validDocument();
+  document.objects[0] = {
+    type: 'Textbox',
+    text: 'Meme',
+    textAlign: 'right',
+    stroke: '#000000',
+    strokeWidth: 3,
+    shadow: {
+      color: 'rgba(0,0,0,0.4)',
+      blur: 8,
+      offsetX: 2,
+      offsetY: 3,
+      affectStroke: false,
+      nonScaling: false,
+      type: 'shadow',
+    },
+  };
+  assert.equal(validateCanvasDocument(document).ok, true);
+
+  document.objects[0].shadow = { color: 'url(https://example.com/x.png)', blur: 2 };
+  assert.equal(validateCanvasDocument(document).ok, false);
+
+  document.objects[0].shadow = null;
+  document.objects[0].textAlign = 'justify';
+  assert.equal(validateCanvasDocument(document).ok, false);
 });
 
 test('validateCanvasDocument refuse un filtre actif et une source imbriquée non sûre', () => {

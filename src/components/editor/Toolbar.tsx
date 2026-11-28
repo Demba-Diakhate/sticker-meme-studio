@@ -2,6 +2,7 @@
 
 import {
   Copy,
+  Eraser,
   Lock,
   Redo2,
   Trash2,
@@ -11,9 +12,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/utils/cn';
 import type { EditorApi } from '@/hooks/use-editor';
+import type { EditorMode } from '@/types/editor';
 
-export function Toolbar({ editor }: { editor: EditorApi }) {
+export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
   const { snapshot } = editor;
   const hasSelection = snapshot.selectedCount > 0;
   const isLocked = snapshot.selectedLocked;
@@ -36,6 +39,17 @@ export function Toolbar({ editor }: { editor: EditorApi }) {
       <Button variant="secondary" className="px-3" onClick={editor.deleteSelected} disabled={!hasSelection} aria-label="Supprimer">
         <Trash2 className="size-4" /> Supprimer
       </Button>
+      {mode === 'sticker' ? (
+        <Button
+          variant="secondary"
+          className={cn('px-3', snapshot.eraserActive && 'ring-1 ring-violet-400 bg-violet-500/20')}
+          aria-pressed={snapshot.eraserActive}
+          aria-label="Gomme"
+          onClick={() => editor.setEraserActive(!snapshot.eraserActive)}
+        >
+          <Eraser className="size-4" /> Gomme
+        </Button>
+      ) : null}
       <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
       <Button variant="secondary" className="px-3" onClick={() => editor.setZoom(snapshot.zoom - 0.25)} aria-label="Zoom arrière">
         <ZoomOut className="size-4" />
