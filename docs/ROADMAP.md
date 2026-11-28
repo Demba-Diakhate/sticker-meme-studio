@@ -24,8 +24,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ✅ franchi (local) | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
 | 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ✅ terminé | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
 | 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ✅ terminé | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
-| 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | 🟡 EN COURS | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
-| 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ⬜ à faire | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
+| 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ✅ terminé | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
+| 5 | Bibliothèque | Catégories, modèles, découverte, filtres | 🟡 EN COURS | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ⬜ à faire | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ⬜ à faire | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
@@ -187,20 +187,20 @@ Les deux routes reposent sur `EditorLayout` et le hook unique `useEditor`. Les c
 
 ---
 
-## Phase 4 — Projets et sauvegarde 🟡 EN COURS
+## Phase 4 — Projets et sauvegarde ✅ terminé
 
 **Objectif** : sauvegarder, restaurer, lister et supprimer les projets personnels.
 
 ### Tâches
 
-- [ ] Vérifier/adapter la table `projects` déjà présente dans la migration, avec RLS propriétaire strict ; toute modification passe par une nouvelle migration versionnée.
-- [ ] Créer `src/features/projects/` et `src/app/api/projects/` : GET/POST collection, GET/PATCH/DELETE item.
-- [ ] Valider le JSON Fabric côté serveur (version, type, dimensions, nombre d'objets, propriétés autorisées, sources d'images).
-- [ ] Stocker les ressources dans le bucket privé `projects`, jamais en `blob:` persistant.
-- [ ] Générer et stocker une miniature dans `thumbnails`.
-- [ ] Implémenter la restauration d'un projet depuis son JSON.
-- [ ] Remplacer les placeholders de `/dashboard` et `/my-creations` par des données réelles.
-- [ ] Gérer suppression du projet et de ses ressources autorisées.
+- [x] Vérifier/adapter la table `projects` déjà présente dans la migration, avec RLS propriétaire strict ; toute modification passe par une nouvelle migration versionnée.
+- [x] Créer `src/features/projects/` et `src/app/api/projects/` : GET/POST collection, GET/PATCH/DELETE item.
+- [x] Valider le JSON Fabric côté serveur (version, type, dimensions, nombre d'objets, propriétés autorisées, sources d'images).
+- [x] Stocker les ressources dans le bucket privé `projects`, jamais en `blob:` persistant.
+- [x] Générer et stocker une miniature dans `thumbnails`.
+- [x] Implémenter la restauration d'un projet depuis son JSON.
+- [x] Remplacer les placeholders de `/dashboard` et `/my-creations` par des données réelles.
+- [x] Gérer suppression du projet et de ses ressources autorisées.
 
 ### Critères de sortie
 
@@ -212,9 +212,11 @@ Les deux routes reposent sur `EditorLayout` et le hook unique `useEditor`. Les c
 
 **Livrable** : `docs/PHASE-4.md` + gestion complète des projets.
 
+Résultats observés : `npm test` 23/23, `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ; migration appliquée en local ; intégration HTTP validée avec deux comptes (401 anonyme, création, lecture, liste, assets privés, PATCH/restauration, interdictions inter-comptes, suppression et nettoyage) et pages protégées vérifiées. Détails et limites dans `docs/PHASE-4.md`.
+
 ---
 
-## Phase 5 — Bibliothèque ⬜
+## Phase 5 — Bibliothèque 🟡 EN COURS
 
 **Objectif** : découverte publique des catégories, modèles et créations.
 

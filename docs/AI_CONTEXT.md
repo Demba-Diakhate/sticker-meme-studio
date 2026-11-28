@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 3 terminée, Phase 4 en cours.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 4 terminée, Phase 5 en cours.
 
 ## Règles non négociables
 
@@ -21,15 +21,15 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 3 terminée : deux éditeurs opérationnels, contrôles spécifiques et exports vérifiés |
+| Dernier jalon | Phase 4 terminée : projets personnels sauvegardés, restaurés et supprimés avec ressources privées |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migration initiale | appliquée en local via `npx supabase db reset` ; aucune nouvelle migration en Phase 3 |
-| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, 4 buckets et 9 policies ; non testés sur projet hébergé |
+| Migration initiale | appliquée en local via `npx supabase db reset` ; migration Phase 4 appliquée aussi (`thumbnails` rendu privé) |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés ; non testés sur projet hébergé |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, 11 composants dans `src/components/editor/` |
-| Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur |
-| Prochaine phase | Phase 4 — Projets et sauvegarde (persistance JSON, restauration, miniatures, RLS propriétaire) |
-| Roadmap | `docs/ROADMAP.md` — Phase 4 🟡, Phases 0/1/2/3 ✅, Gate G1 ✅ (local) |
+| Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement depuis l'éditeur validés au niveau HTTP |
+| Prochaine phase | Phase 5 — Bibliothèque (catégories, modèles actifs, découverte, filtres, pages publiques honnêtes) |
+| Roadmap | `docs/ROADMAP.md` — Phase 5 🟡, Phases 0/1/2/3/4 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -62,11 +62,22 @@
 - Vérification navigateur : PNG meme `1080×1350` (53 880 octets), PNG sticker et WhatsApp `512×512` (8 156 octets, RGBA, alpha 0 sur les zones effacées), restauration JSON avec alignement/contour/ombre conservés, refus d'une couleur d'ombre `url(...)`.
 - Rapport détaillé : `docs/PHASE-3.md`.
 
+## Phase 4 — déjà réalisé
+
+- API projets : `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/[id]` et `GET /api/projects/assets/[projectId]/[filename]`.
+- Validation serveur du document Fabric, du titre, des data URL image et des miniatures PNG ; aucun `blob:` ni chemin Storage public n'est persisté.
+- Images privées stockées dans `projects/<user-id>/<project-id>/images/` et servies au propriétaire par URL signée de 300 secondes ; miniature dans `thumbnails/<user-id>/<project-id>.png`.
+- `thumbnails` est désormais privé via `supabase/migrations/20261128010000_private_project_thumbnails.sql` ; la table `projects` garde sa RLS propriétaire existante.
+- `SaveDialog` dans l'éditeur et pages `/dashboard` + `/my-creations` alimentées par les projets réels, avec ouverture et suppression.
+- `npm test` 23/23, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npx supabase db reset` réussis ; intégration HTTP à deux comptes et pages protégées vérifiées en local.
+- Limite observée : les clics de bout en bout dans `SaveDialog` n'ont pas pu être automatisés ; la restauration a été validée par le cycle HTTP complet et le moteur Fabric lui-même avait été vérifié en Phase 3.
+- Rapport détaillé : `docs/PHASE-4.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
 - `.env.local` contient les clés locales et est ignoré par Git ; ne jamais le committer ni imprimer les clés.
-- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel non testés, premier admin à créer manuellement en SQL.
+- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel sur hébergé non testés, premier admin à créer manuellement en SQL.
 
 ## Décisions techniques
 
@@ -80,13 +91,17 @@
 - Migration : `public.is_admin()` définie après les tables ; `storage.objects` garde son RLS natif et ses policies uniquement.
 - `/admin` filtré dans le proxy via `rpc('is_admin')` avant rendu (redirection HTTP `307`) ; `requireAdmin()` reste le contrôle final.
 - `await io()` dans `AdminContent()` car la validation JWT du SDK Supabase lit `Date.now()` en prerender.
-- Publication, likes/favoris et modération restent des placeholders de Phase 1 ; l'éditeur graphique est livré en Phase 2 mais la persistance serveur des projets reste à faire en Phase 4.
+- Publication, likes/favoris et modération restent des placeholders de Phase 1 ; la persistance serveur des projets est livrée en Phase 4.
 - Phase 2 : Fabric chargé par `import('fabric')` dans un effet, canvas libéré avec `off()` + `dispose()` ; liste blanche de sérialisation alignée sur Fabric 7.4.0 (inclure `path`, sinon l'export JSON échoue) ; types de documents limités à ceux créés par le moteur.
 - Phase 2 : les images locales sont converties en data URL (jamais de `blob:` persistant) ; URL distantes limitées au HTTPS public ; couleurs limitées à hex/rgb sans URL.
 - Phase 3 : Fabric 7.4.0 positionne les objets avec `originX/originY = 'center'` par défaut ; la création d'objets fixe explicitement `'left'/'top'`.
 - Phase 3 : `fabric.Shadow` contient des clés internes ; `readShadow()` appelle `toObject()` avant validation.
 - Phase 3 : la gomme aplatit les images en un calque PNG transparent et n'agit que sur les images ; l'historique est validé après la mise à jour asynchrone de la source. Aucun composite n'est persisté dans le JSON.
 - Phase 3 : l'export WhatsApp est calculé par `resolveExportMultiplier`, avec cible `512×512` et transparence forcée ; `globalCompositeOperation` reste limité à `source-over`.
+- Phase 4 : `thumbnails` est privé ; les miniatures de projets passent par `GET /api/projects/assets/[projectId]/thumbnail.png`, qui vérifie le propriétaire puis redirige vers une URL signée courte. Aucune miniature de projet n'est servie publiquement.
+- Phase 4 : les images embarquées sont décodées et téléversées côté serveur, puis remplacées dans le JSON par un chemin interne validé par expression régulière stricte (UUID, extension, sans query ni traversée). Aucun `blob:` ni URL publique Storage n'est persisté.
+- Phase 4 : les Route Handlers ne déclarent pas `dynamic = 'force-dynamic'` (incompatible avec Cache Components) ; la lecture des cookies via `getClaims()` les rend dynamiques. Les Server Components qui lisent les projets utilisent `<Suspense>` et `await io()`.
+- Phase 6 devra choisir explicitement la stratégie des miniatures publiques désormais que le bucket `thumbnails` est privé.
 
 ## Fichiers clés
 
@@ -96,13 +111,16 @@
 - `docs/PHASE-1.md` — rapport de la Phase 1.
 - `docs/PHASE-2.md` — rapport de la Phase 2 (moteur graphique et tests observés).
 - `docs/PHASE-3.md` — rapport de la Phase 3 (deux éditeurs et tests navigateur).
+- `docs/PHASE-4.md` — rapport de la Phase 4 (API projets, ressources privées et tests observés).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
 - `.opencode/commands/resume.md` — commande `/resume`.
 - `.opencode/commands/handoff.md` — commande `/handoff`.
 - `supabase/migrations/20261128000000_initial_schema.sql` — schéma, RLS et Storage.
+- `supabase/migrations/20261128010000_private_project_thumbnails.sql` — passage du bucket `thumbnails` en privé.
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
+- `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
 
 ## Reprise après nouvelle session
 
@@ -113,7 +131,7 @@
 
 ## Prochaine action
 
-Démarrer la **Phase 4** (seule phase `🟡 EN COURS`) : vérifier/adapter la table `projects` et sa RLS propriétaire via une nouvelle migration versionnée si nécessaire, créer `src/features/projects/` et `src/app/api/projects/` (GET/POST collection, GET/PATCH/DELETE item), valider le JSON Fabric côté serveur, stocker les ressources dans le bucket privé `projects` et les miniatures dans `thumbnails`, puis remplacer les placeholders de `/dashboard` et `/my-creations`. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-4.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
+Démarrer la **Phase 5** (seule phase `🟡 EN COURS`) : vérifier/adapter `categories` et `templates` avec lecture publique des seuls éléments actifs (nouvelle migration versionnée si changement), créer les catégories réelles sans seeder de modèles fictifs, puis développer `/memes`, `/stickers`, `/explore`, la recherche, les filtres, le tri, la pagination de `GET /api/creations` et les pages `/meme/[slug]` / `/sticker/[slug]`. Créer `src/components/library/` et `src/features/library/` ; remplacer les états vides publics par des états honnêtes puisqu'aucune création n'est publiée avant la Phase 6. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-5.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement.
 
 ## Mise à jour de la mémoire
 

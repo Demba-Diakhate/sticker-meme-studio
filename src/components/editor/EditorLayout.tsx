@@ -10,6 +10,7 @@ import { ShapeControls } from './ShapeControls';
 import { Sidebar } from './Sidebar';
 import { TextControls } from './TextControls';
 import { Toolbar } from './Toolbar';
+import { SaveDialog } from '@/components/projects/SaveDialog';
 import { useEditor } from '@/hooks/use-editor';
 import type { EditorMode } from '@/types/editor';
 
@@ -26,7 +27,10 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
         <div className="min-w-0 flex-1">
           <Toolbar editor={editor} mode={mode} />
         </div>
-        <ExportDialog editor={editor} mode={mode} />
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <SaveDialog editor={editor} mode={mode} />
+          <ExportDialog editor={editor} mode={mode} />
+        </div>
       </div>
 
       {editor.snapshot.error ? (

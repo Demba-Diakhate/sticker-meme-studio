@@ -1,0 +1,207 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Save, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import type { EditorApi } from '@/hooks/use-editor';
+import type { ProjectDetail } from '@/features/projects/types';
+import type { EditorMode } from '@/types/editor';
+
+function errorMessage(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const error = (data as { error?: unknown }).error;
+  return typeof error === 'string' ? error : null;
+}
+
+export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(mode === 'meme' ? 'Mon meme' : 'Mon sticker');
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pendingProject = useRef<ProjectDetail | null>(null);
+  const loaded = useRef(false);
+  const { exportDocument, exportImage, loadDocument, snapshot } = editor;
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('project');
+    if (!id) return;
+
+    void (async () => {
+      // Diffère la mise à jour d'état hors du corps synchrone de l'effet.
+      await Promise.resolve();
+      setProjectId(id);
+      try {
+        const response = await fetch(`/api/projects/${encodeURIComponent(id)}`);
+        const data: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          setMessage(errorMessage(data) ?? 'Projet impossible à charger.');
+          return;
+        }
+        const project = (data as { project: ProjectDetail }).project;
+        if (project.canvasData.mode !== mode) {
+          setMessage('Ce projet n’utilise pas le même éditeur.');
+          return;
+        }
+        pendingProject.current = project;
+        setTitle(project.title);
+      } catch {
+        setMessage('Projet impossible à charger.');
+      }
+    })();
+  }, [mode]);
+
+  useEffect(() => {
+    if (!snapshot.ready || !pendingProject.current || loaded.current) return;
+    loaded.current = true;
+    const project = pendingProject.current;
+    void loadDocument(project.canvasData).then(() => {
+      setMessage('Projet chargé. Vous pouvez le modifier puis l’enregistrer.');
+    });
+  }, [loadDocument, snapshot.ready]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  async function handleSave() {
+    if (busy) return;
+    if (!snapshot.ready) {
+      setMessage('Le canvas n’est pas prêt.');
+      return;
+    }
+
+    const document = exportDocument();
+    if (!document) {
+      setMessage('Document impossible à exporter.');
+      return;
+    }
+    const thumbnail = exportImage({
+      format: 'png',
+      multiplier: 0.25,
+      transparent: mode === 'sticker',
+    });
+    if (!thumbnail) {
+      setMessage('Miniature impossible à générer.');
+      return;
+    }
+
+    setBusy(true);
+    setMessage(null);
+    try {
+      const body = {
+        title,
+        canvasData: document,
+        thumbnail,
+      };
+      const response = await fetch(projectId ? `/api/projects/${projectId}` : '/api/projects', {
+        method: projectId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(projectId ? body : { ...body, type: mode }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(errorMessage(data) ?? 'Enregistrement impossible.');
+        return;
+      }
+
+      const saved = (data as { project: ProjectDetail }).project;
+      setProjectId(saved.id);
+      window.history.replaceState(null, '', `/editor/${mode}?project=${saved.id}`);
+      setMessage('Projet enregistré.');
+    } catch {
+      setMessage('Enregistrement impossible.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleNewProject() {
+    setProjectId(null);
+    setTitle(mode === 'meme' ? 'Mon meme' : 'Mon sticker');
+    setMessage('Nouveau projet : enregistrez pour créer une sauvegarde.');
+    window.history.replaceState(null, '', `/editor/${mode}`);
+  }
+
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <Save className="size-4" /> Enregistrer
+      </Button>
+
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="save-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="save-title" className="text-lg font-semibold text-white">
+                  {projectId ? 'Mettre à jour le projet' : 'Enregistrer le projet'}
+                </h2>
+                <p className="mt-1 text-xs text-slate-400">
+                  Le document et une miniature privée sont sauvegardés sur votre compte.
+                </p>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setOpen(false)}
+                aria-label="Fermer la fenêtre d’enregistrement"
+                className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <Field
+                label="Titre du projet"
+                name="project-title"
+                value={title}
+                maxLength={150}
+                onChange={(event) => setTitle(event.target.value)}
+                hint="150 caractères maximum."
+              />
+
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void handleSave()} disabled={busy || !title.trim()}>
+                  <Save className="size-4" /> {busy ? 'Enregistrement…' : 'Enregistrer'}
+                </Button>
+                {projectId ? (
+                  <Button variant="ghost" onClick={handleNewProject}>
+                    Nouveau projet
+                  </Button>
+                ) : null}
+              </div>
+
+              {message ? (
+                <p role="status" aria-live="polite" className="text-sm text-violet-200">
+                  {message}
+                </p>
+              ) : null}
+              {snapshot.error ? (
+                <p role="alert" className="text-sm text-rose-300">
+                  {snapshot.error}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

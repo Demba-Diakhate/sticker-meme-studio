@@ -70,6 +70,20 @@ test('validateImageSource n’accepte que les data URL image et les URL distante
   assert.equal(validateImageSource('https://example.com/a.webp').ok, true);
 });
 
+test('validateImageSource accepte uniquement les chemins d’assets projects bien formés', () => {
+  const valid =
+    '/api/projects/assets/3f2504e0-4f89-41d3-9a0c-0305e82c3301/9f8c7b6a-1234-4c56-8def-0123456789ab.png';
+  assert.equal(validateImageSource(valid).ok, true);
+  assert.equal(validateImageSource(`${valid}?token=abc`).ok, false);
+  assert.equal(validateImageSource('/api/projects/assets/not-a-uuid/image.png').ok, false);
+  assert.equal(
+    validateImageSource(
+      '/api/projects/assets/3f2504e0-4f89-41d3-9a0c-0305e82c3301/../secret.png'
+    ).ok,
+    false
+  );
+});
+
 test('validateColor refuse les couleurs contenant une URL ou une expression', () => {
   assert.equal(validateColor('#8b5cf6').ok, true);
   assert.equal(validateColor('rgb(255, 0, 0)').ok, true);

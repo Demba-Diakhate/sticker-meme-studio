@@ -15,6 +15,9 @@ const allowedProperties = new Set<string>(ALLOWED_OBJECT_PROPERTIES);
 const allowedMime = new Set<string>(ALLOWED_IMAGE_MIME_TYPES);
 const dangerousFragments = ['blob:', 'javascript:', 'data:text/html', 'vbscript:'];
 const backgroundPattern = /^(?:|transparent|#[0-9a-fA-F]{3,8}|rgba?\([^)]+\))$/;
+// Ressources privées servies par l'API projects : jamais de blob: ni d'URL signée figée.
+const projectAssetPattern =
+  /^\/api\/projects\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:png|jpe?g|webp)$/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -130,10 +133,17 @@ export function validateRemoteImageUrl(raw: string): ValidationResult<string> {
   return { ok: true, value: url.toString() };
 }
 
-/** Source d'image acceptée par le canvas : data URL image ou URL HTTPS distante. */
+/**
+ * Source acceptée par le canvas : data URL image, ressource privée de l'API
+ * projects ou URL HTTPS distante. Les chemins locaux générés par l'API sont
+ * strictement bornés : aucun « .. », aucun hôte arbitraire, aucune URL signée.
+ */
 export function validateImageSource(raw: string): ValidationResult<string> {
   const value = raw.trim();
   if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+    return { ok: true, value };
+  }
+  if (projectAssetPattern.test(value)) {
     return { ok: true, value };
   }
   return validateRemoteImageUrl(value);
