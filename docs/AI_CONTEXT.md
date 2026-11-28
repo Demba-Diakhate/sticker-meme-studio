@@ -13,6 +13,8 @@
 - Avant d'écrire du code Next.js, lire le guide concerné dans `node_modules/next/dist/docs/`.
 - Après changement de code : `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 - Maintenir ce fichier à jour avec la commande `/handoff`.
+- La roadmap exhaustive est `docs/ROADMAP.md` : ne travailler que sur la phase marquée `🟡 EN COURS` et ne jamais franchir un gate non validé.
+- Le rapport d'audit est `docs/PHASE-0.md` ; les rapports de phase suivants sont `docs/PHASE-N.md`.
 
 ## État actuel
 
@@ -24,7 +26,8 @@
 | Docker local | indisponible |
 | Migration initiale | écrite, non appliquée |
 | Auth / RLS / Storage runtime | non testés |
-| Prochaine phase | Phase 2 — moteur graphique Fabric.js |
+| Prochaine phase (après Gate G1) | Phase 2 — moteur graphique Fabric.js |
+| Roadmap | `docs/ROADMAP.md` — Phase 1 🟡, Gate G1 ⛔ |
 
 ## Phase 1 — déjà réalisé
 
@@ -55,7 +58,9 @@
 
 ## Fichiers clés
 
-- `README.md` — setup, stack, roadmap.
+- `README.md` — setup, stack, roadmap courte.
+- `docs/ROADMAP.md` — séquence complète des phases 0 à 8, gates et critères de sortie.
+- `docs/PHASE-0.md` — rapport d'audit.
 - `docs/PHASE-1.md` — rapport de la Phase 1.
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
@@ -67,14 +72,14 @@
 
 ## Reprise après nouvelle session
 
-1. Lancer `/resume`, ou lire ce fichier avec `README.md` et `docs/PHASE-1.md`.
+1. Lancer `/resume`, ou lire ce fichier avec `docs/ROADMAP.md`, `README.md` et le rapport de la phase courante.
 2. Vérifier `git status --short`, `git branch --show-current` et `git log --oneline -5`.
-3. Ne pas reconstruire les phases 0 et 1 : reprendre à la section « Prochaine action ».
+3. Identifier la seule phase `🟡 EN COURS` dans `docs/ROADMAP.md` ; ne pas reconstruire les phases déjà terminées.
 4. Signaler toute divergence avant de modifier quoi que ce soit.
 
 ## Prochaine action
 
-Lier un projet Supabase ou démarrer un Supabase local, appliquer `20261128000000_initial_schema.sql`, puis vérifier manuellement inscription/connexion, RLS et accès Storage. Une fois ces vérifications effectuées, démarrer la Phase 2 (moteur graphique Fabric.js).
+Franchir le **Gate G1** de `docs/ROADMAP.md` : lier un projet Supabase ou démarrer un Supabase local, appliquer `20261128000000_initial_schema.sql`, puis vérifier manuellement inscription/connexion, RLS et accès Storage. La Phase 2 (moteur graphique Fabric.js) ne démarre qu'après ce gate.
 
 ## Mise à jour de la mémoire
 
@@ -82,5 +87,6 @@ Lier un projet Supabase ou démarrer un Supabase local, appliquer `2026112800000
 
 1. Mettre à jour la date, la branche, le tableau « État actuel » et la « Prochaine action » ci-dessus.
 2. Ajouter ou corriger `docs/PHASE-N.md` si une phase a changé, avec uniquement les tests réellement exécutés.
-3. Relancer les vérifications si du code a été modifié.
-4. Committer sur `dev` ; jamais de push direct sur `main`.
+3. Mettre à jour les statuts et les cases de `docs/ROADMAP.md` ; une seule phase peut être `🟡 EN COURS`.
+4. Relancer les vérifications si du code a été modifié.
+5. Committer sur `dev` ; jamais de push direct sur `main`.

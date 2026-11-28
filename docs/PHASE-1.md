@@ -57,7 +57,7 @@ Migration versionnée : `supabase/migrations/20261128000000_initial_schema.sql`
 
 Contenu :
 
-- tables : `profiles`, `categories`, `templates`, `creations`, `creation_likes`, `favorites`, `reports` ;
+- tables : `profiles`, `categories`, `templates`, `projects`, `creations`, `likes`, `favorites`, `downloads`, `reports`, `moderation_logs` ;
 - index utiles aux requêtes de liste, filtrage et modération ;
 - triggers et fonctions de mise à jour des compteurs ;
 - fonction `public.is_admin()` en `SECURITY DEFINER` avec `search_path` verrouillé, source unique de vérité pour le rôle admin ;

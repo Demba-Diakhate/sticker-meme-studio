@@ -1,0 +1,384 @@
+# Roadmap d'exécution — Meme & Sticker Studio
+
+> Document directif pour éviter la dispersion : **une seule phase active à la fois**.
+> Source : `C:\Users\DELL\Downloads\MEME & STICKER STUDIO.md` §19, §20 et §21.
+> Dernière mise à jour : 2026-11-28 — branche `dev`.
+
+## Règle de séquencement
+
+1. Ne travailler que sur la phase marquée `🟡 EN COURS`.
+2. Ne pas ouvrir une phase suivante tant que le `Gate` de la phase courante n'est pas franchi.
+3. Toute phase terminée produit un rapport `docs/PHASE-N.md` avec : fonctionnalités, fichiers créés/modifiés, migrations, tests exécutés/réussis/échoués, problèmes et décisions à valider.
+4. Toute erreur critique non résolue bloque la phase suivante.
+5. Aucune fonctionnalité hors MVP n'est implémentée sans accord explicite.
+6. Aucune phase n'est déclarée terminée uniquement parce que le code compile : les critères de sortie et les tests doivent être observés.
+
+Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire.
+
+## Synthèse
+
+| Ordre | Phase | Objectif | Statut | Dépendance | Livrable | Rapport |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | Audit | Comprendre l'existant et cadrer le plan | ✅ terminé | — | Rapport d'audit + plan | `docs/PHASE-0.md` |
+| 1 | Fondations | Auth SSR, schéma, RLS, routes protégées | 🟡 code terminé | Phase 0 | Auth fonctionnelle | `docs/PHASE-1.md` |
+| G1 | Gate environnement | Appliquer la migration et valider Auth/RLS/Storage | ⛔ bloqué | Supabase lié ou local | Environnement vérifié | Section ci-dessous |
+| 2 | Moteur graphique | Canvas Fabric.js et interactions communes | ⬜ à faire | G1 | Éditeur graphique fonctionnel | `docs/PHASE-2.md` |
+| 3 | Meme Maker / Sticker Maker | Formats, outils spécifiques, exports | ⬜ à faire | Phase 2 | Deux éditeurs opérationnels | `docs/PHASE-3.md` |
+| 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ⬜ à faire | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
+| 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ⬜ à faire | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
+| 6 | Publication et partage | Upload, validation, publication, SEO, download | ⬜ à faire | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
+| 7 | Interactions et administration | Likes, favoris, signalements, modération | ⬜ à faire | Phase 6 | Application administrable | `docs/PHASE-7.md` |
+| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
+
+## Périmètre verrouillé du MVP
+
+### À implémenter
+
+- Authentification email/mot de passe, session SSR, routes protégées.
+- Moteur graphique unique Fabric.js pour meme et sticker.
+- Meme Maker : carré `1080×1080`, portrait `1080×1350`, paysage `1200×675`.
+- Sticker Maker : fond transparent, PNG/WEBP, export PNG transparent, cible WhatsApp `512×512`.
+- Projets personnels sauvegardés en JSON Fabric.js, images dans Storage, jamais de `blob:` persistant.
+- Bibliothèque publique : catégories, modèles actifs, recherche, filtres, pages de créations.
+- Publication instantanée après validation technique, pages publiques, Open Graph, partage et téléchargement.
+- Likes, favoris, signalements, administration et historique de modération.
+- Responsive desktop/tablette/mobile, accessibilité, SEO et statistiques essentielles.
+
+### Explicitement exclu du MVP
+
+IA générative, suppression d'arrière-plan par IA, génération automatique de memes/stickers, GIF et stickers animés, messagerie privée, commentaires, abonnements entre utilisateurs, collaboration temps réel, marketplace payante, API publique commerciale, application mobile native.
+
+Ces éléments sont hors roadmap et ne doivent pas être « préparés » par des fonctionnalités factices.
+
+## Architecture cible récapitulative
+
+```text
+src/app/
+  (public)/        page, memes, stickers, explore, meme/[slug], sticker/[slug], share/[id]
+  (auth)/          login, register, forgot-password, update-password
+  (protected)/     dashboard, editor/meme, editor/sticker, my-creations, favorites
+  admin/
+  api/             projects, creations, uploads, likes, favorites, reports, downloads
+src/components/    ui, layout, editor, meme, sticker, library, creation, sharing, admin
+src/features/      auth, editor, projects, creations, library, moderation, users
+src/lib/           supabase, validations, permissions, storage, image, utils
+src/hooks/         use-editor.ts
+supabase/migrations/
+docs/              PHASE-0..8.md, AI_CONTEXT.md, ROADMAP.md
+```
+
+La structure existante est conservée ; les dossiers ci-dessus sont créés uniquement lorsqu'une phase en a besoin.
+
+---
+
+## Phase 0 — Audit du projet ✅
+
+**Objectif** : examiner l'existant avant tout changement.
+
+**Fait** : dépôt vide au départ, sans framework, git, schéma ni fonctionnalité. Stack imposée par le cahier des charges retenue et validée : Next.js 16, React 19, Tailwind 4, TypeScript, Supabase SSR, Fabric.js et Sharp différés.
+
+**Livrable** : `docs/PHASE-0.md`.
+
+**Gate G0** : plan d'exécution présenté et validé par l'utilisateur (`"Valider — Phase 1 (recommandé)"`).
+
+---
+
+## Phase 1 — Fondations 🟡 code terminé
+
+**Objectif** : authentification SSR fonctionnelle, schéma versionné, RLS, Storage, routes protégées, layout principal.
+
+### Tâches
+
+- [x] Inventorier la stack et les versions installées.
+- [x] Configurer les clients Supabase navigateur/serveur/proxy et les cookies sécurisés.
+- [x] Implémenter inscription, connexion, déconnexion, reset et confirmation.
+- [x] Créer `profiles`, `categories`, `templates`, `projects`, `creations`, `likes`, `favorites`, `downloads`, `reports` et `moderation_logs` dans la migration initiale.
+- [x] Activer RLS et créer `public.is_admin()` en `SECURITY DEFINER`.
+- [x] Créer les buckets Storage et leurs policies.
+- [x] Mettre en place les routes publiques, protégées et admin avec garde serveur.
+- [x] Créer le layout principal et les pages d'erreur.
+- [x] Documenter dans `docs/PHASE-1.md`.
+- [ ] Appliquer la migration sur un projet Supabase lié ou local.
+- [ ] Vérifier l'inscription/connexion à l'exécution.
+- [ ] Vérifier le comportement RLS avec deux utilisateurs réels.
+- [ ] Vérifier l'accès aux buckets et l'absence de fuite via URL publique.
+
+**Livrable** : application avec authentification fonctionnelle.
+
+**Gate G1** : voir section suivante. Ne pas démarrer la Phase 2 avant franchissement.
+
+---
+
+## Gate G1 — Validation environnement ⛔
+
+**Objectif** : transformer le code de fondations en fondations réellement vérifiées.
+
+### Conditions obligatoires
+
+- [ ] Un projet Supabase est lié (`npx supabase link --project-ref <ref>`) **ou** Supabase local démarre (`npx supabase start`, Docker requis).
+- [ ] `npx supabase db push` ou `npx supabase db reset` applique `20261128000000_initial_schema.sql` sans erreur.
+- [ ] Un compte test `user` peut s'inscrire, se connecter, atteindre `/dashboard` et se déconnecter.
+- [ ] Un second compte test ne peut pas lire les projets/favoris du premier.
+- [ ] Un compte non admin ne peut pas accéder à `/admin` ni modifier un rôle.
+- [ ] Les buckets `creations`, `thumbnails`, `projects`, `templates` existent et appliquent les policies attendues.
+- [ ] Aucune clé `service_role` n'apparaît dans le bundle client.
+- [ ] Les commandes `npx tsc --noEmit`, `npm run lint`, `npm run build` repassent après les ajustements.
+
+**En cas d'échec** : corriger la Phase 1, mettre à jour `docs/PHASE-1.md` et `docs/AI_CONTEXT.md`, puis reprendre le gate. Ne pas avancer.
+
+---
+
+## Phase 2 — Moteur graphique ⬜
+
+**Objectif** : un moteur Fabric.js unique, réutilisable par les deux éditeurs.
+
+### Tâches
+
+- [ ] Installer Fabric.js et documenter la version exacte.
+- [ ] Créer `src/hooks/use-editor.ts` comme unique source d'état et de commandes Fabric.
+- [ ] Créer `src/components/editor/` : `EditorLayout`, `Toolbar`, `Sidebar`, `Canvas`, `Properties`, `Layers`, `History`, `TextControls`, `ImageControls`, `ShapeControls`, `ExportDialog`.
+- [ ] Initialiser/détruire le canvas selon le cycle de vie React ; charger les composants Fabric côté client.
+- [ ] Implémenter ajout de texte, image, forme et emoji.
+- [ ] Implémenter sélection simple/multiple, déplacement, resize, rotation, duplication, suppression, verrouillage.
+- [ ] Implémenter calques, annulation/rétablissement et zoom.
+- [ ] Implémenter import d'images locales avec limites de dimensions et de nombre d'éléments.
+- [ ] Valider toute URL de ressource externe avant utilisation.
+- [ ] Implémenter les formats d'export génériques (JSON Fabric + image).
+
+### Critères de sortie
+
+- Le canvas fonctionne sur desktop, tablette et mobile.
+- Aucune logique Fabric n'est dispersée dans des composants indépendants.
+- Le canvas est correctement nettoyé au démontage.
+- Les limites de performance sont documentées et appliquées.
+- Tests unitaires : validation JSON, dimensions, nombre d'éléments, props autorisées.
+- Test manuel : ajout, sélection, transformation, annulation, rétablissement, zoom.
+
+**Livrable** : `docs/PHASE-2.md` + éditeur graphique fonctionnel.
+
+---
+
+## Phase 3 — Meme Maker et Sticker Maker ⬜
+
+**Objectif** : configurer le moteur commun pour deux produits distincts.
+
+### Tâches
+
+- [ ] Meme Maker : formats `1080×1080`, `1080×1350`, `1200×675` sélectionnables.
+- [ ] Meme Maker : contrôles texte adaptés (taille, alignement, contour, ombre).
+- [ ] Sticker Maker : canvas carré, fond transparent par défaut.
+- [ ] Sticker Maker : import PNG/WEBP, texte, contours, ombres, formes et gomme manuelle.
+- [ ] Sticker Maker : export PNG transparent par défaut et variante `512×512` pour WhatsApp.
+- [ ] Vérifier poids, transparence et dimensions des fichiers générés.
+- [ ] Créer les pages `/editor/meme` et `/editor/sticker` réelles à partir des placeholders.
+
+### Critères de sortie
+
+- Deux éditeurs opérationnels avec le même moteur, sans duplication de logique.
+- Les fichiers exportés sont ouverts et vérifiés (dimensions, format, transparence).
+- Les formats non autorisés sont refusés avec message clair.
+- Tests E2E partiels : créer un meme, créer un sticker, exporter chacun.
+
+**Livrable** : `docs/PHASE-3.md` + deux éditeurs opérationnels.
+
+---
+
+## Phase 4 — Projets et sauvegarde ⬜
+
+**Objectif** : sauvegarder, restaurer, lister et supprimer les projets personnels.
+
+### Tâches
+
+- [ ] Vérifier/adapter la table `projects` déjà présente dans la migration, avec RLS propriétaire strict ; toute modification passe par une nouvelle migration versionnée.
+- [ ] Créer `src/features/projects/` et `src/app/api/projects/` : GET/POST collection, GET/PATCH/DELETE item.
+- [ ] Valider le JSON Fabric côté serveur (version, type, dimensions, nombre d'objets, propriétés autorisées, sources d'images).
+- [ ] Stocker les ressources dans le bucket privé `projects`, jamais en `blob:` persistant.
+- [ ] Générer et stocker une miniature dans `thumbnails`.
+- [ ] Implémenter la restauration d'un projet depuis son JSON.
+- [ ] Remplacer les placeholders de `/dashboard` et `/my-creations` par des données réelles.
+- [ ] Gérer suppression du projet et de ses ressources autorisées.
+
+### Critères de sortie
+
+- Un utilisateur ne voit et ne modifie que ses projets.
+- Un projet sauvegardé puis rechargé conserve son apparence.
+- Les ressources privées ne sont pas accessibles publiquement.
+- Tests d'intégration : cycle création → sauvegarde → restauration → suppression.
+- Test RLS : deux utilisateurs, aucun croisement de données.
+
+**Livrable** : `docs/PHASE-4.md` + gestion complète des projets.
+
+---
+
+## Phase 5 — Bibliothèque ⬜
+
+**Objectif** : découverte publique des catégories, modèles et créations.
+
+### Tâches
+
+- [ ] Vérifier/adapter `categories` et `templates` déjà présents dans la migration, avec RLS lecture publique des actifs seulement ; nouvelle migration versionnée si changement.
+- [ ] Créer les catégories réelles si la migration ne les contient pas déjà ; ne pas seeder de modèles fictifs.
+- [ ] Prévoir l'administration des modèles (phase 7 pour l'UI admin).
+- [ ] Développer `/memes`, `/stickers`, `/explore` avec données réelles.
+- [ ] Ajouter recherche, filtres par catégorie/type et tri.
+- [ ] Ajouter pagination pour `GET /api/creations`.
+- [ ] Créer les pages de détail `/meme/[slug]` et `/sticker/[slug]`.
+- [ ] Créer `src/components/library/` et `src/features/library/`.
+- [ ] Remplacer les états vides des pages publiques par des états explicites.
+
+### Critères de sortie
+
+- Aucune création publiée n'apparaît avant la Phase 6 ; les pages affichent un état vide honnête.
+- Les modèles inactifs ne sont pas visibles.
+- Les filtres et la pagination fonctionnent avec des données réelles.
+- Tests d'intégration : listage public, filtrage, pagination, exclusion des éléments inactifs.
+
+**Livrable** : `docs/PHASE-5.md` + bibliothèque publique fonctionnelle.
+
+---
+
+## Phase 6 — Publication et partage ⬜
+
+**Objectif** : cycle complet création → validation → publication → partage → téléchargement.
+
+### Tâches
+
+- [ ] Installer Sharp et créer `src/lib/image/` et `src/lib/storage/`.
+- [ ] Créer `POST /api/uploads` et `DELETE /api/uploads/[id]`.
+- [ ] Valider signature binaire, format, taille, dimensions et nom de fichier généré côté serveur.
+- [ ] Créer `POST /api/creations`, `GET/PATCH/DELETE /api/creations/[id]`.
+- [ ] Appliquer le workflow de publication : export navigateur → upload → validation → insertion `published` → visibilité.
+- [ ] Nettoyer les fichiers orphelins en cas d'échec.
+- [ ] Créer `/share/[id]` et les métadonnées SEO : titre, description, Open Graph, canonique, type.
+- [ ] Implémenter copie de lien, Web Share API, WhatsApp, Facebook, X et fallback téléchargement.
+- [ ] Créer `POST /api/creations/[id]/download` avec clé d'idempotence.
+- [ ] Comptage serveur uniquement via triggers/fonctions sécurisées.
+- [ ] Ne jamais prétendre de partage direct vers Instagram ou plateforme sans API.
+
+### Critères de sortie
+
+- La publication n'est visible qu'après succès de tous les contrôles.
+- Un fichier invalide n'est jamais stocké définitivement.
+- Les compteurs ne sont pas modifiables par le client.
+- Le téléchargement fonctionne pour un utilisateur anonyme.
+- Tests E2E : publier, consulter la page publique, partager, télécharger.
+- Test de sécurité : fichier falsifié, JSON hostile, URL externe non autorisée.
+
+**Livrable** : `docs/PHASE-6.md` + cycle complet de création et partage.
+
+---
+
+## Phase 7 — Interactions et administration ⬜
+
+**Objectif** : rendre l'application interactive et administrable sans contourner RLS.
+
+### Tâches
+
+- [ ] Vérifier/adapter `likes`, `favorites`, `reports` et `moderation_logs` déjà présents dans la migration ; nouvelle migration versionnée si changement.
+- [ ] Implémenter `POST/DELETE /api/creations/[id]/like`, `POST/DELETE .../favorite`, `GET /api/favorites`.
+- [ ] Implémenter `POST /api/reports`.
+- [ ] Implémenter `GET /api/admin/reports` et `PATCH /api/admin/reports/[id]`.
+- [ ] Remplacer `/favorites` et `/admin` par des interfaces réelles.
+- [ ] Administration : masquer une création, retirer un contenu interdit, consulter les signalements.
+- [ ] Conserver un log de modération pour chaque action admin.
+- [ ] Ne pas supprimer automatiquement un contenu sur simple signalement non vérifié.
+- [ ] Vérification explicite de `requireAdmin()` dans chaque route admin.
+
+### Critères de sortie
+
+- Un like/favori est unique par utilisateur et création.
+- Un utilisateur ne lit que ses favoris.
+- Un non-admin ne peut ni lire les signalements ni modifier un statut.
+- Les actions admin sont journalisées.
+- Tests d'intégration : like, unlike, favorite, report, traitement admin, logs.
+- Test RLS : tentative d'élévation de rôle et accès admin refusés.
+
+**Livrable** : `docs/PHASE-7.md` + application administrable et sécurisée.
+
+---
+
+## Phase 8 — Finalisation ⬜
+
+**Objectif** : MVP prêt pour production, sans prétendre à des tests non exécutés.
+
+### Tâches
+
+- [ ] Tests unitaires : validation projets, validation fichiers, permissions, dimensions, export.
+- [ ] Tests d'intégration : auth, projets, upload, publication, likes, favoris, signalements, RLS.
+- [ ] Tests E2E obligatoires (11 scénarios ci-dessous).
+- [ ] Tester sur plusieurs navigateurs et tailles d'écran : desktop, tablette, mobile.
+- [ ] Optimisation des images et des bundles.
+- [ ] SEO global, métadonnées par création, sitemap et robots si utile.
+- [ ] Accessibilité et messages d'erreur compréhensibles.
+- [ ] Audit sécurité final : secrets, RLS, uploads, rate limiting, erreurs.
+- [ ] Vérification des performances et des états de chargement.
+- [ ] Documentation de déploiement Vercel + Supabase.
+- [ ] Rapport final avec matrice des tests réussis/échoués.
+
+### Scénarios E2E obligatoires
+
+1. Inscription et connexion.
+2. Accès au Meme Maker.
+3. Création d'un meme.
+4. Sauvegarde.
+5. Rechargement du projet.
+6. Exportation.
+7. Publication.
+8. Consultation de la page publique.
+9. Téléchargement par un autre utilisateur.
+10. Signalement.
+11. Intervention administrative.
+
+### Critères de sortie
+
+Tous les critères de validation finale du cahier des charges (§20) sont observés et documentés.
+
+**Livrable** : `docs/PHASE-8.md` + MVP prêt à être mis en production.
+
+---
+
+## Critères de validation finale (§20)
+
+Le MVP n'est terminé que lorsque tous les points sont vérifiés :
+
+- [ ] Comptes fonctionnels.
+- [ ] Éditeurs fonctionnels.
+- [ ] Projets sauvegardés et restaurés.
+- [ ] Exports corrects.
+- [ ] Stickers avec transparence conservée.
+- [ ] Créations publiées immédiatement.
+- [ ] Pages publiques fonctionnelles.
+- [ ] Téléchargement fonctionnel.
+- [ ] Partage fonctionnel avec les solutions disponibles.
+- [ ] Bibliothèque opérationnelle.
+- [ ] Likes et favoris fonctionnels.
+- [ ] Signalements fonctionnels.
+- [ ] Administration opérationnelle.
+- [ ] RLS testée.
+- [ ] Routes privées protégées.
+- [ ] Site responsive.
+- [ ] Tests critiques passés.
+- [ ] Déploiement documenté.
+
+## Décisions à valider avant de les prendre
+
+- Création ou liaison du projet Supabase (nécessaire au Gate G1).
+- Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription.
+- Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
+- Stratégie de limitation de fréquence pour publication, upload, like et signalement.
+- Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase.
+
+## Commandes de vérification récurrentes
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+Commandes Supabase dès qu'un environnement est disponible :
+
+```bash
+npx supabase link --project-ref <ref>   # ou npx supabase start
+npx supabase db push                    # ou npx supabase db reset
+```

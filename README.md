@@ -92,7 +92,8 @@ src/
 - [ ] Phase 7 — likes, favoris, signalements et administration
 - [ ] Phase 8 — tests, optimisation et déploiement
 
-Le détail de la Phase 1 est dans `docs/PHASE-1.md`.
+Le détail de la Phase 1 est dans `docs/PHASE-1.md`. La roadmap complète des
+phases 0 à 8, les gates et les critères de sortie sont dans `docs/ROADMAP.md`.
 
 ## Git
 
@@ -100,8 +101,9 @@ Travail sur la branche `dev`. Aucun push direct sur `main`.
 
 ## Continuité des agents IA
 
-`docs/AI_CONTEXT.md` est la mémoire opérationnelle du projet. OpenCode la charge
+`docs/AI_CONTEXT.md` est la mémoire opérationnelle du projet et
+`docs/ROADMAP.md` la séquence unique des phases. OpenCode les charge
 automatiquement via `opencode.jsonc`, y compris dans une nouvelle session ou avec
 un autre agent. Après une reprise, utiliser `/resume` ; avant de terminer une
-session de travail, utiliser `/handoff` pour mettre à jour cette mémoire, puis
+session de travail, utiliser `/handoff` pour mettre à jour ces documents, puis
 committer sur `dev`.
