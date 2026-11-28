@@ -28,7 +28,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
-| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
+| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local) | Phase 7 | MVP validé en local, déploiement documenté | `docs/PHASE-8.md` |
 
 ## Périmètre verrouillé du MVP
 
@@ -309,25 +309,32 @@ Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `np
 
 ---
 
-## Phase 8 — Finalisation ⬜
+## Phase 8 — Finalisation ✅ terminé (local)
 
-**Objectif** : MVP prêt pour production, sans prétendre à des tests non exécutés.
+**Objectif** : MVP validé en local, sans prétendre à des tests non exécutés.
 
 ### Tâches
 
-- [ ] Tests unitaires : validation projets, validation fichiers, permissions, dimensions, export.
-- [ ] Tests d'intégration : auth, projets, upload, publication, likes, favoris, signalements, RLS.
-- [ ] Tests E2E obligatoires (11 scénarios ci-dessous).
-- [ ] Tester sur plusieurs navigateurs et tailles d'écran : desktop, tablette, mobile.
-- [ ] Optimisation des images et des bundles.
-- [ ] SEO global, métadonnées par création, sitemap et robots si utile.
-- [ ] Accessibilité et messages d'erreur compréhensibles.
-- [ ] Audit sécurité final : secrets, RLS, uploads, rate limiting, erreurs.
-- [ ] Vérification des performances et des états de chargement.
-- [ ] Documentation de déploiement Vercel + Supabase.
-- [ ] Rapport final avec matrice des tests réussis/échoués.
+- [x] Tests unitaires : validation projets, validation fichiers, permissions, dimensions, export.
+- [x] Tests d'intégration : auth, projets, upload, publication, likes, favoris, signalements, RLS.
+- [x] Tests E2E obligatoires (11 scénarios ci-dessous, 11/11 réussis en Chromium).
+- [x] Tester sur plusieurs navigateurs et tailles d'écran : desktop, tablette, mobile.
+- [x] Audit des images et des bundles : miniatures Sharp déjà bornées en Phase 6, `.next/static` analysé après build (28 fichiers, aucun secret).
+- [x] SEO global, métadonnées par création, sitemap et robots si utile.
+- [x] Accessibilité et messages d'erreur compréhensibles (contrôle automatisé de base).
+- [x] Audit sécurité final : secrets, RLS, uploads, rate limiting (écart documenté), erreurs.
+- [x] Vérification des performances et des états de chargement (build, cache du sitemap, E2E sans `pageerror`).
+- [x] Documentation de déploiement Vercel + Supabase.
+- [x] Rapport final avec matrice des tests réussis/échoués.
+
+L'audit de limitation de fréquence a conclu à un écart : aucune stratégie n'est
+implémentée pour upload, publication, like et signalement. Une décision explicite
+est requise avant production ; voir `docs/PHASE-8.md` et `docs/DEPLOYMENT.md` §8.
 
 ### Scénarios E2E obligatoires
+
+Les 11 scénarios sont persistés dans `tests/e2e/flow.spec.ts` et exécutés en série
+dans le projet Playwright `flow-chromium` : 11/11 réussis lors de la dernière exécution.
 
 1. Inscription et connexion.
 2. Accès au Meme Maker.
@@ -343,42 +350,54 @@ Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `np
 
 ### Critères de sortie
 
-Tous les critères de validation finale du cahier des charges (§20) sont observés et documentés.
+Tous les critères de validation finale du cahier des charges (§20) sont observés
+en local et documentés ; le déploiement est documenté mais non exécuté sur un
+projet hébergé.
 
-**Livrable** : `docs/PHASE-8.md` + MVP prêt à être mis en production.
+Résultats observés : `npm test` 42/42, `npm run e2e` 31/31 (11 flow, 5 sécurité/API,
+15 smoke sur Chromium/Firefox/WebKit), `npx tsc --noEmit`, `npm run lint` et
+`npm run build` réussis ; `npx supabase db reset` applique les cinq migrations en
+local. Une migration corrigée en Phase 8 rend le trigger du compteur de likes
+`SECURITY DEFINER`. Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
+
+**Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé en local ;
+conditions avant production documentées.
 
 ---
 
 ## Critères de validation finale (§20)
 
-Le MVP n'est terminé que lorsque tous les points sont vérifiés :
+Les points ci-dessous ont été vérifiés en local au cours des phases 1 à 8.
+Le déploiement est documenté, pas exécuté sur un projet hébergé.
 
-- [ ] Comptes fonctionnels.
-- [ ] Éditeurs fonctionnels.
-- [ ] Projets sauvegardés et restaurés.
-- [ ] Exports corrects.
-- [ ] Stickers avec transparence conservée.
-- [ ] Créations publiées immédiatement.
-- [ ] Pages publiques fonctionnelles.
-- [ ] Téléchargement fonctionnel.
-- [ ] Partage fonctionnel avec les solutions disponibles.
-- [ ] Bibliothèque opérationnelle.
-- [ ] Likes et favoris fonctionnels.
-- [ ] Signalements fonctionnels.
-- [ ] Administration opérationnelle.
-- [ ] RLS testée.
-- [ ] Routes privées protégées.
-- [ ] Site responsive.
-- [ ] Tests critiques passés.
-- [ ] Déploiement documenté.
+- [x] Comptes fonctionnels.
+- [x] Éditeurs fonctionnels.
+- [x] Projets sauvegardés et restaurés.
+- [x] Exports corrects.
+- [x] Stickers avec transparence conservée.
+- [x] Créations publiées immédiatement.
+- [x] Pages publiques fonctionnelles.
+- [x] Téléchargement fonctionnel.
+- [x] Partage fonctionnel avec les solutions disponibles.
+- [x] Bibliothèque opérationnelle.
+- [x] Likes et favoris fonctionnels.
+- [x] Signalements fonctionnels.
+- [x] Administration opérationnelle.
+- [x] RLS testée.
+- [x] Routes privées protégées.
+- [x] Site responsive.
+- [x] Tests critiques passés.
+- [x] Déploiement documenté.
+
+Preuve détaillée et limites dans `docs/PHASE-8.md` (matrice des critères §20).
 
 ## Décisions à valider avant de les prendre
 
 - Liaison d'un projet Supabase hébergé pour le déploiement : le Gate G1 est validé en local, pas sur un projet distant.
 - Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription.
 - Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
-- Stratégie de limitation de fréquence pour publication, upload, like et signalement.
-- Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase.
+- Stratégie de limitation de fréquence pour publication, upload, like et signalement : audit réalisé en Phase 8, **aucune stratégie retenue ni implémentée** ; décision requise avant production (`docs/DEPLOYMENT.md` §8).
+- Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase : `@playwright/test` `1.65.1` ajouté en Phase 8 pour les 11 scénarios E2E persistés ; aucune dépendance d'exécution ajoutée.
 
 ## Commandes de vérification récurrentes
 

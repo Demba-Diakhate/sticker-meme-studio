@@ -20,7 +20,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
   const [projectId, setProjectId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const pendingProject = useRef<ProjectDetail | null>(null);
+  const [pendingProject, setPendingProject] = useState<ProjectDetail | null>(null);
   const loaded = useRef(false);
   const { exportDocument, exportImage, loadDocument, snapshot } = editor;
 
@@ -44,7 +44,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
           setMessage('Ce projet n’utilise pas le même éditeur.');
           return;
         }
-        pendingProject.current = project;
+        setPendingProject(project);
         setTitle(project.title);
       } catch {
         setMessage('Projet impossible à charger.');
@@ -53,13 +53,12 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
   }, [mode]);
 
   useEffect(() => {
-    if (!snapshot.ready || !pendingProject.current || loaded.current) return;
+    if (!snapshot.ready || !pendingProject || loaded.current) return;
     loaded.current = true;
-    const project = pendingProject.current;
-    void loadDocument(project.canvasData).then(() => {
+    void loadDocument(pendingProject.canvasData).then(() => {
       setMessage('Projet chargé. Vous pouvez le modifier puis l’enregistrer.');
     });
-  }, [loadDocument, snapshot.ready]);
+  }, [loadDocument, pendingProject, snapshot.ready]);
 
   useEffect(() => {
     if (!open) return;
@@ -124,6 +123,8 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
 
   function handleNewProject() {
     setProjectId(null);
+    setPendingProject(null);
+    loaded.current = false;
     setTitle(mode === 'meme' ? 'Mon meme' : 'Mon sticker');
     setMessage('Nouveau projet : enregistrez pour créer une sauvegarde.');
     window.history.replaceState(null, '', `/editor/${mode}`);

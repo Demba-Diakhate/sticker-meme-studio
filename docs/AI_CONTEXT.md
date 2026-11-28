@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 7 terminée, Phase 8 à faire.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local).
 
 ## Règles non négociables
 
@@ -20,19 +20,21 @@
 
 | Élément | État |
 | --- | --- |
-| Branche | `dev` |
-| Dernier jalon | Phase 7 terminée : likes/favoris uniques, signalements, décisions admin, modération `hide`/`remove`/`restore` et journal immuable ; interfaces `/favorites` et `/admin` réelles |
+| Branche | `dev` ; aucun push direct sur `main`, aucun push effectué pendant la Phase 8 |
+| Dernier jalon | Phase 8 terminée en local : suite Playwright persistée (31/31), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité et guide de déploiement |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6) et `20261128030000_moderation_functions.sql` (Phase 7) |
+| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; non testés sur projet hébergé |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
-| Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; tests local 200/201/400/401/403/404/409 observés |
+| Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
-| Prochaine phase | Phase 8 — finalisation (tests E2E persistés, performance, SEO, responsive, déploiement) |
-| Roadmap | `docs/ROADMAP.md` — Phases 0/1/2/3/4/5/6/7 ✅, Phase 8 ⬜, Gate G1 ✅ (local) |
+| Tests | `npm test` 42/42 ; `npm run e2e` 31/31 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après les dernières modifications |
+| Déploiement | `docs/DEPLOYMENT.md` fourni ; Vercel + Supabase hébergé non exécutés, checklist à faire avant production |
+| Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local) |
+| Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -136,11 +138,25 @@
   de limitation de fréquence retenue pour like et signalement.
 - Rapport détaillé : `docs/PHASE-7.md`.
 
+## Phase 8 — déjà réalisé (local)
+
+- Suite Playwright persistée : `playwright.config.ts`, `tests/e2e/{env,support,flow,security,smoke}.spec.ts`, scripts `e2e` et `e2e:install` ; `@playwright/test` `1.65.1`.
+- `npm run e2e` 31/31 : 11 scénarios obligatoires en `flow-chromium`, 5 contrôles API/RLS en `security-api`, 15 smoke (5 scénarios × Chromium/Firefox/WebKit) à 390/820/1440 px.
+- Nouveaux fichiers SEO : `src/app/sitemap.ts` (lecture anonyme RLS, `cacheLife('hours')`) et `src/app/robots.ts` (routes privées/API interdites). Build : `/robots.txt` statique, `/sitemap.xml` revalidate 1h / expire 1d.
+- `next.config.ts` : `allowedDevOrigins: ['127.0.0.1']` pour le serveur de dev utilisé par Playwright ; `src/app/layout.tsx` porte `data-scroll-behavior="smooth"` conformément au guide Next.js 16.
+- `SaveDialog` : le projet en attente est un état React, ce qui corrige la course entre la réponse HTTP et la préparation du canvas au rechargement.
+- Migration `20261128040000_like_counter_security_definer.sql` : `handle_like_change()` devient `SECURITY DEFINER`, sinon le like d'un non-propriétaire n'incrémentait pas `likes_count` à cause de la RLS de `creations`.
+- Audit final : 28 fichiers de `.next/static` sans secret détecté ; RLS, uploads, rôles et compteurs vérifiés par tests persistés ; accessibilité et SEO de base vérifiés. Aucun audit axe/Lighthouse complet.
+- Limitation de fréquence : audité puis **non implémenté** ; décision requise avant production (`docs/DEPLOYMENT.md` §8).
+- `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npx supabase db reset` réussis ; aucun push effectué.
+- Rapports détaillés : `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
 - `.env.local` contient les clés locales et est ignoré par Git ; ne jamais le committer ni imprimer les clés.
-- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel sur hébergé non testés, premier admin à créer manuellement en SQL.
+- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel sur hébergé non testés, premier admin à créer manuellement en SQL, stratégie de limitation de fréquence à décider.
+- Procédure complète et checklist hébergée : `docs/DEPLOYMENT.md`. Aucun déploiement exécuté pendant la Phase 8.
 
 ## Décisions techniques
 
@@ -177,6 +193,13 @@
 - Phase 7 : une insertion dans `reports` ne doit pas appeler `.select()` : le `RETURNING` est soumis à la politique `select` admin-only. L'identifiant est généré par le serveur avec `crypto.randomUUID()`.
 - Phase 7 : `resolve_report()` et `moderate_creation()` écrivent `moderation_logs` dans la même transaction ; `moderation_logs.action` est white-listé par la validation serveur car SQL n'a pas de `check`. Aucune modération n'est déclenchée automatiquement par un signalement.
 - Phase 7 : `guard_creation_fields()` refuse tout changement de `status`/`slug`/`user_id`/compteurs par un client authentifié ; `pg_trigger_depth() > 1` laisse les triggers de compteurs fonctionner.
+- Phase 8 : Playwright `1.65.1` est épinglé ; `flow-chromium` exécute les 11 scénarios en série, `security-api` reste Node-only pour la clé de service, les smoke tests couvrent Chromium/Firefox/WebKit à 390/820/1440 px.
+- Phase 8 : `allowedDevOrigins: ['127.0.0.1']` est un réglage de développement pour le HMR de Playwright ; ne pas l'ajouter pour durcir un environnement de production.
+- Phase 8 : `data-scroll-behavior="smooth"` sur `<html>` évite l'avertissement Next.js 16 lié au `scroll-behavior: smooth` global.
+- Phase 8 : `SaveDialog` stocke le projet en attente dans un état React ; sinon une réponse HTTP arrivant après `snapshot.ready` ne déclenchait jamais le chargement du document au rechargement de la page.
+- Phase 8 : `handle_like_change()` est `SECURITY DEFINER` ; sans cela, un like de non-propriétaire était inséré mais le compteur restait à 0 car la RLS de `creations` refusait la mise à jour du trigger.
+- Phase 8 : le sitemap lit `creations` avec la clé publique et la RLS, sans cookie ni clé de service ; `robots.ts` interdit les routes privées et `/api/`.
+- Phase 8 : aucune limitation de fréquence applicative n'est retenue ; l'écart est explicite dans `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
 
 ## Fichiers clés
 
@@ -190,6 +213,8 @@
 - `docs/PHASE-5.md` — rapport de la Phase 5 (bibliothèque publique et tests HTTP observés).
 - `docs/PHASE-6.md` — rapport de la Phase 6 (publication, partage et tests observés).
 - `docs/PHASE-7.md` — rapport de la Phase 7 (interactions, administration et tests observés).
+- `docs/PHASE-8.md` — rapport de la Phase 8 (E2E persistés, audit final et matrice des tests).
+- `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et checklist avant production.
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -199,6 +224,8 @@
 - `supabase/migrations/20261128010000_private_project_thumbnails.sql` — passage du bucket `thumbnails` en privé.
 - `supabase/migrations/20261128020000_uploads_and_publication.sql` — suivi des uploads et retrait des écritures client sur `creations`.
 - `supabase/migrations/20261128030000_moderation_functions.sql` — RPC de résolution et modération journalisées, garde des champs protégés.
+- `supabase/migrations/20261128040000_like_counter_security_definer.sql` — compteur de likes mis à jour par trigger `SECURITY DEFINER`.
+- `playwright.config.ts`, `tests/e2e/**` — suite E2E persistée (flow, sécurité/API, smoke multi-navigateurs).
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
 - `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
 - `src/features/library/**`, `src/app/api/{categories,creations,templates}/**`, `src/components/library/**` — bibliothèque publique et pages de détail.
@@ -209,12 +236,12 @@
 
 1. Lancer `/resume`, ou lire ce fichier avec `docs/ROADMAP.md`, `README.md` et le rapport de la phase courante.
 2. Vérifier `git status --short`, `git branch --show-current` et `git log --oneline -5`.
-3. Vérifier la phase `🟡 EN COURS` dans `docs/ROADMAP.md` (aucune après la Phase 7) ; ne pas reconstruire les phases déjà terminées ni ouvrir la Phase 8 sans décision.
+3. Vérifier la phase `🟡 EN COURS` dans `docs/ROADMAP.md` (aucune après la Phase 8) ; ne pas reconstruire les phases déjà terminées ni rouvrir la Phase 8 sans divergence avérée.
 4. Signaler toute divergence avant de modifier quoi que ce soit.
 
 ## Prochaine action
 
-Ne pas ouvrir la **Phase 8** avant une décision explicite de démarrage : aucune phase n'est `🟡 EN COURS` à ce jour, la Phase 7 est close et documentée dans `docs/PHASE-7.md`. Quand la Phase 8 sera ouverte, son objet sera : suite E2E persistée couvrant les 11 scénarios de `docs/ROADMAP.md`, tests multi-navigateurs et responsive, optimisation des images/bundles, SEO global et sitemap si utile, accessibilité, audit sécurité final (secrets, RLS, uploads, limitation de fréquence pour like/signalement), documentation de déploiement Vercel + Supabase et rapport final avec matrice des tests réellement exécutés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Aucun projet Supabase hébergé n'est lié ; la validation distante reste à faire avant production. Lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Avant toute mise en production, exécuter la checklist de `docs/DEPLOYMENT.md` : lier un Supabase hébergé, appliquer les cinq migrations avec `npx supabase db push`, configurer les variables Vercel et les URL Auth, créer le premier admin en SQL, décider de la limitation de fréquence puis relancer `E2E_BASE_URL=https://<DOMAINE> npm run e2e` sur un environnement jetable. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

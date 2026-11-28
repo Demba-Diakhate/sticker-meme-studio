@@ -33,8 +33,10 @@ redirigent vers `/login` avec un message explicite.
 Les migrations sont versionnées dans `supabase/migrations/`. La migration initiale
 crée les tables, index, triggers de compteurs, politiques RLS, buckets Storage et
 une vue publique des profils (sans le rôle). Les migrations suivantes rendent le
-bucket `thumbnails` privé (Phase 4) et ajoutent le suivi des uploads validés ainsi
-que le retrait des écritures client sur `creations` (Phase 6).
+bucket `thumbnails` privé (Phase 4), ajoutent le suivi des uploads validés et
+le retrait des écritures client sur `creations` (Phase 6), journalisent les
+décisions de modération (Phase 7) et corrigent le compteur de likes pour un
+visiteur non propriétaire (Phase 8).
 
 Pour appliquer les migrations sur un projet lié :
 
@@ -93,11 +95,27 @@ src/
 - [x] Phase 5 — bibliothèque publique
 - [x] Phase 6 — publication, partage et téléchargements
 - [x] Phase 7 — likes, favoris, signalements et administration
-- [ ] Phase 8 — tests, optimisation et déploiement
+- [x] Phase 8 — tests E2E, audit final et procédure de déploiement
 
-Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-7.md`. La roadmap
+Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-8.md`. La roadmap
 complète des phases 0 à 8, les gates et les critères de sortie sont dans
 `docs/ROADMAP.md`.
+
+## Tests et déploiement
+
+```bash
+npm test          # 42 tests unitaires Node
+npm run e2e       # 11 scénarios flow + 5 sécurité/API + 15 smoke multi-navigateurs
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+Les scénarios Playwright sont dans `tests/e2e/` et nécessitent une instance
+Supabase locale configurée via `.env.local`. La procédure Vercel + Supabase, avec
+les variables d'environnement et les vérifications à exécuter sur l'hébergé, est
+dans `docs/DEPLOYMENT.md`. Aucun déploiement hébergé n'a été exécuté pendant la
+Phase 8.
 
 ## Git
 

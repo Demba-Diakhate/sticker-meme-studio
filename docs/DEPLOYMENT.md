@@ -1,0 +1,168 @@
+# Déploiement — Vercel + Supabase
+
+> Guide de procédure. Ce document ne certifie aucun déploiement effectué : pendant
+> la Phase 8, aucun projet Supabase hébergé n'a été lié et aucune application n'a
+> été déployée. Les vérifications « à faire » ci-dessous restent à exécuter sur
+> l'environnement cible.
+
+## 1. Prérequis
+
+- Node.js compatible avec Next.js 16 (Node 20+ recommandé).
+- Projet Supabase hébergé, avec Accès Auth activé.
+- Projet Vercel connecté au dépôt. Travailler sur `dev`, merger vers `main` via
+  une revue ; aucun push direct sur `main`.
+- Supabase CLI disponible : `npx supabase --version`.
+
+## 2. Supabase : appliquer le schéma
+
+Lier le projet puis pousser les migrations versionnées :
+
+```bash
+npx supabase link --project-ref <REF_DU_PROJET>
+npx supabase db push
+```
+
+Les migrations à appliquer, dans l'ordre, sont :
+
+1. `20261128000000_initial_schema.sql` — tables, index, triggers, RLS, buckets et catégories réelles.
+2. `20261128010000_private_project_thumbnails.sql` — bucket `thumbnails` privé.
+3. `20261128020000_uploads_and_publication.sql` — suivi `uploads` et retrait des écritures client sur `creations`.
+4. `20261128030000_moderation_functions.sql` — RPC de résolution/modération journalisées et garde des champs protégés.
+5. `20261128040000_like_counter_security_definer.sql` — compteur de likes mis à jour par un trigger `SECURITY DEFINER`, y compris pour un visiteur non propriétaire.
+
+`npx supabase db reset` est réservé à l'environnement **local** : il recrée la base
+et supprime les données. Ne jamais l'exécuter sur un projet hébergé.
+
+État attendu des buckets après les migrations :
+
+| Bucket | Lecture | Écriture |
+| --- | --- | --- |
+| `creations` | publique | propriétaire via l'API validée, clé de service côté serveur |
+| `templates` | publique | admin uniquement |
+| `projects` | privée | propriétaire via URL signée courte |
+| `thumbnails` | privée | propriétaire via URL signée courte |
+
+Ne pas rendre `projects` ou `thumbnails` publics : les miniatures de créations
+publiées utilisent le bucket public `creations`, pas `thumbnails`.
+
+## 3. Auth : URL et redirections
+
+Dans **Supabase Dashboard → Authentication → URL Configuration** :
+
+- `Site URL` : `https://<DOMAINE_PRODUCTION>`.
+- `Redirect URLs` : ajouter l'URL du site et les chemins utilisés par l'application,
+  notamment `https://<DOMAINE_PRODUCTION>/auth/confirm` et
+  `https://<DOMAINE_PRODUCTION>/auth/update-password`, ou un motif autorisé par
+  Supabase couvrant ces chemins.
+
+L'application construit ses liens avec `NEXT_PUBLIC_SITE_URL` (voir
+`src/lib/supabase/config.ts`) ; une valeur locale ou absente produirait des liens
+de confirmation et des métadonnées Open Graph incorrects.
+
+## 4. Variables d'environnement Vercel
+
+Définir les variables suivantes dans **Project Settings → Environment Variables**
+pour les environnements concernés (Preview et Production) :
+
+| Variable | Portée | Remarque |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | navigateur + serveur | URL du projet Supabase hébergé. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | navigateur + serveur | Clé publique. Les projets récents peuvent fournir `publishable key` ; le code accepte aussi `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | serveur uniquement | Jamais préfixée par `NEXT_PUBLIC_`, jamais importée dans un composant client. Lue uniquement par `src/lib/supabase/service-role.ts`. |
+| `NEXT_PUBLIC_SITE_URL` | navigateur + serveur | URL publique exacte, sans slash final. |
+
+Aucune autre variable n'est nécessaire en production. Les variables `E2E_*` et la
+clé de service utilisée par les helpers Playwright ne concernent que les tests
+Node locaux. `.env.local` reste ignoré par Git.
+
+## 5. Premier compte administrateur
+
+L'inscription force le rôle `user`. Le premier admin doit être promu manuellement
+depuis le SQL Editor du projet hébergé (rôle `postgres`), jamais depuis le
+navigateur :
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id
+  from auth.users
+  where lower(email) = lower('admin@exemple.com')
+);
+```
+
+Vérifier ensuite :
+
+```sql
+select id, email from auth.users where lower(email) = lower('admin@exemple.com');
+select id, role from public.profiles where role = 'admin';
+```
+
+Le trigger `profiles_guard_fields` refuse une élévation de rôle par un client
+authentifié. La procédure ci-dessus est la seule voie prévue pour le premier admin.
+
+## 6. Déploiement
+
+1. Créer une PR de `dev` vers `main` et la faire réviser.
+2. Importer le dépôt dans Vercel (framework Next.js détecté automatiquement).
+3. Renseigner les variables de l'étape 4 avant le premier build.
+4. Vercel exécute `npm run build` ; le script est défini dans `package.json`.
+5. Déployer d'abord un environnement de preview, puis promouvoir en production
+   après les vérifications ci-dessous.
+
+Aucun déploiement n'a été exécuté pendant la Phase 8 : la procédure ci-dessus est
+une consigne, pas un résultat observé.
+
+## 7. Vérifications à exécuter sur l'hébergé
+
+Ces contrôles n'ont **pas** été exécutés ici (Supabase local uniquement). Ils sont
+obligatoires avant d'ouvrir le service au public.
+
+| Vérification | Résultat attendu |
+| --- | --- |
+| `GET /robots.txt` | `200`, référence à `/sitemap.xml`. |
+| `GET /sitemap.xml` | `200`, routes publiques et créations `published`. |
+| `/memes`, `/stickers`, `/explore` | `200`, données réelles ou état vide explicite. |
+| `/register`, `/login` | `200`, flux Auth avec confirmation d'email si elle est activée. |
+| `/dashboard`, `/editor/meme`, `/editor/sticker`, `/admin` | redirection vers `/login` pour un anonyme. |
+| Inscription puis connexion | session SSR persistée, `/dashboard` accessible. |
+| Deux comptes réels | aucun croisement de projets ou de favoris (RLS). |
+| Nouveau projet | sauvegarde, rechargement, miniature privée servie au propriétaire. |
+| Publication depuis l'éditeur | image publique valide, page `/share/[id]` et page de détail accessibles. |
+| Téléchargement anonyme | octets réels en `attachment`, comptage serveur idempotent. |
+| Like/favori/signalement | unicité, isolation, journal admin et modération journalisée. |
+| Tentative d'élévation de rôle | refusée pour un utilisateur authentifié. |
+| URL directe vers un asset `projects` ou `thumbnails` | refusée sans signature propriétaire. |
+| Upload d'un fichier falsifié | refus `400`, aucun `uploads` résiduel. |
+
+La suite persistée peut être relancée contre un environnement hébergé avec :
+
+```bash
+E2E_BASE_URL=https://<DOMAINE> npm run e2e
+```
+
+Les helpers créent puis suppriment leurs propres comptes, lignes et fichiers via
+la clé de service côté Node. Ne jamais exécuter cette suite avec des données de
+production non jetables sans examination préalable.
+
+## 8. Limitation de fréquence — décision ouverte
+
+Aucune limitation de fréquence applicative n'est implémentée pour
+`POST /api/uploads`, `POST /api/creations`, like, favori ou signalement. Les routes
+sont protégées par l'authentification, la validation serveur, l'unicité SQL et
+l'idempotence, mais cela ne remplace pas un mécanisme de limitation.
+
+Avant une mise en production ouverte, choisir et documenter une stratégie
+(Vercel WAF/Rate Limiting, gateway, ou mécanisme applicatif dédié), puis ajouter
+des tests de refus après surplus de requêtes. Tant que cette décision n'est pas
+prise, ne pas considérer ce point comme couvert.
+
+## 9. Secrets et supervision
+
+- Vérifier après chaque build qu'aucune clé `service_role`, URL PostgreSQL ni
+  jeton long n'apparaît dans `.next/static` (contrôle exécuté en Phase 8).
+- Ne jamais coller de clé dans un rapport, un log ou une capture d'écran.
+- Surveiller les erreurs serveur, les échecs d'upload et les journaux de
+  modération après le premier déploiement.
+- Conserver les migrations versionnées comme source de vérité du schéma ; ne pas
+  appliquer de changement manuel non versionné.
