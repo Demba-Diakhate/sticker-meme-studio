@@ -7,6 +7,7 @@ import {
 import { getCreationById } from '@/features/creations/public';
 import { deleteCreation, updateCreation } from '@/features/creations/service';
 import { isUuid, validateUpdateCreationPayload } from '@/features/creations/validation';
+import { getViewerInteractions } from '@/features/interactions/service';
 import { getServerAuth } from '@/features/projects/server-auth';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -16,9 +17,13 @@ export async function GET(_request: Request, { params }: RouteContext) {
   if (!isUuid(id)) return jsonError(400, 'Identifiant de création invalide.');
 
   try {
-    const creation = await getCreationById(id);
+    const ctx = await getServerAuth();
+    const [creation, viewer] = await Promise.all([
+      getCreationById(id),
+      getViewerInteractions(ctx, id),
+    ]);
     if (!creation) return jsonError(404, 'Création introuvable.');
-    return NextResponse.json({ creation });
+    return NextResponse.json({ creation, viewer });
   } catch (error) {
     return errorResponse(error);
   }

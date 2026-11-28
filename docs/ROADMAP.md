@@ -27,7 +27,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 4 | Projets et sauvegarde | JSON Fabric, restauration, miniatures | ✅ terminé | Phase 3 | Projets personnels complets | `docs/PHASE-4.md` |
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
-| 7 | Interactions et administration | Likes, favoris, signalements, modération | 🟡 EN COURS | Phase 6 | Application administrable | `docs/PHASE-7.md` |
+| 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ⬜ à faire | Phase 7 | MVP prêt pour production | `docs/PHASE-8.md` |
 
 ## Périmètre verrouillé du MVP
@@ -278,21 +278,23 @@ Résultats observés : `npm test` 37/37, `npx tsc --noEmit`, `npm run lint` et `
 
 ---
 
-## Phase 7 — Interactions et administration 🟡 EN COURS
+## Phase 7 — Interactions et administration ✅ terminé
 
 **Objectif** : rendre l'application interactive et administrable sans contourner RLS.
 
 ### Tâches
 
-- [ ] Vérifier/adapter `likes`, `favorites`, `reports` et `moderation_logs` déjà présents dans la migration ; nouvelle migration versionnée si changement.
-- [ ] Implémenter `POST/DELETE /api/creations/[id]/like`, `POST/DELETE .../favorite`, `GET /api/favorites`.
-- [ ] Implémenter `POST /api/reports`.
-- [ ] Implémenter `GET /api/admin/reports` et `PATCH /api/admin/reports/[id]`.
-- [ ] Remplacer `/favorites` et `/admin` par des interfaces réelles.
-- [ ] Administration : masquer une création, retirer un contenu interdit, consulter les signalements.
-- [ ] Conserver un log de modération pour chaque action admin.
-- [ ] Ne pas supprimer automatiquement un contenu sur simple signalement non vérifié.
-- [ ] Vérification explicite de `requireAdmin()` dans chaque route admin.
+- [x] Vérifier/adapter `likes`, `favorites`, `reports` et `moderation_logs` déjà présents dans la migration ; nouvelle migration versionnée si changement.
+- [x] Implémenter `POST/DELETE /api/creations/[id]/like`, `POST/DELETE .../favorite`, `GET /api/favorites`.
+- [x] Implémenter `POST /api/reports`.
+- [x] Implémenter `GET /api/admin/reports` et `PATCH /api/admin/reports/[id]`.
+- [x] Remplacer `/favorites` et `/admin` par des interfaces réelles.
+- [x] Administration : masquer une création, retirer un contenu interdit, consulter les signalements.
+- [x] Conserver un log de modération pour chaque action admin.
+- [x] Ne pas supprimer automatiquement un contenu sur simple signalement non vérifié.
+- [x] Vérification explicite de `requireAdmin()` dans chaque route admin.
+
+Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npx supabase db reset` réussis ; migration `20261128030000` appliquée en local ; like/unlike, idempotence, isolation des favoris, signalement, décision admin, modération, logs et refus RLS vérifiés en local. Aucune suite E2E persistée ni projet hébergé testé. Détails et limites dans `docs/PHASE-7.md`.
 
 ### Critères de sortie
 

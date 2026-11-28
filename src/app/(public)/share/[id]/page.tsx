@@ -2,10 +2,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import Link from 'next/link';
+import { CreationActions } from '@/components/interactions/CreationActions';
 import { ShareActions } from '@/components/sharing/ShareActions';
 import { loadShareCreation } from '@/features/creations/detail';
 import type { CreationItem } from '@/features/creations/types';
 import { isUuid } from '@/features/creations/validation';
+import { getViewerInteractions } from '@/features/interactions/service';
+import type { ViewerInteractions } from '@/features/interactions/types';
+import { getServerAuth } from '@/features/projects/server-auth';
 import { getSiteUrl } from '@/lib/supabase/config';
 
 type SharePageProps = { params: Promise<{ id: string }> };
@@ -84,6 +88,13 @@ export default async function SharePage({ params }: SharePageProps) {
   }
 
   const item = creation as CreationItem;
+  const ctx = await getServerAuth();
+  let viewer: ViewerInteractions = { liked: false, favorited: false };
+  try {
+    viewer = await getViewerInteractions(ctx, item.id);
+  } catch {
+    // L'état d'interaction ne doit jamais empêcher l'affichage public.
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -123,6 +134,15 @@ export default async function SharePage({ params }: SharePageProps) {
                     <dd className="mt-1 font-semibold text-white">Publié</dd>
                   </div>
                 </dl>
+
+                <CreationActions
+                  creationId={item.id}
+                  authenticated={Boolean(ctx)}
+                  loginHref={`/login?returnTo=${encodeURIComponent(`/share/${id}`)}`}
+                  initialLiked={viewer.liked}
+                  initialFavorited={viewer.favorited}
+                  initialLikesCount={item.likesCount}
+                />
 
                 <ShareActions
                   id={item.id}

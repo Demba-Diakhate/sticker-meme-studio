@@ -286,6 +286,18 @@ export type Database = {
         Args: { p_idempotency_key: string; p_creation_id: string };
         Returns: boolean;
       };
+      resolve_report: {
+        Args: { p_report_id: string; p_status: 'resolved' | 'dismissed'; p_note?: string | null };
+        Returns: boolean;
+      };
+      moderate_creation: {
+        Args: {
+          p_creation_id: string;
+          p_action: 'hide' | 'remove' | 'restore';
+          p_reason: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: Record<string, never>;
   };

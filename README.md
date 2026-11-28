@@ -92,10 +92,10 @@ src/
 - [x] Phase 4 — projets et sauvegarde
 - [x] Phase 5 — bibliothèque publique
 - [x] Phase 6 — publication, partage et téléchargements
-- [ ] Phase 7 — likes, favoris, signalements et administration (en cours)
+- [x] Phase 7 — likes, favoris, signalements et administration
 - [ ] Phase 8 — tests, optimisation et déploiement
 
-Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-6.md`. La roadmap
+Le détail des phases est dans `docs/PHASE-0.md` à `docs/PHASE-7.md`. La roadmap
 complète des phases 0 à 8, les gates et les critères de sortie sont dans
 `docs/ROADMAP.md`.
 

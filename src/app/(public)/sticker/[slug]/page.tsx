@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { CreationDetail } from '@/components/library/CreationDetail';
+import { getViewerInteractions } from '@/features/interactions/service';
 import { loadDetailCreation } from '@/features/library/detail';
+import { getServerAuth } from '@/features/projects/server-auth';
+import type { ViewerInteractions } from '@/features/interactions/types';
 import type { CreationItem } from '@/features/library/types';
 import { isSlug } from '@/features/library/validation';
 
@@ -47,6 +50,16 @@ export default async function StickerDetailPage({ params }: Props) {
 
   if (!creation && !loadError) notFound();
 
+  const ctx = creation ? await getServerAuth() : null;
+  let viewer: ViewerInteractions = { liked: false, favorited: false };
+  if (creation) {
+    try {
+      viewer = await getViewerInteractions(ctx, creation.id);
+    } catch {
+      // L'état d'interaction ne doit jamais empêcher l'affichage public.
+    }
+  }
+
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-16 sm:px-6">
       {loadError ? (
@@ -54,7 +67,12 @@ export default async function StickerDetailPage({ params }: Props) {
           Cette création est momentanément indisponible.
         </p>
       ) : (
-        <CreationDetail creation={creation as CreationItem} />
+        <CreationDetail
+          creation={creation as CreationItem}
+          viewer={viewer}
+          authenticated={Boolean(ctx)}
+          loginHref={`/login?returnTo=${encodeURIComponent(`/sticker/${slug}`)}`}
+        />
       )}
     </main>
   );

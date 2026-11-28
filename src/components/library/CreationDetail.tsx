@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Heart, Image as ImageIcon, Share2 } from 'lucide-react';
+import { CreationActions } from '@/components/interactions/CreationActions';
+import type { ViewerInteractions } from '@/features/interactions/types';
 import type { CreationItem } from '@/features/library/types';
 
 function formatDate(value: string): string {
@@ -8,7 +10,19 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(date);
 }
 
-export function CreationDetail({ creation }: { creation: CreationItem }) {
+type Props = {
+  creation: CreationItem;
+  viewer?: ViewerInteractions;
+  authenticated?: boolean;
+  loginHref?: string;
+};
+
+export function CreationDetail({
+  creation,
+  viewer = { liked: false, favorited: false },
+  authenticated = false,
+  loginHref = '/login',
+}: Props) {
   return (
     <article className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/70">
@@ -49,6 +63,15 @@ export function CreationDetail({ creation }: { creation: CreationItem }) {
             </dd>
           </div>
         </dl>
+
+        <CreationActions
+          creationId={creation.id}
+          authenticated={authenticated}
+          loginHref={loginHref}
+          initialLiked={viewer.liked}
+          initialFavorited={viewer.favorited}
+          initialLikesCount={creation.likesCount}
+        />
 
         <div className="flex flex-wrap gap-4">
           <Link href={`/${creation.type}s`} className="inline-flex text-sm font-semibold text-violet-300 hover:text-violet-200">

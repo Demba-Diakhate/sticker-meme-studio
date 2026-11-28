@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 6 terminée, Phase 7 en cours.
+> Dernière mise à jour : 2026-11-28 — branche `dev` — Phase 7 terminée, Phase 8 à faire.
 
 ## Règles non négociables
 
@@ -21,16 +21,18 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` |
-| Dernier jalon | Phase 6 terminée : upload validé par Sharp, publication API, page `/share/[id]` avec SEO, partage et téléchargement anonyme idempotent |
+| Dernier jalon | Phase 7 terminée : likes/favoris uniques, signalements, décisions admin, modération `hide`/`remove`/`restore` et journal immuable ; interfaces `/favorites` et `/admin` réelles |
 | Projet Supabase | local opérationnel ; aucun projet hébergé lié |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4) et `20261128020000_uploads_and_publication.sql` (Phase 6) |
-| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication et refus d'écriture directe dans `creations` ; non testés sur projet hébergé |
+| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6) et `20261128030000_moderation_functions.sql` (Phase 7) |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; non testés sur projet hébergé |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
-| Prochaine phase | Phase 7 — Interactions et administration (likes, favoris, signalements, modération) |
-| Roadmap | `docs/ROADMAP.md` — Phase 7 🟡, Phases 0/1/2/3/4/5/6 ✅, Gate G1 ✅ (local) |
+| Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; tests local 200/201/400/401/403/404/409 observés |
+| Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
+| Prochaine phase | Phase 8 — finalisation (tests E2E persistés, performance, SEO, responsive, déploiement) |
+| Roadmap | `docs/ROADMAP.md` — Phases 0/1/2/3/4/5/6/7 ✅, Phase 8 ⬜, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -110,6 +112,30 @@
 - Aucune suite E2E persistée ni projet Supabase hébergé testé.
 - Rapport détaillé : `docs/PHASE-6.md`.
 
+## Phase 7 — déjà réalisé
+
+- Migration `20261128030000_moderation_functions.sql` : `resolve_report()` et
+  `moderate_creation()` en `SECURITY DEFINER`, chacune avec insertion atomique
+  dans `moderation_logs` ; `guard_creation_fields()` resserré (statut, `slug`,
+  `user_id` et compteurs réservés à `postgres`/`service_role`, triggers autorisés).
+- API likes/favoris avec unicité `(user_id, creation_id)`, idempotence sur
+  `23505`, compteurs uniquement par trigger ; `GET /api/creations/[id]` expose
+  `viewer: { liked, favorited }`.
+- `POST /api/reports` : motif white-listé, insertion sans `RETURNING` (la lecture
+  est admin-only), UUID généré côté serveur ; aucun contenu modifié au signalement.
+- API admin : `requireAdminContext()` renvoie un JSON `403` sans redirection ;
+  décisions `resolved`/`dismissed` et modération `hide`/`remove`/`restore`
+  uniquement par RPC journalisée ; `requireAdmin()` reste le garde de la page.
+- Pages `/favorites` et `/admin` réelles ; `CreationActions` sur trois pages
+  publiques, `FavoriteGrid` et `AdminDashboard` avec formulaire de décision et
+  de modération.
+- `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et
+  `npx supabase db reset` réussis ; intégration HTTP/UI locale à trois comptes,
+  statuses 200/201/400/401/403/404/409, RLS et logs vérifiés, fixtures supprimées.
+- Aucune suite E2E persistée ni projet Supabase hébergé testé ; aucune stratégie
+  de limitation de fréquence retenue pour like et signalement.
+- Rapport détaillé : `docs/PHASE-7.md`.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -128,7 +154,7 @@
 - Migration : `public.is_admin()` définie après les tables ; `storage.objects` garde son RLS natif et ses policies uniquement.
 - `/admin` filtré dans le proxy via `rpc('is_admin')` avant rendu (redirection HTTP `307`) ; `requireAdmin()` reste le contrôle final.
 - `await io()` dans `AdminContent()` car la validation JWT du SDK Supabase lit `Date.now()` en prerender.
-- Likes/favoris et modération restent des placeholders de Phase 1 ; la persistance serveur des projets est livrée en Phase 4 et la publication en Phase 6.
+- Likes/favoris et modération ont remplacé les placeholders de Phase 1 en Phase 7 ; la persistance serveur des projets est livrée en Phase 4 et la publication en Phase 6.
 - Phase 2 : Fabric chargé par `import('fabric')` dans un effet, canvas libéré avec `off()` + `dispose()` ; liste blanche de sérialisation alignée sur Fabric 7.4.0 (inclure `path`, sinon l'export JSON échoue) ; types de documents limités à ceux créés par le moteur.
 - Phase 2 : les images locales sont converties en data URL (jamais de `blob:` persistant) ; URL distantes limitées au HTTPS public ; couleurs limitées à hex/rgb sans URL.
 - Phase 3 : Fabric 7.4.0 positionne les objets avec `originX/originY = 'center'` par défaut ; la création d'objets fixe explicitement `'left'/'top'`.
@@ -146,6 +172,11 @@
 - Phase 6 : `src/lib/supabase/service-role.ts` est `server-only` et utilise un client non typé ; aucune clé `service_role` ni fonction de création n'apparaît dans le bundle client (vérifié dans `.next/static`).
 - Phase 6 : la publication est API-only, avec liste blanche de champs et slug serveur ; `publishCreation()` nettoie uploads, fichiers et création non finalisée sur tout échec.
 - Phase 6 : `record_download()` et le trigger `downloads_update_counter` sont la seule source des compteurs ; la clé d'idempotence est un UUID fourni par le client mais validée serveur.
+- Phase 7 : `requireAdminContext()` (`getServerAuth()` + `rpc('is_admin')`) est utilisé dans chaque Route Handler admin pour répondre en JSON `403` ; `requireAdmin()` garde la page `/admin` avec redirection.
+- Phase 7 : les routes like/favorite utilisent le client de session et l'unicité SQL ; un doublon (`23505`) est idempotent, le compteur `likes_count` n'est jamais écrit par le client.
+- Phase 7 : une insertion dans `reports` ne doit pas appeler `.select()` : le `RETURNING` est soumis à la politique `select` admin-only. L'identifiant est généré par le serveur avec `crypto.randomUUID()`.
+- Phase 7 : `resolve_report()` et `moderate_creation()` écrivent `moderation_logs` dans la même transaction ; `moderation_logs.action` est white-listé par la validation serveur car SQL n'a pas de `check`. Aucune modération n'est déclenchée automatiquement par un signalement.
+- Phase 7 : `guard_creation_fields()` refuse tout changement de `status`/`slug`/`user_id`/compteurs par un client authentifié ; `pg_trigger_depth() > 1` laisse les triggers de compteurs fonctionner.
 
 ## Fichiers clés
 
@@ -158,6 +189,7 @@
 - `docs/PHASE-4.md` — rapport de la Phase 4 (API projets, ressources privées et tests observés).
 - `docs/PHASE-5.md` — rapport de la Phase 5 (bibliothèque publique et tests HTTP observés).
 - `docs/PHASE-6.md` — rapport de la Phase 6 (publication, partage et tests observés).
+- `docs/PHASE-7.md` — rapport de la Phase 7 (interactions, administration et tests observés).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -166,21 +198,23 @@
 - `supabase/migrations/20261128000000_initial_schema.sql` — schéma, RLS et Storage.
 - `supabase/migrations/20261128010000_private_project_thumbnails.sql` — passage du bucket `thumbnails` en privé.
 - `supabase/migrations/20261128020000_uploads_and_publication.sql` — suivi des uploads et retrait des écritures client sur `creations`.
+- `supabase/migrations/20261128030000_moderation_functions.sql` — RPC de résolution et modération journalisées, garde des champs protégés.
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
 - `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
 - `src/features/library/**`, `src/app/api/{categories,creations,templates}/**`, `src/components/library/**` — bibliothèque publique et pages de détail.
 - `src/features/uploads/**`, `src/features/creations/**`, `src/lib/image/**`, `src/lib/storage/**`, `src/app/api/uploads/**`, `src/app/api/creations/[id]/download/**`, `src/components/sharing/**`, `src/app/(public)/share/[id]/page.tsx` — publication, partage et téléchargement.
+- `src/features/interactions/**`, `src/features/moderation/**`, `src/features/auth/admin.ts`, `src/app/api/admin/**`, `src/app/api/{favorites,reports}/**`, `src/app/api/creations/[id]/{like,favorite}/**`, `src/components/interactions/**`, `src/components/admin/**` — interactions et administration.
 
 ## Reprise après nouvelle session
 
 1. Lancer `/resume`, ou lire ce fichier avec `docs/ROADMAP.md`, `README.md` et le rapport de la phase courante.
 2. Vérifier `git status --short`, `git branch --show-current` et `git log --oneline -5`.
-3. Identifier la seule phase `🟡 EN COURS` dans `docs/ROADMAP.md` ; ne pas reconstruire les phases déjà terminées.
+3. Vérifier la phase `🟡 EN COURS` dans `docs/ROADMAP.md` (aucune après la Phase 7) ; ne pas reconstruire les phases déjà terminées ni ouvrir la Phase 8 sans décision.
 4. Signaler toute divergence avant de modifier quoi que ce soit.
 
 ## Prochaine action
 
-Démarrer la **Phase 7** (seule phase `🟡 EN COURS`, aucun travail effectué pour l'instant) : vérifier/adapter les tables `likes`, `favorites`, `reports` et `moderation_logs` déjà présentes dans la migration initiale ; toute modification passe par une nouvelle migration versionnée. Implémenter `POST/DELETE /api/creations/[id]/like`, `POST/DELETE .../favorite`, `GET /api/favorites`, `POST /api/reports`, puis `GET /api/admin/reports` et `PATCH /api/admin/reports/[id]` avec `requireAdmin()` vérifié dans chaque route admin. Remplacer `/favorites` et `/admin` par des interfaces réelles : masquage d'une création, retrait d'un contenu interdit, consultation des signalements et journalisation de chaque action dans `moderation_logs`. Ne jamais supprimer automatiquement un contenu sur simple signalement non vérifié ; ne jamais modifier les compteurs depuis le client. Lire le guide Next.js concerné avant tout code. Les commandes `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` repassent après modification ; produire `docs/PHASE-7.md` avec les seuls tests réellement observés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas ouvrir la Phase 8 avant clôture documentée de la Phase 7.
+Ne pas ouvrir la **Phase 8** avant une décision explicite de démarrage : aucune phase n'est `🟡 EN COURS` à ce jour, la Phase 7 est close et documentée dans `docs/PHASE-7.md`. Quand la Phase 8 sera ouverte, son objet sera : suite E2E persistée couvrant les 11 scénarios de `docs/ROADMAP.md`, tests multi-navigateurs et responsive, optimisation des images/bundles, SEO global et sitemap si utile, accessibilité, audit sécurité final (secrets, RLS, uploads, limitation de fréquence pour like/signalement), documentation de déploiement Vercel + Supabase et rapport final avec matrice des tests réellement exécutés. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Aucun projet Supabase hébergé n'est lié ; la validation distante reste à faire avant production. Lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

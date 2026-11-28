@@ -1,7 +1,11 @@
 import { Suspense } from 'react';
 import { io } from 'next/cache';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { getAdminContext } from '@/features/auth/admin';
 import { requireAdmin } from '@/features/auth/session';
+import { CreationError } from '@/features/creations/service';
+import { listAdminReports, listModerationLogs } from '@/features/moderation/service';
 
 export const metadata = { title: 'Administration' };
 
@@ -10,6 +14,7 @@ async function AdminContent() {
   // ce bloc du prerender quand Cache Components est activé.
   await io();
   const admin = await requireAdmin();
+  const ctx = await getAdminContext();
 
   return (
     <div className="space-y-6">
@@ -20,11 +25,37 @@ async function AdminContent() {
           Connecté avec les droits administrateur ({admin.email ?? admin.id}).
         </p>
       </div>
-      <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 p-10 text-center text-sm text-slate-300">
-        Le tableau de bord de modération sera intégré à la Phase 7.
-      </div>
+
+      {!ctx ? (
+        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          Droits administrateur non vérifiables.
+        </p>
+      ) : (
+        <AdminData ctx={ctx} />
+      )}
     </div>
   );
+}
+
+async function AdminData({ ctx }: { ctx: NonNullable<Awaited<ReturnType<typeof getAdminContext>>> }) {
+  let reports: Awaited<ReturnType<typeof listAdminReports>> = [];
+  let logs: Awaited<ReturnType<typeof listModerationLogs>> = [];
+  let errorMessage: string | null = null;
+  try {
+    [reports, logs] = await Promise.all([listAdminReports(ctx), listModerationLogs(ctx)]);
+  } catch (error) {
+    if (!(error instanceof CreationError)) throw error;
+    errorMessage = error.message;
+  }
+
+  if (errorMessage) {
+    return (
+      <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        {errorMessage}
+      </p>
+    );
+  }
+  return <AdminDashboard reports={reports} logs={logs} />;
 }
 
 export default function AdminPage() {

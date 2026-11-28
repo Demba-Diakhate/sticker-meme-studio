@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/editor/validation.test.ts src/features/projects/validation.test.ts src/features/library/validation.test.ts src/lib/image/validation.test.ts src/lib/storage/creations.test.ts src/features/creations/validation.test.ts"
+    "test": "node --test src/lib/editor/validation.test.ts src/features/projects/validation.test.ts src/features/library/validation.test.ts src/lib/image/validation.test.ts src/lib/storage/creations.test.ts src/features/creations/validation.test.ts src/features/moderation/validation.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
