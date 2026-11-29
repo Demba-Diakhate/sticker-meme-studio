@@ -41,8 +41,8 @@ de déploiement et un rapport final sans résultat supposé.
   référence au sitemap.
 - `supabase/migrations/20261128040000_like_counter_security_definer.sql` —
   correction du compteur de likes pour un visiteur non propriétaire.
-- `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et vérifications à exécuter
-  sur l'hébergé.
+- `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et vérifications sur
+  l'hébergé.
 - `docs/PHASE-8.md` — ce rapport.
 
 ### Modifiés

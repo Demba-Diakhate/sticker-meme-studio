@@ -1,9 +1,9 @@
 # Déploiement — Vercel + Supabase
 
-> Guide de procédure. Depuis le 2026-11-29, un projet Supabase hébergé est lié et
-> partiellement configuré (voir §10). Le déploiement Vercel lui-même n'a toujours
-> pas été exécuté : les vérifications « à faire » ci-dessous restent obligatoires
-> sur l'environnement cible.
+> Guide de procédure. Depuis le 2026-11-29, un projet Supabase hébergé est lié,
+> configuré et migré, et l'application est déployée en production (voir §10).
+> Les contrôles détaillés ci-dessous ont été rejoués sur l'alias de production,
+> sauf le dépassement du seuil WAF, qui reste non testé.
 
 ## 1. Prérequis
 
@@ -136,7 +136,7 @@ actuelle. Les alias `https://sticker-meme-studio.vercel.app` et
 cette deployment. Aucune PR vers `main` n'a été ouverte : le déploiement a été
 effectué depuis `dev` avec `npx vercel deploy` puis `npx vercel promote`.
 
-## 7. Vérifications à exécuter sur l'hébergé
+## 7. Vérifications sur l'hébergé
 
 Ces contrôles ont été rejoués sur l'alias de production le 2026-11-29. Le détail
 des résultats est consigné au §10 et dans `docs/PHASE-8.md`. Le dépassement du
@@ -197,7 +197,8 @@ pas encore exécutés sur l'hébergé : ils restent à ajouter à la checklist d
 
 ## 10. État d’avancement hébergé (2026-11-29)
 
-Résultats réellement observés, à ne pas confondre avec les contrôles restant à faire.
+Résultats réellement observés, à ne pas confondre avec le seul contrôle encore
+ouvert (dépassement du seuil WAF, §8).
 
 | Élément | Résultat observé |
 | --- | --- |
