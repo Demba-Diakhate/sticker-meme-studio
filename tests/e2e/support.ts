@@ -152,6 +152,7 @@ export async function login(
   next = '/dashboard'
 ): Promise<void> {
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await expect(page.locator('input[name="next"]')).toHaveValue(next);
   await page.getByLabel('Adresse email').fill(email);
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
@@ -161,8 +162,9 @@ export async function login(
     await page.waitForURL(expectedUrl, { timeout: 30_000 });
   } catch {
     const alerts = (await page.getByRole('alert').allInnerTexts()).filter((text) => text.trim());
+    const hiddenNext = await page.locator('input[name="next"]').inputValue().catch(() => null);
     throw new Error(
-      `Connexion impossible : URL ${page.url()}, alertes ${JSON.stringify(alerts)}`
+      `Connexion impossible : URL ${page.url()}, next ${hiddenNext}, alertes ${JSON.stringify(alerts)}`
     );
   }
   await expect(page).toHaveURL(expectedUrl);

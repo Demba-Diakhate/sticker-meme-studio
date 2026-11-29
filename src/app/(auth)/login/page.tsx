@@ -46,7 +46,9 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
         </>
       }
     >
-      <Suspense fallback={<LoginForm />}>
+      <Suspense
+        fallback={<p role="status" className="text-sm text-slate-500">Chargement du formulaire…</p>}
+      >
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>
     </AuthShell>
