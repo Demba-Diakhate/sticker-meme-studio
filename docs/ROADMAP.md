@@ -399,7 +399,7 @@ Preuve détaillée et limites dans `docs/PHASE-8.md` (matrice des critères §20
 
 - Liaison d'un projet Supabase hébergé : décision prise le 2026-11-29, `gafixstkyhkbfqbspudc` lié et 5 migrations appliquées ; le Gate G1 reste validé en local et la checklist hébergée a été rejouée sur l'alias de production.
 - Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription ; `diakhatep783@gmail.com` créé puis promu le 2026-11-29.
-- Activation de Google OAuth : demandée explicitement le 2026-11-29 après la Phase 8, sans rouvrir de phase. Le code du bouton et du callback PKCE est livré ; l'activation du provider Supabase et le test du flux réel restent à faire avant déploiement (`docs/DEPLOYMENT.md` §3).
+- Activation de Google OAuth : demandée le 2026-11-29 après la Phase 8, puis mise en attente par l'utilisateur le même jour. Le code du bouton et du callback PKCE est livré sur `dev` ; l'activation du provider Supabase et le test du flux réel sont reportés (`docs/DEPLOYMENT.md` §3).
 - Stratégie de limitation de fréquence : **Vercel WAF retenu et publié le 2026-11-29** (30 req/60 s/IP sur les POST de publication, upload et signalement) ; aucune limitation applicative ajoutée (`docs/DEPLOYMENT.md` §8).
 - Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase : `@playwright/test` `1.65.1` ajouté en Phase 8 pour les 11 scénarios E2E persistés ; aucune dépendance d'exécution ajoutée.
 
