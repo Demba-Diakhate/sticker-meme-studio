@@ -226,8 +226,10 @@ Preview ; ces résultats s'ajoutent à la matrice locale ci-dessus.
   puis, après un correctif de connexion, `npx vercel promote` de
   `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd` vers `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`.
   Les alias `https://sticker-meme-studio.vercel.app` et
-  `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` pointent vers
-  cette dernière deployment.
+  `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` pointaient
+  vers cette deployment à la fin de la Phase 8. Le 2026-11-29, la refonte UI a
+  ensuite été promue vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7` (voir
+  `docs/DEPLOYMENT.md` §10) ; c'est la deployment de production actuelle.
 - Instabilité E2E diagnostiquée en production : le `Suspense fallback` de `/login`
   affichait un formulaire interactif avec `next=/dashboard`, remplacé environ
   500 ms plus tard par le formulaire streamé. Une saisie immédiate pouvait être

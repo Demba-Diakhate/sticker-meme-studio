@@ -1,7 +1,8 @@
 # Refonte UI/UX de l’éditeur — 2026-11-29
 
 > Travaux post-MVP réalisés sur `dev`, sans ouvrir de nouvelle phase dans la roadmap.
-> Production laissée sur la deployment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`.
+> Production promue le 2026-11-29 vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`
+> (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`).
 
 ## Objectif
 
@@ -64,7 +65,13 @@ fictive ni nouvelle dépendance n’a été introduite.
 - Preview Vercel `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` déployée depuis `dev`
   (`dcbabba`) sur `https://sticker-meme-studio-nmzl8tlg7-demba-diakhates-projects.vercel.app` ;
   `npm run e2e` **31/31** réussis contre cette Preview avec les variables Supabase
-  hébergées. Production non modifiée.
+  hébergées. Après accord explicite, cette Preview a été promue le 2026-11-29
+  vers la production `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`.
+- `npm run e2e` **31/31** réussis contre `https://sticker-meme-studio.vercel.app`
+  après promotion, avec les variables Supabase hébergées. Contrôles HTTP rejoués
+  sur le même alias : `/`, `/memes`, `/stickers`, `/explore`, `/login`, `/register`,
+  `/robots.txt` et `/sitemap.xml` en `200` ; `/dashboard`, `/editor/meme` et
+  `/admin` en `307` sans session.
 - Test Playwright temporaire (supprimé après exécution) : connexion d’un compte
   fixture, ouverture de `/editor/meme` à 1440, 820 et 390 px, contrôle
   `expectNoHorizontalOverflow`, capture d’écran et mesure des zones. À 1440 px,
@@ -75,7 +82,7 @@ fictive ni nouvelle dépendance n’a été introduite.
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.
-- Le déploiement Preview hébergé et sa validation sont consignés séparément dans
-  `docs/DEPLOYMENT.md` ; aucune promotion en production n’est faite par cette
-  refonte seule.
+- La validation de la Preview et la promotion subséquente sont consignées dans
+  `docs/DEPLOYMENT.md` §6 et §10. La PR #1 `dev → main` reste ouverte et n’a pas
+  été mergée ; la production a été déployée depuis `dev`.
 - Aucune phase de la roadmap n’a été rouverte : Phases 0 à 8 restent terminées.
