@@ -4,9 +4,11 @@ import type { RefObject } from 'react';
 
 type EditorCanvasProps = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  viewportRef?: RefObject<HTMLDivElement | null>;
   width: number;
   height: number;
   ready: boolean;
+  displayScale?: number;
   transparent?: boolean;
 };
 
@@ -15,33 +17,50 @@ const CHECKERBOARD =
 
 export function EditorCanvas({
   canvasRef,
+  viewportRef,
   width,
   height,
   ready,
+  displayScale = 1,
   transparent = false,
 }: EditorCanvasProps) {
+  const scaleLabel = Math.round(displayScale * 100);
+
   return (
-    <section aria-label="Zone de dessin" className="min-w-0">
-      <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-3 shadow-2xl shadow-black/40 sm:p-5">
+    <section
+      aria-label="Zone de dessin"
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
+      <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-3 shadow-2xl shadow-black/40 sm:p-5">
         <div
-          className="overflow-auto rounded-xl border border-white/5 bg-slate-950/70 p-2 sm:p-4"
+          className="min-h-0 flex-1 rounded-xl border border-white/5 bg-slate-950/70 p-2 sm:p-4"
           style={
             transparent
               ? { backgroundImage: CHECKERBOARD, backgroundSize: '20px 20px' }
               : undefined
           }
         >
-          <div className="mx-auto w-fit">
-            {/* Fabric.js gère les dimensions internes ; le conteneur parent autorise le défilement sur mobile. */}
-            <canvas
-              ref={canvasRef}
-              className="block rounded-lg shadow-xl shadow-black/50"
-              aria-label={`Canvas ${width} par ${height} pixels`}
-            />
+          <div
+            ref={viewportRef}
+            data-testid="canvas-viewport"
+            className="flex h-full w-full items-center justify-center"
+          >
+            <div className="m-auto w-fit">
+              {/* Fabric.js gère les dimensions internes ; l'affichage est ajusté via cssOnly. */}
+              <canvas
+                ref={canvasRef}
+                className="block rounded-lg shadow-xl shadow-black/50"
+                aria-label={`Canvas ${width} par ${height} pixels`}
+              />
+            </div>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <p>{ready ? `${width} × ${height} px — glissez pour déplacer, poignées pour redimensionner` : 'Chargement du canvas…'}</p>
+          <p>
+            {ready
+              ? `${width} × ${height} px — glissez pour déplacer, poignées pour redimensionner · affiché à ${scaleLabel} %`
+              : 'Chargement du canvas…'}
+          </p>
           <span className="rounded-full bg-white/5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Aperçu
           </span>

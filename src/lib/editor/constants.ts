@@ -6,12 +6,18 @@ export const EDITOR_DOCUMENT_VERSION = 1;
 /** Formats génériques du moteur. Les produits meme/sticker les spécialiseront en Phase 3. */
 export const EDITOR_FORMATS: Record<EditorMode, readonly EditorFormat[]> = {
   meme: [
-    { id: 'square', label: 'Carré — 1080 × 1080', width: 1080, height: 1080 },
-    { id: 'portrait', label: 'Portrait — 1080 × 1350', width: 1080, height: 1350 },
-    { id: 'landscape', label: 'Paysage — 1200 × 675', width: 1200, height: 675 },
+    { id: 'square', label: 'Carré — 1080 × 1080', shortLabel: 'Carré', width: 1080, height: 1080 },
+    { id: 'portrait', label: 'Portrait — 1080 × 1350', shortLabel: 'Portrait', width: 1080, height: 1350 },
+    { id: 'landscape', label: 'Paysage — 1200 × 675', shortLabel: 'Paysage', width: 1200, height: 675 },
   ],
   sticker: [
-    { id: 'sticker-512', label: 'Sticker — 512 × 512', width: 512, height: 512 },
+    {
+      id: 'sticker-512',
+      label: 'Sticker — 512 × 512',
+      shortLabel: 'Sticker',
+      width: 512,
+      height: 512,
+    },
   ],
 };
 

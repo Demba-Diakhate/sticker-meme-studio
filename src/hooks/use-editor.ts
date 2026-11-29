@@ -41,6 +41,7 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   height: 0,
   formatId: '',
   zoom: 1,
+  displayScale: 1,
   objectCount: 0,
   selectedCount: 0,
   selectedType: null,
@@ -151,6 +152,7 @@ export type EditorApi = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   setZoom: (zoom: number) => void;
+  fitToViewport: (available?: { width: number; height: number }) => void;
   setFormat: (format: EditorFormat) => void;
   setTransparent: (transparent: boolean) => void;
   clearCanvas: () => void;
@@ -180,10 +182,30 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const eraserReleaseRef = useRef(false);
   const eraserLastPointRef = useRef<{ x: number; y: number } | null>(null);
   const eraserRefreshRef = useRef(0);
+  const displayScaleRef = useRef(1);
+  const lastViewportRef = useRef({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<EditorSnapshot>(INITIAL_SNAPSHOT);
 
   const setError = useCallback((error: string | null) => {
     setSnapshot((current) => ({ ...current, error }));
+  }, []);
+
+  /**
+   * Le document garde ses dimensions réelles (export, JSON) ; seules les
+   * dimensions CSS du canvas sont réduites pour tenir dans la scène visible.
+   */
+  const applyDisplaySize = useCallback((scale: number) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas || canvas.width <= 0 || canvas.height <= 0) return;
+    const bounded = Math.max(0.1, Math.min(1, scale));
+    displayScaleRef.current = bounded;
+    canvas.setDimensions(
+      {
+        width: Math.max(1, Math.round(canvas.width * bounded)),
+        height: Math.max(1, Math.round(canvas.height * bounded)),
+      },
+      { cssOnly: true }
+    );
   }, []);
 
   const serialize = useCallback((): EditorDocument | null => {
@@ -219,6 +241,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       height: canvas.height,
       formatId: format?.id ?? 'custom',
       zoom: canvas.getZoom(),
+      displayScale: displayScaleRef.current,
       objectCount: objects.length,
       selectedCount: active.length,
       selectedType: selected ? objectType(selected) : null,
@@ -430,6 +453,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         const document = JSON.parse(json) as EditorDocument;
         canvas.discardActiveObject();
         canvas.setDimensions({ width: document.width, height: document.height });
+        applyDisplaySize(displayScaleRef.current);
         await canvas.loadFromJSON({
           version: fabricRef.current?.version ?? '',
           objects: document.objects,
@@ -441,7 +465,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       }
       sync();
     },
-    [resetEraserTarget, sync]
+    [applyDisplaySize, resetEraserTarget, sync]
   );
 
   useEffect(() => {
@@ -976,17 +1000,36 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     [requireCanvas, sync]
   );
 
+  const fitToViewport = useCallback(
+    (available?: { width: number; height: number }) => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return;
+      if (available && available.width > 0 && available.height > 0) {
+        lastViewportRef.current = available;
+      }
+      const viewport = lastViewportRef.current;
+      if (viewport.width <= 0 || viewport.height <= 0 || canvas.width <= 0 || canvas.height <= 0) {
+        return;
+      }
+      const scale = Math.min(1, viewport.width / canvas.width, viewport.height / canvas.height);
+      applyDisplaySize(scale);
+      sync();
+    },
+    [applyDisplaySize, sync]
+  );
+
   const setFormat = useCallback(
     (format: EditorFormat) => {
       const canvas = requireCanvas();
       if (!canvas) return;
       canvas.setDimensions({ width: format.width, height: format.height });
+      applyDisplaySize(displayScaleRef.current);
       resetEraserTarget();
       canvas.requestRenderAll();
       setError(null);
       commit();
     },
-    [commit, requireCanvas, resetEraserTarget, setError]
+    [applyDisplaySize, commit, requireCanvas, resetEraserTarget, setError]
   );
 
   const setTransparent = useCallback(
@@ -1141,6 +1184,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     undo,
     redo,
     setZoom,
+    fitToViewport,
     setFormat,
     setTransparent,
     clearCanvas,

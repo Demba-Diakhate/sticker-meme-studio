@@ -4,6 +4,7 @@ import {
   Copy,
   Eraser,
   Lock,
+  Maximize2,
   Redo2,
   Trash2,
   Undo2,
@@ -92,6 +93,14 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
         />
       ) : null}
       <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
+      <ToolButton
+        label="Ajuster à l’écran"
+        icon={Maximize2}
+        onClick={() => {
+          editor.setZoom(1);
+          editor.fitToViewport();
+        }}
+      />
       <ToolButton
         label="Zoom arrière"
         icon={ZoomOut}

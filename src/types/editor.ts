@@ -12,6 +12,7 @@ export type ShadowValue = {
 export type EditorFormat = {
   id: string;
   label: string;
+  shortLabel: string;
   width: number;
   height: number;
 };
@@ -30,6 +31,7 @@ export type EditorSnapshot = {
   height: number;
   formatId: string;
   zoom: number;
+  displayScale: number;
   objectCount: number;
   selectedCount: number;
   selectedType: string | null;

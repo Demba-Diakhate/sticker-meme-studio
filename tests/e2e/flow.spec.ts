@@ -99,6 +99,85 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
   await expect(editorPage.getByRole('heading', { name: 'Meme Maker' })).toBeVisible();
   await expect(editorPage.getByLabel('Zone de dessin')).toBeVisible();
   await expect(editorPage.getByText(/1080 × 1080 px —/)).toBeVisible();
+
+  const stageMetrics = () =>
+    editorPage!.evaluate(() => {
+      const stage = document.querySelector<HTMLElement>('[data-testid="canvas-stage"]');
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.lower-canvas');
+      if (!stage || !canvas) return null;
+      const stageRect = stage.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      return {
+        overflow: stage.scrollWidth - stage.clientWidth,
+        overflowY: stage.scrollHeight - stage.clientHeight,
+        canvasRight: canvasRect.right,
+        canvasBottom: canvasRect.bottom,
+        stageRight: stageRect.right,
+        stageBottom: stageRect.bottom,
+        width: stage.clientWidth,
+      };
+    });
+
+  await expect
+    .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+    .toBeLessThanOrEqual(1);
+  const initialMetrics = await stageMetrics();
+  expect(initialMetrics).not.toBeNull();
+  expect(initialMetrics!.overflowY).toBeLessThanOrEqual(1);
+  expect(initialMetrics!.canvasRight).toBeLessThanOrEqual(initialMetrics!.stageRight + 1);
+  expect(initialMetrics!.canvasBottom).toBeLessThanOrEqual(initialMetrics!.stageBottom + 1);
+
+  await editorPage.getByRole('button', { name: 'Bibliothèque' }).click();
+  await expect(
+    editorPage.getByRole('complementary', { name: 'Panneau de création' })
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? Number.POSITIVE_INFINITY)
+    .toBeLessThan(initialMetrics!.width);
+
+  await editorPage.getByRole('button', { name: 'Bibliothèque' }).click();
+  await expect(
+    editorPage.getByRole('complementary', { name: 'Panneau de création' })
+  ).toBeHidden();
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThanOrEqual(initialMetrics!.width);
+  await expect
+    .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+    .toBeLessThanOrEqual(1);
+
+  await editorPage.getByRole('button', { name: 'Propriétés' }).click();
+  await expect(editorPage.getByRole('complementary', { name: 'Inspecteur' })).toBeVisible();
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? Number.POSITIVE_INFINITY)
+    .toBeLessThan(initialMetrics!.width);
+
+  await editorPage.getByRole('button', { name: 'Propriétés' }).click();
+  await expect(editorPage.getByRole('complementary', { name: 'Inspecteur' })).toBeHidden();
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThanOrEqual(initialMetrics!.width);
+
+  for (const viewport of [
+    { width: 820, height: 1180 },
+    { width: 390, height: 844 },
+  ]) {
+    await editorPage.setViewportSize(viewport);
+    await expect
+      .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await stageMetrics())?.overflowY ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    const responsiveMetrics = await stageMetrics();
+    expect(responsiveMetrics!.canvasRight).toBeLessThanOrEqual(responsiveMetrics!.stageRight + 1);
+    expect(responsiveMetrics!.canvasBottom).toBeLessThanOrEqual(responsiveMetrics!.stageBottom + 1);
+  }
+
+  await editorPage.setViewportSize({ width: 1440, height: 900 });
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThanOrEqual(initialMetrics!.width);
 });
 
 test('3 — création d’un meme', async () => {
@@ -107,6 +186,8 @@ test('3 — création d’un meme', async () => {
   await editorPage.getByRole('button', { name: /Portrait/ }).click();
   await expect(editorPage.getByText(/1080 × 1350 px —/)).toBeVisible();
 
+  await editorPage.getByRole('button', { name: 'Texte et emojis' }).click();
+  await expect(editorPage.getByLabel('Nouveau texte')).toBeVisible();
   await editorPage.getByLabel('Nouveau texte').fill('E2E meme');
   await editorPage.getByRole('button', { name: 'Ajouter le texte' }).click();
   await expect(editorPage.getByText('1 / 80 éléments')).toBeVisible();
