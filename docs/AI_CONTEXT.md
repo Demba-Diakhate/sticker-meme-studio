@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX itération 1 livrée en production (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`). Itération 2 (canvas ajusté, bibliothèque et réglages repliables) codée et validée en local sur `dev`, non promue (`docs/UI-REFONTE.md`).
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX itération 1 livrée en production (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`). Itérations 2 (canvas ajusté, bibliothèque et réglages repliables) et 3 (canvas mobile compact) codées et validées en local sur `dev`, non promues (`docs/UI-REFONTE.md`).
 
 ## Règles non négociables
 
@@ -21,18 +21,18 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, mais mis en attente par l'utilisateur |
-| Dernier jalon | Itération 2 de la refonte UI/UX sur `dev` : canvas ajusté à la zone visible sans changer les dimensions du document, bibliothèque et inspecteur fermés par défaut, format dans la barre d'actions, bouton « Ajuster à l'écran », bottom sheets au-dessus de la barre mobile ; `npm test` 44/44, E2E 31/31 en local, tsc/lint/build OK, mesures sans débordement à 390/820/1440 px. Non déployée : la production reste sur l'itération 1 (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, `docs/UI-REFONTE.md`) |
+| Dernier jalon | Itération 3 de la refonte UI/UX sur `dev` : canvas mobile compact (258 px à 390 × 844, 214 px à 360 × 640, plafond 288 px), zone de mesure indépendante du canvas, coque `h-dvh` sans défilement de page et barre d'outils défilante avec « Ajuster à l'écran » en premier ; dimensions internes et exports inchangés. `npm test` 44/44, E2E 31/31 en local, tsc/lint/build OK. Non déployée : la production reste sur l'itération 1 (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, `docs/UI-REFONTE.md`) |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule, URL Auth configurées, confirmation d’email désactivée et RLS applicative/flux Auth validés par les E2E 31/31 |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` et `FormatMenu` ; `EditorShell` + `EditorLayout` ; `displayScale`/`fitToViewport()` ajustent uniquement l'affichage CSS (`cssOnly`) |
-| Interface éditeur | Desktop : rail 56 px, scène flexible, panneaux de création 288 px et d'inspection 320 px repliables et fermés par défaut ; mobile : barre inférieure au-dessus des bottom sheets ; sélecteurs E2E préservés (`docs/UI-REFONTE.md`) |
+| Interface éditeur | Desktop : rail 56 px, scène flexible, panneaux de création 288 px et d'inspection 320 px repliables et fermés par défaut ; mobile : barre inférieure au-dessus des bottom sheets, canvas plafonné à 288 px avec marges compactes et barre d'outils défilante ; sélecteurs E2E préservés (`docs/UI-REFONTE.md`) |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
-| Tests | `npm test` 44/44 ; `npm run e2e` 31/31 en local après l'itération 2 (contrôles d'ajustement et de non-débordement ajoutés au scénario 2), 31/31 sur Preview UI et 31/31 trois fois sur la production pour l'itération 1 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après l'itération 2 |
+| Tests | `npm test` 44/44 ; `npm run e2e` 31/31 en local après l'itération 3 (contrôles de taille mobile, de débordement de page et de bouton « Ajuster » ajoutés au scénario 2), 31/31 sur Preview UI et 31/31 trois fois sur la production pour l'itération 1 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après l'itération 3 |
 | Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; Preview UI `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée 31/31 puis promue vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7` (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`) ; E2E production 31/31 et contrôles HTTP 200/307 rejoués sur l'alias `https://sticker-meme-studio.vercel.app` ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local, Preview et production) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
@@ -229,6 +229,32 @@
   « Calques » vérifiées).
 - État : non déployé. Ne pas promouvoir sans demander puis valider une Preview.
 
+## Itération 3 — canvas mobile compact (locale)
+
+- Inspection DOM initiale : canvas de 322 px sur 390 px (83 % de la largeur),
+  page haute de 726 px pour 640 px de fenêtre à 360 × 640, ajustement qui
+  dérivait de 322 à 292 px après redimensionnement.
+- `EditorCanvas` mesure désormais une zone absolue indépendante du canvas
+  (`inset-2` / `sm:inset-4`) : le `ResizeObserver` ne réagit plus à sa propre
+  correction. Le canvas reste centré dans la scène.
+- `EditorShell` passe en `h-dvh overflow-hidden` sur toutes les tailles pour
+  supprimer le défilement vertical de la page sur téléphone.
+- `EditorLayout` applique sous 640 px des marges compactes (64 px horizontales,
+  32 px verticales) et un plafond de 288 px au canvas affiché ; les dimensions
+  internes du document (`1080 × 1080`, etc.) et les exports ne changent pas.
+- `Toolbar` : une seule ligne défilante sur mobile, **Ajuster à l'écran** et le
+  zoom en premier via `order-first`, séparateurs `shrink-0`.
+- Résultats observés après correction : canvas affiché 258 px à 390 × 844,
+  214 px à 360 × 640, 288 px à 430 × 932 et 672 px à 820 × 1180 ; aucun
+  débordement vertical de page, bouton **Ajuster à l'écran** visible à `x = 17`
+  et bottom sheet « Créer » toujours ouvrable.
+- Vérifications réellement exécutées : `npm test` 44/44, `npx tsc --noEmit`,
+  `npm run lint`, `npm run build`, `npm run e2e` 31/31 en local. Le scénario 2
+  contrôle aussi `pageOverflowY`, un canvas `<= 280 px` à 390 px, le bouton
+  **Ajuster à l'écran** dans le viewport et un retour à `> 400 px` à 1440 px.
+  Configuration, scénario et captures Playwright temporaires supprimés.
+- État : non déployé. Ne pas promouvoir sans demander puis valider une Preview.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -289,6 +315,9 @@
 - UI itération 2 : `setDimensions(..., { cssOnly: true })` réduit seulement les dimensions CSS ; `canvas.width`/`height` restent les dimensions réelles utilisées par `serialize()`, `exportImage()` et la validation serveur. Fabric recalcule les pointeurs avec `upperCanvasEl.width / bounds.width`, donc la sélection et la gomme restent correctes après mise à l'échelle.
 - UI itération 2 : le wrapper de la scène doit être `flex-col` pour que `EditorCanvas` prenne la hauteur disponible. En `flex-row`, le canvas imposait sa hauteur naturelle et le `ResizeObserver` mesurait une zone trop grande : le canvas ne se réduisait pas.
 - UI itération 2 : sur mobile, les bottom sheets sont en `bottom-14 z-40` et la barre inférieure en `z-50`, sinon le panneau ouvert empêchait de re-cliquer sur l'onglet actif pour le fermer.
+- UI itération 3 : la zone mesurée par `fitToViewport()` doit être indépendante du canvas. Un `viewportRef` en flux avec le canvas faisait varier l'ajustement (322 → 292 px) parce que le `ResizeObserver` réagissait à la correction qu'il venait d'appliquer.
+- UI itération 3 : `h-dvh overflow-hidden` sur `EditorShell` évite le défilement vertical de la page à 360 × 640 ; la scène garde ses propres mécanismes de défilement en cas de zoom fort.
+- UI itération 3 : le plafond de 288 px et les marges (64/32 px) sont appliqués seulement sous 640 px de large ; le document reste en dimensions réelles pour l'export et le JSON.
 
 ## Fichiers clés
 
@@ -304,7 +333,7 @@
 - `docs/PHASE-7.md` — rapport de la Phase 7 (interactions, administration et tests observés).
 - `docs/PHASE-8.md` — rapport de la Phase 8 (E2E persistés, audit final et matrice des tests).
 - `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et checklist avant production.
-- `docs/UI-REFONTE.md` — rapport des deux itérations de la refonte UI/UX de l'éditeur (post-MVP).
+- `docs/UI-REFONTE.md` — rapport des trois itérations de la refonte UI/UX de l'éditeur (post-MVP).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -332,7 +361,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, itération 1 de la refonte UI). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Google OAuth reste codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule). Dernier travail : itération 2 de la refonte UI sur `dev` (commit `6510cd0`, poussé sur `origin/dev`), validée avec `npm test` 44/44, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` 31/31 en local, mesures sans débordement à 390/820/1440 px. Elle n'est pas déployée : prochaine action uniquement si l'utilisateur le demande — créer une Preview depuis `dev`, rejouer `npm run e2e` 31/31 avec les variables hébergées, puis attendre son accord avant toute promotion vers la production. Ne pas merger la PR #1 ni activer Google OAuth sans demande explicite. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, itération 1 de la refonte UI). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Google OAuth reste codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule). Dernier travail : itérations 2 et 3 de la refonte UI sur `dev` (commits `6510cd0` puis `a672009`, poussés sur `origin/dev`), validées avec `npm test` 44/44, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` 31/31 en local. L'itération 3 réduit le canvas affiché à 258 px à 390 × 844 et 214 px à 360 × 640, supprime le défilement vertical de la page et place « Ajuster à l'écran » en tête d'une barre défilante. Elles ne sont pas déployées : prochaine action uniquement si l'utilisateur le demande — créer une Preview depuis `dev`, rejouer `npm run e2e` 31/31 avec les variables hébergées, puis attendre son accord avant toute promotion vers la production. Ne pas merger la PR #1 ni activer Google OAuth sans demande explicite. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 
