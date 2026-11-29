@@ -410,6 +410,14 @@ npm run build
 Commandes Supabase dès qu'un environnement est disponible :
 
 ```bash
-npx supabase link --project-ref <ref>   # ou npx supabase start
-npx supabase db push                    # ou npx supabase db reset
+# Projet hébergé lié (CLI Supabase 3.4.x) : --remote est obligatoire
+npx supabase link --project-ref <ref>
+npx supabase db push --remote
+npx supabase migration list --remote
+
+# Environnement local (Docker requis)
+npx supabase start
+npx supabase db reset
 ```
+
+Sans `--remote`, `db push` cible la base locale avec le CLI `3.4.x`.

@@ -19,8 +19,26 @@ Lier le projet puis pousser les migrations versionnées :
 
 ```bash
 npx supabase link --project-ref <REF_DU_PROJET>
-npx supabase db push
+npx supabase db push --remote
+npx supabase migration list --remote
 ```
+
+Avec Supabase CLI `3.4.x`, `supabase db push` cible **la base locale par défaut**.
+Le drapeau `--remote` est obligatoire pour le projet hébergé. Tu peux aussi viser
+explicitement un projet avec `npx supabase db push --remote=<REF_DU_PROJET>`.
+En mode non interactif, ajoute `--yes` ou exporte `SUPABASE_YES`.
+
+Si la requête suivante renvoie `42P01: relation "supabase_migrations.schema_migrations" does not exist`,
+
+```sql
+select version
+from supabase_migrations.schema_migrations
+order by version;
+```
+
+cela signifie que l'historique des migrations n'a pas été créé sur le projet
+hébergé : le `db push --remote` n'a pas encore atteint ce projet. Relie le bon
+projet puis relance la commande avec `--remote`, sans créer la table à la main.
 
 Les migrations à appliquer, dans l'ordre, sont :
 

@@ -241,7 +241,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Avant toute mise en production, exécuter la checklist de `docs/DEPLOYMENT.md` : lier un Supabase hébergé, appliquer les cinq migrations avec `npx supabase db push`, configurer les variables Vercel et les URL Auth, créer le premier admin en SQL, décider de la limitation de fréquence puis relancer `E2E_BASE_URL=https://<DOMAINE> npm run e2e` sur un environnement jetable. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Avant toute mise en production, exécuter la checklist de `docs/DEPLOYMENT.md` : lier un Supabase hébergé, appliquer les cinq migrations avec `npx supabase db push --remote` (CLI `3.4.x`), configurer les variables Vercel et les URL Auth, créer le premier admin en SQL, décider de la limitation de fréquence puis relancer `E2E_BASE_URL=https://<DOMAINE> npm run e2e` sur un environnement jetable. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 
