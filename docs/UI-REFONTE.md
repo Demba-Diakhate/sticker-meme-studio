@@ -4,8 +4,8 @@
 > Production promue le 2026-11-29 vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`
 > (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`) pour la première itération.
 > Les seconde (scène ajustée et panneaux repliables) et troisième (canvas mobile
-> compact) itérations sont validées en local et restent à valider sur Preview
-> avant toute nouvelle promotion.
+> compact) itérations sont validées en local et sur Preview
+> (`dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`), sans promotion en production.
 
 ## Objectif
 
@@ -140,7 +140,7 @@ reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvra
   la scène 776 px et l’inspecteur 320 px. À 390 px, la barre inférieure est
   visible et le panneau « Créer » s’ouvre avec le champ `Nouveau texte`.
 
-### Itération 2 (validée en local, non promue)
+### Itération 2 (validée en local et sur Preview, non promue)
 
 - `npm test` : **44/44** réussis après les modifications.
 - `npx tsc --noEmit` : réussi.
@@ -159,7 +159,7 @@ reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvra
   contre `1080 × 1080 px` en dimensions internes. Ouverture et fermeture des
   bottom sheets « Créer » et « Calques » vérifiées à 390 px.
 
-### Itération 3 (validée en local, non promue)
+### Itération 3 (validée en local et sur Preview, non promue)
 
 - `npm test` : **44/44** réussis.
 - `npx tsc --noEmit` : réussi.
@@ -173,13 +173,20 @@ reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvra
   après exécution) : mesures à 390 × 844, 360 × 640, 430 × 932 et 820 × 1180,
   bouton **Ajuster à l’écran** visible dans la barre défilante et ouverture du
   bottom sheet « Créer » vérifiées.
+- Preview Vercel `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` déployée depuis `dev`
+  (`880c3ab`) sur `https://sticker-meme-studio-ibkktkp4s-demba-diakhates-projects.vercel.app` :
+  `npm run e2e` **31/31 réussis** avec les variables Supabase hébergées, y compris
+  les contrôles mobiles ajoutés au scénario 2. Contrôles HTTP rejoués (`200`
+  public, `307` privé) et fixtures supprimées (`auth.users = 1`, `0` profil E2E,
+  `0` création, `0` projet, `0` signalement). Aucune promotion demandée ni
+  effectuée.
 
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.
-- Les itérations 2 et 3 n’ont pas encore été déployées sur Preview ni promues :
-  la production reste sur `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient
-  l’itération 1.
+- Les itérations 2 et 3 sont déployées et validées sur la Preview
+  `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, mais non promues : la production reste sur
+  `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1.
 - La validation de la Preview et la promotion de l’itération 1 sont consignées
   dans `docs/DEPLOYMENT.md` §6 et §10. La PR #1 `dev → main` reste ouverte et
   n’a pas été mergée ; la production a été déployée depuis `dev`.
