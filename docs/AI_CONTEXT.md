@@ -21,7 +21,7 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, mais mis en attente par l'utilisateur |
-| Dernier jalon | Refonte UI/UX de l'éditeur livrée sur `dev`, Preview `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée : shell studio desktop à trois zones, rail d'outils, panneaux indépendants, barre d'actions, barre inférieure et bottom sheets sur mobile ; `npm test` 44/44, E2E 31/31 en local et 31/31 sur Preview, tsc/lint/build OK et contrôle visuel 390/820/1440 sans débordement (`docs/UI-REFONTE.md`). Production non modifiée |
+| Dernier jalon | Refonte UI/UX de l'éditeur livrée sur `dev`, Preview `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée : shell studio desktop à trois zones, rail d'outils, panneaux indépendants, barre d'actions, barre inférieure et bottom sheets sur mobile ; `npm test` 44/44, E2E 31/31 en local et 31/31 sur Preview, tsc/lint/build OK et contrôle automatisé de mise en page à 390/820/1440 px sans débordement (`docs/UI-REFONTE.md`). Production non modifiée |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
