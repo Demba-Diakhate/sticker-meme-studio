@@ -1,7 +1,7 @@
 # Rapport — Phase 8 : Finalisation
 
-> Branche `dev` — 2026-11-29. Phase 8 terminée **en local et sur une Preview
-> Vercel hébergée** ; production non encore promue.
+> Branche `dev` — 2026-11-29. Phase 8 terminée **en local, sur Preview et en
+> production hébergée**.
 > Ce rapport ne consigne que des tests réellement exécutés et observés.
 
 ## Objectif
@@ -62,6 +62,10 @@ de déploiement et un rapport final sans résultat supposé.
   sous Cache Components (un `notFound()` streamé laissait le statut à `200`).
 - `tests/e2e/smoke.spec.ts` — contrôle des libellés via `label[for]`/`aria-label`
   au lieu de `input.labels`, instable sur Firefox après plusieurs suites.
+- `src/app/(auth)/login/page.tsx` — fallback `<Suspense>` non interactif pour ne
+  pas afficher un formulaire avec un `next` par défaut avant le streaming.
+- `tests/e2e/support.ts` — le helper de connexion attend le champ `next` rendu
+  avant de remplir le formulaire et précise sa valeur en cas d'échec.
 - `docs/ROADMAP.md`, `docs/AI_CONTEXT.md`, `README.md` — clôture de phase et
   continuité.
 
@@ -184,8 +188,13 @@ déborde pas horizontalement (`scrollWidth - innerWidth <= 1`).
    après `snapshot.ready`. Corrigé dans `SaveDialog`.
 5. Le test `security-api` a révélé le compteur de likes à `0` pour un non-propriétaire.
    Corrigé par la migration `20261128040000`.
+6. En production, le formulaire de connexion du `Suspense fallback` était remplacé
+   par le formulaire streamé pendant la saisie, effaçant l'email et pouvant
+   utiliser `next=/dashboard` au lieu du `next` demandé. Corrigé par un fallback
+   non interactif et une attente explicite du champ `next` dans le helper E2E.
 
-La suite finale `npm run e2e` a été relancée après ces cinq corrections : 31/31.
+La suite finale `npm run e2e` a été relancée après ces corrections : 31/31 en
+local, sur Preview et deux fois sur la production hébergée.
 
 ## Suite hébergée (2026-11-29)
 
@@ -213,13 +222,36 @@ Preview ; ces résultats s'ajoutent à la matrice locale ci-dessus.
   sur les prefetch RSC filtré, et libellés vérifiés via `label[for]`/`aria-label`.
 - `npm test` 42/42, `npx tsc --noEmit`, `npm run lint` et `npm run build` relancés
   après le correctif proxy et la dernière modification de test, tous réussis.
-- La promotion en production n'était pas encore exécutée à ce stade.
+- Promotion en production : `npx vercel deploy --prod` (`dpl_A4Mzuk86yrhCuNTbTHCU3cRxhyXd`)
+  puis, après un correctif de connexion, `npx vercel promote` de
+  `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd` vers `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`.
+  Les alias `https://sticker-meme-studio.vercel.app` et
+  `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` pointent vers
+  cette dernière deployment.
+- Instabilité E2E diagnostiquée en production : le `Suspense fallback` de `/login`
+  affichait un formulaire interactif avec `next=/dashboard`, remplacé environ
+  500 ms plus tard par le formulaire streamé. Une saisie immédiate pouvait être
+  effacée et la redirection utiliser le mauvais `next` (deux runs partiels :
+  24/31 puis 28/31, sans alerte d'erreur). Sonde navigateur : à `t≈650 ms`,
+  `next=/dashboard` et email saisi ; à `t≈1 150 ms`, `next=/share/...` et email vidé.
+  Le fallback est maintenant un simple état de chargement non interactif et le
+  helper E2E vérifie le champ `next` rendu avant la saisie ; sonde rejouée sur la
+  production corrigée : email conservé et `next` correct.
+- `npm run e2e` **31/31 réussis** contre la production, deux fois consécutivement,
+  avec les variables Supabase hébergées (11 flux, 5 sécurité/API, 15 smoke).
+  `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et la suite
+  locale 31/31 ont été relancés après le correctif de connexion, tous réussis.
+- Contrôles HTTP de production sur les deux alias : `200` pour les pages
+  publiques, `robots.txt`, `sitemap.xml`, `/login` et `/register` ; `307` pour
+  `/dashboard`, `/editor/meme` et `/admin` sans session. Sonde `/share/[id]` :
+  `200` publié puis `404` + `no-store` après masquage. Fixtures supprimées
+  (`auth.users = 1`, aucun profil `E2E %`, `0` création et `0` projet).
 
 ## Limites et décisions à valider
 
-- Supabase local et Preview hébergée vérifiés ; la confirmation d'email a été
+- Supabase local, Preview et production vérifiés ; la confirmation d'email a été
   désactivée sur l'hébergé, l'upload/publication distants et la RLS applicative
-  ont été traversés par les E2E 31/31. Production non encore promue.
+  ont été traversés par les E2E 31/31 dans les deux environnements hébergés.
 - Aucun navigateur réel iOS/Android : WebKit de Playwright uniquement.
 - Aucune mesure Lighthouse/Core Web Vitals, aucun audit axe complet.
 - Limitation de fréquence : WAF Vercel publié ; le dépassement de seuil n'a pas
@@ -230,8 +262,8 @@ Preview ; ces résultats s'ajoutent à la matrice locale ci-dessus.
 
 ## Matrice des critères finaux (§20)
 
-Les points ci-dessous ont été observés en local au cours des phases 1 à 8 ; le
-déploiement est documenté, pas exécuté.
+Les points ci-dessous ont été observés en local au cours des phases 1 à 8, puis
+rejoués sur la production hébergée.
 
 | Critère | État et preuve |
 | --- | --- |
@@ -252,15 +284,15 @@ déploiement est documenté, pas exécuté.
 | Routes privées protégées | ✅ smoke redirection `/login` et `401` API anonyme. |
 | Site responsive | ✅ 390/820/1440 sur Chromium, Firefox et WebKit. |
 | Tests critiques passés | ✅ `npm test` 42/42, `npm run e2e` 31/31, tsc/lint/build au vert. |
-| Déploiement documenté | ✅ `docs/DEPLOYMENT.md` ; Preview déployée et E2E hébergés 31/31, production à promouvoir. |
+| Déploiement documenté | ✅ `docs/DEPLOYMENT.md` ; Preview et production déployées, E2E 31/31 en local, sur Preview et sur production (deux runs). |
 
 ## Conclusion
 
-La Phase 8 est terminée en local et sur une Preview hébergée : la suite E2E
+La Phase 8 est terminée en local, sur Preview et en production : la suite E2E
 persistée couvre les 11 scénarios obligatoires, les contrôles multi-navigateurs et
-la matrice finale sont observés dans les deux environnements. La configuration
-Supabase/Vercel, le premier admin et la limitation de fréquence sont en place ;
-il reste à promouvoir la production et à rejouer la checklist hébergée de
-`docs/DEPLOYMENT.md` sur l'alias final.
+la matrice finale sont observés dans les trois environnements. La configuration
+Supabase/Vercel, le premier admin et la limitation de fréquence sont en place.
+Les seuls points non vérifiés restent le dépassement du seuil WAF, les audits
+axe/Lighthouse complets et les navigateurs réels iOS/Android.
 
-> Détails de la suite hébergée dans `docs/DEPLOYMENT.md` §10.
+> Détails des suites hébergées dans `docs/DEPLOYMENT.md` §10.

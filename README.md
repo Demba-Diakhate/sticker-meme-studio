@@ -117,8 +117,9 @@ npm run build
 Les scénarios Playwright sont dans `tests/e2e/` et nécessitent une instance
 Supabase locale configurée via `.env.local`. La procédure Vercel + Supabase, avec
 les variables d'environnement et les vérifications à exécuter sur l'hébergé, est
-dans `docs/DEPLOYMENT.md`. Aucun déploiement hébergé n'a été exécuté pendant la
-Phase 8.
+dans `docs/DEPLOYMENT.md`. La Phase 8 a été validée en local, sur Preview et en
+production ; l'application est déployée sur
+`https://sticker-meme-studio.vercel.app`.
 
 ## Git
 

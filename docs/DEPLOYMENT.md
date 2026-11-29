@@ -128,13 +128,19 @@ authentifié. La procédure ci-dessus est la seule voie prévue pour le premier 
 5. Déployer d'abord un environnement de preview, puis promouvoir en production
    après les vérifications ci-dessous.
 
-Aucun déploiement n'a été exécuté pendant la Phase 8 : la procédure ci-dessus est
-une consigne, pas un résultat observé.
+Résultat observé le 2026-11-29 : plusieurs previews ont été déployées depuis
+`dev`, la dernière (`dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`, issue de la promotion de
+`dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd` après `31/31` sur Preview) est la deployment de production
+actuelle. Les alias `https://sticker-meme-studio.vercel.app` et
+`https://sticker-meme-studio-demba-diakhates-projects.vercel.app` pointent vers
+cette deployment. Aucune PR vers `main` n'a été ouverte : le déploiement a été
+effectué depuis `dev` avec `npx vercel deploy` puis `npx vercel promote`.
 
 ## 7. Vérifications à exécuter sur l'hébergé
 
-Ces contrôles n'ont **pas** été exécutés ici (Supabase local uniquement). Ils sont
-obligatoires avant d'ouvrir le service au public.
+Ces contrôles ont été rejoués sur l'alias de production le 2026-11-29. Le détail
+des résultats est consigné au §10 et dans `docs/PHASE-8.md`. Le dépassement du
+seuil WAF reste le seul point non vérifié.
 
 | Vérification | Résultat attendu |
 | --- | --- |
@@ -204,5 +210,8 @@ Résultats réellement observés, à ne pas confondre avec les contrôles restan
 | Limitation de fréquence | Règle WAF Vercel `Rate limit sensitive API POST` publiée en production (30 req/60 s/IP sur les POST sensibles) ; voir §8. |
 | Déploiement Preview | Deux previews Vercel déployées depuis `dev` : `dpl_HyntRL6a1VcGWfVmHWELsrMPKLvs` puis `dpl_Hr9SEL3k6rpKWbXABVNeQfP8Y8xd` (correctif 404). Protection SSO désactivée : les routes publiques répondent `200` et les routes privées `307` sans authentification Vercel. |
 | Correctif Cache Components | Un `notFound()` demandé après l’envoi de la coquille laissait le statut HTTP à `200` sur `/share/[id]`, `/meme/[slug]` et `/sticker/[slug]`. Le proxy vérifie désormais l’existence publique avant le rendu et réécrit vers `/not-found` avec le statut `404`. Vérifié par sonde HTTP : `200` si publié, `404` + `noindex` après masquage. |
-| E2E hébergés (Preview) | `npm run e2e` **31/31 réussis** contre `https://sticker-meme-studio-60zpi7bse-demba-diakhates-projects.vercel.app` avec les variables Supabase hébergées : 11 scénarios de flux, 5 contrôles API/RLS, 15 smoke Chromium/Firefox/WebKit. Deux correctifs de test observés : filtrage du bruit WebKit « due to access control checks » sur les prefetch RSC, et vérification des libellés via `label[for]`/`aria-label` au lieu de `input.labels`, instable sur Firefox après plusieurs suites. |
-| Déploiement production | À exécuter (`npx vercel deploy --prod`) puis rejouer la checklist §7 et les E2E sur l’alias de production. |
+| E2E hébergés (Preview) | `npm run e2e` **31/31 réussis** contre `https://sticker-meme-studio-60zpi7bse-demba-diakhates-projects.vercel.app` puis contre `https://sticker-meme-studio-hsb0zwv33-demba-diakhates-projects.vercel.app` avec les variables Supabase hébergées : 11 scénarios de flux, 5 contrôles API/RLS, 15 smoke Chromium/Firefox/WebKit. Deux ajustements de test observés : filtrage du bruit WebKit « due to access control checks » sur les prefetch RSC, et vérification des libellés via `label[for]`/`aria-label` au lieu de `input.labels`, instable sur Firefox après plusieurs suites. |
+| Correctif formulaire de connexion | Le `Suspense fallback` de `/login` affichait un formulaire interactif avec `next=/dashboard`, remplacé après streaming : l'email saisi pouvait être effacé et la redirection pouvait utiliser le mauvais `next`. Le fallback est désormais un état de chargement non interactif et le helper E2E attend le champ `next` rendu avant de remplir le formulaire. Sonde navigateur sur la production : email conservé et `next` correct immédiatement. |
+| Déploiement production | `npx vercel deploy --prod` puis promotion de `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd` avec `npx vercel promote ... --yes` : `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`, alias `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app`. Contrôles HTTP rejoués sur les deux alias : pages publiques/robots/sitemap/login/register `200`, routes privées `307`. |
+| E2E hébergés (production) | `npm run e2e` **31/31 réussis** à deux reprises contre `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` avec les variables Supabase hébergées (11 flux, 5 sécurité/API, 15 smoke). Fixtures supprimées : `auth.users = 1`, aucun profil `E2E %`, `0` création et `0` projet. |
+| Sonde 404 production | `/share/[id]` publié : `200` avec le contenu attendu ; après masquage : `404`, `cache-control: no-store`, page « Page introuvable ». La sonde supprime sa propre fixture. |
