@@ -20,6 +20,11 @@ async function LoginFormWithParams({ searchParams }: LoginPageProps) {
           Le lien de confirmation est invalide ou a expiré. Demandez-en un nouveau.
         </p>
       ) : null}
+      {query.error === 'oauth' ? (
+        <p role="alert" className="mb-5 rounded-lg bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          La connexion Google n’a pas abouti. Réessayez ou utilisez votre email et votre mot de passe.
+        </p>
+      ) : null}
       <LoginForm nextPath={nextPath} />
     </>
   );

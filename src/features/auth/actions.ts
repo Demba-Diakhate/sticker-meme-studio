@@ -1,5 +1,6 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -26,6 +27,9 @@ const AUTH_FIELDS = [
   'password',
   'confirmPassword',
 ] as const;
+
+const OAUTH_NEXT_COOKIE = 'oauth_next';
+const OAUTH_COOKIE_MAX_AGE = 10 * 60;
 
 type AuthField = (typeof AUTH_FIELDS)[number];
 
@@ -99,6 +103,40 @@ export async function signIn(
 
   revalidatePath('/', 'layout');
   redirect(safeNextPath(readString(formData, 'next')));
+}
+
+/**
+ * Démarre le flux OAuth Google en PKCE. Le chemin de retour reste dans un cookie
+ * HttpOnly : l'URL de redirection enregistrée dans Supabase reste donc fixe.
+ */
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    redirect('/login?error=oauth');
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${getSiteUrl()}/auth/oauth/callback`,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+
+  if (error || !data?.url) {
+    redirect('/login?error=oauth');
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(OAUTH_NEXT_COOKIE, safeNextPath(readString(formData, 'next')), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: OAUTH_COOKIE_MAX_AGE,
+  });
+
+  redirect(data.url);
 }
 
 export async function signUp(

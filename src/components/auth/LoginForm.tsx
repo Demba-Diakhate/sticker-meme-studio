@@ -5,6 +5,7 @@ import { signIn } from '@/features/auth/actions';
 import type { AuthState } from '@/types/auth';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { GoogleAuthButton } from './GoogleAuthButton';
 
 const initialState: AuthState = {};
 
@@ -44,6 +45,14 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       <Button type="submit" fullWidth disabled={pending}>
         {pending ? 'Connexion…' : 'Se connecter'}
       </Button>
+
+      <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-slate-500">
+        <span className="h-px flex-1 bg-white/10" />
+        <span>ou</span>
+        <span className="h-px flex-1 bg-white/10" />
+      </div>
+
+      <GoogleAuthButton />
     </form>
   );
 }

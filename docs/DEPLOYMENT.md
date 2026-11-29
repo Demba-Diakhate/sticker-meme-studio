@@ -77,6 +77,21 @@ L'application construit ses liens avec `NEXT_PUBLIC_SITE_URL` (voir
 `src/lib/supabase/config.ts`) ; une valeur locale ou absente produirait des liens
 de confirmation et des métadonnées Open Graph incorrects.
 
+### Google OAuth
+
+Dans **Supabase Dashboard → Authentication → Providers → Google** :
+
+- activer le provider et renseigner le Client ID / Client Secret Google Cloud ;
+- ajouter `https://<DOMAINE_PRODUCTION>/auth/oauth/callback` aux Redirect URLs
+  ci-dessus (et l'URL Preview si le flux doit être testé avant promotion) ;
+- pour un test local, `NEXT_PUBLIC_SITE_URL` doit valoir exactement l'origine
+  autorisée, par exemple `http://127.0.0.1:3000`.
+
+Le code n'enregistre aucun secret Google : le Client ID et le Client Secret
+restent dans la configuration Supabase. Le chemin demandé avant le départ OAuth
+est conservé dans un cookie `HttpOnly` de 10 minutes, lu puis supprimé par
+`/auth/oauth/callback`.
+
 ## 4. Variables d'environnement Vercel
 
 Définir les variables suivantes dans **Project Settings → Environment Variables**

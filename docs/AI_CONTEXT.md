@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne.
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé, en attente de configuration du provider Supabase.
 
 ## Règles non négociables
 
@@ -20,7 +20,7 @@
 
 | Élément | État |
 | --- | --- |
-| Branche | `dev` ; aucun push direct sur `main` ; correctifs 404 et formulaire de connexion poussés, documentation finale à committer |
+| Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, configuration Supabase en attente |
 | Dernier jalon | Phase 8 terminée en local, sur Preview et en production : suite Playwright persistée (31/31 dans les trois environnements, deux runs consécutifs en production), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité, vrais statuts 404 et correction de la course du formulaire de connexion |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
@@ -153,6 +153,28 @@
 - `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npx supabase db reset` réussis ; Preview puis production promue, E2E 31/31 rejoués deux fois sur l'alias de production ; fixtures supprimées (`auth.users = 1`, `0` profil E2E, `0` création, `0` projet).
 - Rapports détaillés : `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
 
+## Google OAuth (demandé après la Phase 8)
+
+- Bouton « Continuer avec Google » ajouté sur `/login` et `/register` via
+  `src/components/auth/GoogleAuthButton.tsx` et l'action serveur
+  `signInWithGoogle()` (`src/features/auth/actions.ts`).
+- Flux PKCE : `signInWithOAuth()` avec `redirectTo` fixe
+  `${getSiteUrl()}/auth/oauth/callback` ; le chemin `next` est conservé dans un
+  cookie `HttpOnly` de 10 minutes puis supprimé par
+  `src/app/auth/oauth/callback/route.ts`, qui échange le code avec
+  `exchangeCodeForSession()` et redirige vers une URL interne validée.
+- Aucun secret Google n'est ajouté au dépôt ni aux variables Vercel : le Client
+  ID et le Client Secret restent dans la configuration Supabase. Procédure :
+  `docs/DEPLOYMENT.md` §3.
+- Vérifications réellement exécutées après le code : `npm test` 44/44,
+  `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` 31/31 en
+  local. `safeNextPath()` a été durci (URL ouverte, anti-slash et caractères de
+  contrôle) avec deux tests unitaires dédiés. Le flux OAuth réel n'est pas testé
+  tant que le provider n'est pas activé sur le projet Supabase concerné.
+- URL de redirection à autoriser sur l'hébergé :
+  `https://sticker-meme-studio.vercel.app/auth/oauth/callback` (et l'alias
+  Preview correspondant si un test Preview est prévu).
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -237,6 +259,7 @@
 - `supabase/migrations/20261128040000_like_counter_security_definer.sql` — compteur de likes mis à jour par trigger `SECURITY DEFINER`.
 - `playwright.config.ts`, `tests/e2e/**` — suite E2E persistée (flow, sécurité/API, smoke multi-navigateurs).
 - `src/proxy.ts`, `src/lib/supabase/**`, `src/features/auth/**` — socle Auth/session.
+- `src/components/auth/GoogleAuthButton.tsx`, `src/app/auth/oauth/callback/route.ts` — connexion Google OAuth/PKCE.
 - `src/features/projects/**`, `src/app/api/projects/**`, `src/components/projects/**` — persistance et gestion des projets.
 - `src/features/library/**`, `src/app/api/{categories,creations,templates}/**`, `src/components/library/**` — bibliothèque publique et pages de détail.
 - `src/features/uploads/**`, `src/features/creations/**`, `src/lib/image/**`, `src/lib/storage/**`, `src/app/api/uploads/**`, `src/app/api/creations/[id]/download/**`, `src/components/sharing/**`, `src/app/(public)/share/[id]/page.tsx` — publication, partage et téléchargement.
@@ -251,7 +274,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`). Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. La checklist HTTP du §7 de `docs/DEPLOYMENT.md` et `npm run e2e` (31/31, deux runs) ont été exécutés sur l'alias de production ; les fixtures et les fichiers temporaires contenant des secrets ont été supprimés. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. La checklist HTTP du §7 de `docs/DEPLOYMENT.md` et `npm run e2e` (31/31, deux runs) ont été exécutés sur l'alias de production ; les fixtures et les fichiers temporaires contenant des secrets ont été supprimés. Google OAuth est codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais le provider Supabase doit encore être activé par l'utilisateur avec le Client ID/Secret Google et l'URL de redirection `https://sticker-meme-studio.vercel.app/auth/oauth/callback` ; le flux réel reste donc à tester sur Preview puis à déployer avant toute promotion. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 
