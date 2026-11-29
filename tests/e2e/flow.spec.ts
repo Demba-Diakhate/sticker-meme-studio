@@ -110,6 +110,9 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
       return {
         overflow: stage.scrollWidth - stage.clientWidth,
         overflowY: stage.scrollHeight - stage.clientHeight,
+        pageOverflowY: document.documentElement.scrollHeight - window.innerHeight,
+        canvasWidth: Math.round(canvasRect.width),
+        canvasHeight: Math.round(canvasRect.height),
         canvasRight: canvasRect.right,
         canvasBottom: canvasRect.bottom,
         stageRight: stageRect.right,
@@ -169,15 +172,34 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
     await expect
       .poll(async () => (await stageMetrics())?.overflowY ?? Number.POSITIVE_INFINITY)
       .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await stageMetrics())?.pageOverflowY ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
     const responsiveMetrics = await stageMetrics();
     expect(responsiveMetrics!.canvasRight).toBeLessThanOrEqual(responsiveMetrics!.stageRight + 1);
     expect(responsiveMetrics!.canvasBottom).toBeLessThanOrEqual(responsiveMetrics!.stageBottom + 1);
+
+    if (viewport.width === 390) {
+      // Sur téléphone, la page reste libre autour du dessin : pas de canvas pleine largeur.
+      await expect
+        .poll(async () => (await stageMetrics())?.canvasWidth ?? Number.POSITIVE_INFINITY)
+        .toBeLessThanOrEqual(280);
+      await expect
+        .poll(async () => (await stageMetrics())?.canvasHeight ?? Number.POSITIVE_INFINITY)
+        .toBeLessThanOrEqual(280);
+      await expect(
+        editorPage.getByRole('button', { name: 'Ajuster à l’écran' })
+      ).toBeInViewport();
+    }
   }
 
   await editorPage.setViewportSize({ width: 1440, height: 900 });
   await expect
     .poll(async () => (await stageMetrics())?.width ?? 0)
     .toBeGreaterThanOrEqual(initialMetrics!.width);
+  await expect
+    .poll(async () => (await stageMetrics())?.canvasWidth ?? 0)
+    .toBeGreaterThan(400);
 });
 
 test('3 — création d’un meme', async () => {

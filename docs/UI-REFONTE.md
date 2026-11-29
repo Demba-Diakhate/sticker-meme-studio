@@ -3,8 +3,9 @@
 > Travaux post-MVP réalisés sur `dev`, sans ouvrir de nouvelle phase dans la roadmap.
 > Production promue le 2026-11-29 vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`
 > (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`) pour la première itération.
-> La seconde itération (scène ajustée et panneaux repliables) est validée en local
-> et reste à valider sur Preview avant toute nouvelle promotion.
+> Les seconde (scène ajustée et panneaux repliables) et troisième (canvas mobile
+> compact) itérations sont validées en local et restent à valider sur Preview
+> avant toute nouvelle promotion.
 
 ## Objectif
 
@@ -38,6 +39,30 @@ dimensions réelles du document :
 - Sur mobile, les bottom sheets sont placées au-dessus de la barre inférieure, qui
   reste cliquable pour refermer le panneau actif ; le voile et le bouton de
   fermeture restent disponibles.
+
+## Itération 3 — canvas mobile compact
+
+À la demande de l’utilisateur, le rendu mobile a été inspecté puis rapproché de la
+logique Canva : bouton **Fit**, page largement dégagée autour du dessin et outils
+restant en bas d’écran. Aucune copie d’interface ni nouvelle dépendance.
+
+- L’inspection DOM initiale montrait un canvas de **322 px sur 390 px** (83 % de
+  la largeur), une page haute de **726 px pour 640 px de fenêtre** à 360 × 640 et
+  un ajustement qui dérivait de 322 à 292 px après redimensionnement.
+- `EditorCanvas` mesure désormais une zone en position absolue, indépendante des
+  dimensions du canvas. Le `ResizeObserver` ne réagit plus à sa propre correction.
+- `EditorShell` utilise `h-dvh overflow-hidden` sur toutes les tailles : la page
+  elle-même ne défile plus sur téléphone.
+- `EditorLayout` applique sous 640 px des marges compactes (64 px horizontales,
+  32 px verticales) et un plafond de **288 px** au canvas affiché. Les dimensions
+  internes du document et les exports restent inchangés.
+- `Toolbar` passe sur une seule ligne défilante en mobile ; **Ajuster à l’écran**
+  et le zoom sont placés en premier et les séparateurs ne se compriment plus.
+
+Après correction, le canvas affiché mesure **258 px** à 390 × 844, **214 px** à
+360 × 640, **288 px** à 430 × 932 et **672 px** à 820 × 1180. Aucun débordement
+vertical de page n’est observé à ces tailles, le bouton **Ajuster à l’écran**
+reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvrable.
 
 ## Réalisations
 
@@ -77,14 +102,14 @@ dimensions réelles du document :
 
 | Fichier | Changement |
 | --- | --- |
-| `src/components/layout/EditorShell.tsx` | Créé : coque dédiée aux éditeurs, session derrière `Suspense`. |
-| `src/components/editor/EditorLayout.tsx` | Rail, panneaux repliables, scène, barre d’actions, bottom sheets et `ResizeObserver`. |
+| `src/components/layout/EditorShell.tsx` | Créé : coque dédiée aux éditeurs, session derrière `Suspense` ; hauteur `h-dvh` sans défilement de page. |
+| `src/components/editor/EditorLayout.tsx` | Rail, panneaux repliables, scène, barre d’actions, bottom sheets, `ResizeObserver` et marges de fit compactes sous 640 px. |
 | `src/components/editor/FormatMenu.tsx` | Créé : sélecteur de format compact dans la barre d’actions. |
-| `src/components/editor/Toolbar.tsx` | Boutons compacts, compteur conservé et bouton **Ajuster à l’écran**. |
-| `src/components/editor/EditorCanvas.tsx` | Scène ajustable, zone de mesure, fond damier optionnel, libellé d’aperçu. |
+| `src/components/editor/Toolbar.tsx` | Boutons compacts, compteur conservé, **Ajuster à l’écran** et ligne défilante sur mobile. |
+| `src/components/editor/EditorCanvas.tsx` | Scène ajustable, zone de mesure absolue indépendante du canvas, fond damier optionnel, libellé d’aperçu. |
 | `src/hooks/use-editor.ts` | `displayScale` et `fitToViewport()` sans changer les dimensions du document. |
 | `src/types/editor.ts`, `src/lib/editor/constants.ts` | `shortLabel` des formats et `displayScale` du snapshot. |
-| `tests/e2e/flow.spec.ts` | Contrôles d’ajustement, de repli des panneaux et de non-débordement à 390/820/1440 px. |
+| `tests/e2e/flow.spec.ts` | Contrôles d’ajustement, de repli des panneaux, de non-débordement à 390/820/1440 px et de taille compacte du canvas sur mobile. |
 | `src/app/(protected)/editor/meme/page.tsx` | Utilise `EditorShell`. |
 | `src/app/(protected)/editor/sticker/page.tsx` | Utilise `EditorShell`. |
 
@@ -134,11 +159,27 @@ dimensions réelles du document :
   contre `1080 × 1080 px` en dimensions internes. Ouverture et fermeture des
   bottom sheets « Créer » et « Calques » vérifiées à 390 px.
 
+### Itération 3 (validée en local, non promue)
+
+- `npm test` : **44/44** réussis.
+- `npx tsc --noEmit` : réussi.
+- `npm run lint` : réussi sans avertissement.
+- `npm run build` : réussi avec Cache Components et Partial Prefetching actifs.
+- `npm run e2e` : **31/31** réussis en local. Le scénario 2 vérifie en plus
+  l’absence de débordement vertical de la page, un canvas affiché `<= 280 px` à
+  390 px, la présence dans le viewport du bouton **Ajuster à l’écran** et un
+  retour à un canvas `> 400 px` après 1440 px.
+- Test Playwright temporaire (configuration, scénario et captures supprimés
+  après exécution) : mesures à 390 × 844, 360 × 640, 430 × 932 et 820 × 1180,
+  bouton **Ajuster à l’écran** visible dans la barre défilante et ouverture du
+  bottom sheet « Créer » vérifiées.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.
-- L’itération 2 n’a pas encore été déployée sur Preview ni promue : la production
-  reste sur `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1.
+- Les itérations 2 et 3 n’ont pas encore été déployées sur Preview ni promues :
+  la production reste sur `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient
+  l’itération 1.
 - La validation de la Preview et la promotion de l’itération 1 sont consignées
   dans `docs/DEPLOYMENT.md` §6 et §10. La PR #1 `dev → main` reste ouverte et
   n’a pas été mergée ; la production a été déployée depuis `dev`.

@@ -31,7 +31,7 @@ type EditorShellProps = {
  */
 export function EditorShell({ title, description, activeHref, children }: EditorShellProps) {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-slate-950 text-slate-100 lg:h-screen lg:overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-950/95 backdrop-blur lg:h-16">
         <div className="flex h-full flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4">
           <Link

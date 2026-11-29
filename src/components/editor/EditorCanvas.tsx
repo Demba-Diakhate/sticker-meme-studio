@@ -33,19 +33,20 @@ export function EditorCanvas({
     >
       <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-3 shadow-2xl shadow-black/40 sm:p-5">
         <div
-          className="min-h-0 flex-1 rounded-xl border border-white/5 bg-slate-950/70 p-2 sm:p-4"
+          className="relative min-h-0 flex-1 rounded-xl border border-white/5 bg-slate-950/70 p-2 sm:p-4"
           style={
             transparent
               ? { backgroundImage: CHECKERBOARD, backgroundSize: '20px 20px' }
               : undefined
           }
         >
+          {/* Zone de mesure indépendante du canvas : sinon le ResizeObserver réagit à sa propre correction. */}
           <div
             ref={viewportRef}
             data-testid="canvas-viewport"
-            className="flex h-full w-full items-center justify-center"
+            className="absolute inset-2 flex items-center justify-center overflow-hidden sm:inset-4"
           >
-            <div className="m-auto w-fit">
+            <div className="w-fit">
               {/* Fabric.js gère les dimensions internes ; l'affichage est ajusté via cssOnly. */}
               <canvas
                 ref={canvasRef}

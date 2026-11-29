@@ -51,7 +51,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
   const isLocked = snapshot.selectedLocked;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-slate-900/70 px-2 py-1.5">
+    <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/70 px-2 py-1.5 sm:flex-wrap sm:overflow-visible">
       <ToolButton
         label="Annuler"
         icon={Undo2}
@@ -64,7 +64,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
         disabled={snapshot.futureCount === 0}
         onClick={() => void editor.redo()}
       />
-      <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
+      <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
       <ToolButton
         label="Dupliquer"
         icon={Copy}
@@ -92,28 +92,30 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
           onClick={() => editor.setEraserActive(!snapshot.eraserActive)}
         />
       ) : null}
-      <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
-      <ToolButton
-        label="Ajuster à l’écran"
-        icon={Maximize2}
-        onClick={() => {
-          editor.setZoom(1);
-          editor.fitToViewport();
-        }}
-      />
-      <ToolButton
-        label="Zoom arrière"
-        icon={ZoomOut}
-        onClick={() => editor.setZoom(snapshot.zoom - 0.25)}
-      />
-      <span className="min-w-12 text-center text-xs text-slate-300" aria-live="polite">
-        {Math.round(snapshot.zoom * 100)} %
-      </span>
-      <ToolButton
-        label="Zoom avant"
-        icon={ZoomIn}
-        onClick={() => editor.setZoom(snapshot.zoom + 0.25)}
-      />
+      {/* Sur téléphone, la barre défile horizontalement : garder Ajuster et le zoom au début. */}
+      <div className="order-first flex items-center gap-1 sm:order-none">
+        <ToolButton
+          label="Ajuster à l’écran"
+          icon={Maximize2}
+          onClick={() => {
+            editor.setZoom(1);
+            editor.fitToViewport();
+          }}
+        />
+        <ToolButton
+          label="Zoom arrière"
+          icon={ZoomOut}
+          onClick={() => editor.setZoom(snapshot.zoom - 0.25)}
+        />
+        <span className="min-w-12 text-center text-xs text-slate-300" aria-live="polite">
+          {Math.round(snapshot.zoom * 100)} %
+        </span>
+        <ToolButton
+          label="Zoom avant"
+          icon={ZoomIn}
+          onClick={() => editor.setZoom(snapshot.zoom + 0.25)}
+        />
+      </div>
       <span className="ml-auto whitespace-nowrap px-2 text-xs text-slate-400">
         {snapshot.objectCount} / {EDITOR_LIMITS.maxObjects} éléments
       </span>

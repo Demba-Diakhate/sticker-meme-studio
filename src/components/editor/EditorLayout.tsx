@@ -101,9 +101,19 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
 
     const applyFit = () => {
       const rect = viewport.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        fitToViewport({ width: rect.width, height: rect.height });
-      }
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      // Sur téléphone, Canva garde une page largement dégagée autour du dessin
+      // et laisse la place aux outils du bas : on réduit donc la zone cible.
+      const compact = rect.width < 640;
+      const horizontalInset = compact ? 64 : 24;
+      const verticalInset = compact ? 32 : 24;
+      const maxWidth = compact ? 288 : Number.POSITIVE_INFINITY;
+
+      fitToViewport({
+        width: Math.max(0, Math.min(rect.width - horizontalInset, maxWidth)),
+        height: Math.max(0, rect.height - verticalInset),
+      });
     };
 
     applyFit();
