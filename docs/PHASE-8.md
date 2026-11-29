@@ -227,3 +227,8 @@ sont observés, et la procédure de déploiement est documentée. Avant une mise
 production effective, il reste à lier Supabase hébergé, appliquer les migrations,
 configurer Vercel, créer le premier admin, décider de la limitation de fréquence
 et exécuter la checklist hébergée de `docs/DEPLOYMENT.md`.
+
+> Suite du 2026-11-29 : Supabase hébergé lié et migré, URL Auth et variables Vercel
+> configurées, premier admin créé et promu, limitation de fréquence retenue sous
+> forme de règle WAF Vercel publiée. Le déploiement et les E2E hébergés ne sont
+> toujours pas exécutés ; détails dans `docs/DEPLOYMENT.md` §10.

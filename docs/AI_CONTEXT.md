@@ -32,7 +32,7 @@
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
 | Tests | `npm test` 42/42 ; `npm run e2e` 31/31 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après les dernières modifications |
-| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin et déploiement encore en attente ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
+| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; déploiement et E2E hébergés encore en attente ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
 
@@ -155,7 +155,7 @@
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
 - `.env.local` contient les clés locales et un jeton OIDC Vercel ; il est ignoré par Git. Ne jamais le committer ni imprimer les clés.
-- Pour la production : Supabase hébergé lié et migré, URL Auth configurées et variables Vercel définies ; restent à créer le compte `diakhatep783@gmail.com` puis le premier admin via SQL, à décider de la limitation de fréquence, et à exécuter le déploiement + les E2E hébergés.
+- Pour la production : Supabase hébergé lié et migré, URL Auth et variables Vercel définies, compte `diakhatep783@gmail.com` promu admin, règle WAF publiée ; restent le déploiement, la checklist hébergée et les E2E hébergés.
 - Confirmation d'email et upload réel sur hébergé non testés ; RLS applicative hébergée non testée.
 - Procédure complète, checklist hébergée et état observé : `docs/DEPLOYMENT.md` (sections 7 et 10). Aucun déploiement exécuté pendant la Phase 8.
 
@@ -203,6 +203,7 @@
 - Phase 8 : aucune limitation de fréquence applicative n'est retenue ; l'écart est explicite dans `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
 - Hébergement 2026-11-29 : `supabase db push` cible le local par défaut avec le CLI `3.4.x` ; le projet hébergé exige `--remote`.
 - Hébergement 2026-11-29 : `supabase config push` avec le fichier complet modifierait 14 réglages distants (confirmation d'email, OTP, pooler, etc.) ; un fichier de config minimal temporaire ne déclarant que `auth.site_url` et `auth.additional_redirect_urls` a été poussé puis le fichier d'origine restauré.
+- Hébergement 2026-11-29 : limitation de fréquence retenue côté plateforme, pas dans le code. Règle WAF Vercel `Rate limit sensitive API POST` publiée : 30 req/60 s/IP en `fixed_window`, action `deny`, sur les POST de `/api/uploads`, `/api/creations` et `/api/reports`. Le algo `token_bucket` était refusé hors plan Enterprise.
 
 ## Fichiers clés
 
@@ -244,7 +245,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Configuration hébergée en cours le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, projet Vercel `sticker-meme-studio` lié et 4 variables définies. Prochaines actions : créer le compte `diakhatep783@gmail.com` dans le Dashboard Supabase puis le promouvoir admin avec la requête du §5 de `docs/DEPLOYMENT.md`, choisir une stratégie de limitation de fréquence, déployer un environnement jetable, puis exécuter la checklist du §7 et `E2E_BASE_URL=https://sticker-meme-studio-demba-diakhates-projects.vercel.app npm run e2e` avec les variables Supabase hébergées. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, projet Vercel `sticker-meme-studio` lié et 4 variables définies, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Prochaines actions : déployer un environnement jetable, exécuter la checklist du §7 de `docs/DEPLOYMENT.md`, puis relancer `E2E_BASE_URL=https://sticker-meme-studio-demba-diakhates-projects.vercel.app npm run e2e` avec les variables Supabase hébergées. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

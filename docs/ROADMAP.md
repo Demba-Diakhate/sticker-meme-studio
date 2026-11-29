@@ -393,10 +393,10 @@ Preuve détaillée et limites dans `docs/PHASE-8.md` (matrice des critères §20
 
 ## Décisions à valider avant de les prendre
 
-- Liaison d'un projet Supabase hébergé pour le déploiement : le Gate G1 est validé en local, pas sur un projet distant.
-- Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription.
+- Liaison d'un projet Supabase hébergé : `gafixstkyhkbfqbspudc` lié et 5 migrations appliquées le 2026-11-29 ; le Gate G1 reste validé en local, la checklist hébergée reste à exécuter.
+- Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription ; `diakhatep783@gmail.com` créé puis promu le 2026-11-29.
 - Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
-- Stratégie de limitation de fréquence pour publication, upload, like et signalement : audit réalisé en Phase 8, **aucune stratégie retenue ni implémentée** ; décision requise avant production (`docs/DEPLOYMENT.md` §8).
+- Stratégie de limitation de fréquence : **Vercel WAF retenu et publié le 2026-11-29** (30 req/60 s/IP sur les POST de publication, upload et signalement) ; aucune limitation applicative ajoutée (`docs/DEPLOYMENT.md` §8).
 - Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase : `@playwright/test` `1.65.1` ajouté en Phase 8 pour les 11 scénarios E2E persistés ; aucune dépendance d'exécution ajoutée.
 
 ## Commandes de vérification récurrentes

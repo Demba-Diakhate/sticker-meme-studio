@@ -163,17 +163,21 @@ Les helpers créent puis suppriment leurs propres comptes, lignes et fichiers vi
 la clé de service côté Node. Ne jamais exécuter cette suite avec des données de
 production non jetables sans examination préalable.
 
-## 8. Limitation de fréquence — décision ouverte
+## 8. Limitation de fréquence — WAF Vercel retenu ✅
 
-Aucune limitation de fréquence applicative n'est implémentée pour
-`POST /api/uploads`, `POST /api/creations`, like, favori ou signalement. Les routes
-sont protégées par l'authentification, la validation serveur, l'unicité SQL et
-l'idempotence, mais cela ne remplace pas un mécanisme de limitation.
+Aucune limitation applicative n'a été ajoutée dans le code. La stratégie retenue
+et publiée le 2026-11-29 est **Vercel WAF** :
 
-Avant une mise en production ouverte, choisir et documenter une stratégie
-(Vercel WAF/Rate Limiting, gateway, ou mécanisme applicatif dédié), puis ajouter
-des tests de refus après surplus de requêtes. Tant que cette décision n'est pas
-prise, ne pas considérer ce point comme couvert.
+- Règle `Rate limit sensitive API POST` (`rule_rate_limit_sensitive_api_post_leOxBe`),
+  activée et visible dans `npx vercel firewall rules list` comme configuration live.
+- Condition : `POST` sur `/api/uploads`, `/api/creations` ou `/api/reports`.
+- Limite : `30 requêtes / 60 s` par IP, algorithme `fixed_window`, action
+  `deny` au-delà de la limite.
+
+Limites connues : la protection est par IP (faux positifs possibles derrière un
+NAT partagé) et ne remplace ni l'authentification, ni la validation serveur, ni
+l'unicité SQL/idempotence. Les tests de refus après surplus de requêtes ne sont
+pas encore exécutés sur l'hébergé : ils restent à ajouter à la checklist du §7.
 
 ## 9. Secrets et supervision
 
@@ -196,5 +200,6 @@ Résultats réellement observés, à ne pas confondre avec les contrôles restan
 | Schéma | 11 tables publiques présentes ; buckets `creations` et `templates` publics, `projects` et `thumbnails` privés ; `is_admin`, `record_download`, `resolve_report`, `moderate_creation` et `handle_like_change` en `SECURITY DEFINER`. |
 | Auth | `site_url` = `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` ; 6 URL de redirection ajoutées (base, `/auth/confirm`, `/auth/update-password` pour les alias avec et sans suffixe d’équipe). `supabase config push` a été ciblé sur ces deux seules propriétés : les 9 autres réglages distants déclarés localement sont restés inchangés. |
 | Vercel | Projet `sticker-meme-studio` lié sous l’équipe `demba-diakhates-projects` ; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` définis en Production, Preview et Development. Les secrets n’ont pas été affichés ni versionnés. |
-| Premier admin | En attente : `auth.users` contient 0 compte ; `diakhatep783@gmail.com` devra être créé dans le Dashboard puis promu avec la requête du §5. |
+| Premier admin | `diakhatep783@gmail.com` créé dans le Dashboard, confirmé, puis promu avec la requête du §5 ; `public.profiles.role = 'admin'` vérifié. |
+| Limitation de fréquence | Règle WAF Vercel `Rate limit sensitive API POST` publiée en production (30 req/60 s/IP sur les POST sensibles) ; voir §8. |
 | Déploiement / E2E hébergés | Non exécutés. La suite `npm run e2e` contre l’hébergé reste à lancer après le premier déploiement jetable. |
