@@ -10,11 +10,39 @@ import {
   Unlock,
   ZoomIn,
   ZoomOut,
+  type LucideIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { EDITOR_LIMITS } from '@/lib/editor/constants';
 import { cn } from '@/lib/utils/cn';
 import type { EditorApi } from '@/hooks/use-editor';
 import type { EditorMode } from '@/types/editor';
+
+type ToolButtonProps = {
+  label: string;
+  icon: LucideIcon;
+  disabled?: boolean;
+  active?: boolean;
+  onClick: () => void;
+};
+
+function ToolButton({ label, icon: Icon, disabled, active, onClick }: ToolButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={cn(
+        'grid size-9 shrink-0 place-items-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400',
+        active && 'bg-violet-500/20 text-violet-200 ring-1 ring-inset ring-violet-400/40'
+      )}
+    >
+      <Icon className="size-4" />
+    </button>
+  );
+}
 
 export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
   const { snapshot } = editor;
@@ -22,45 +50,64 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
   const isLocked = snapshot.selectedLocked;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/70 p-3">
-      <Button variant="secondary" className="px-3" onClick={() => void editor.undo()} disabled={snapshot.historyCount <= 1} aria-label="Annuler">
-        <Undo2 className="size-4" /> Annuler
-      </Button>
-      <Button variant="secondary" className="px-3" onClick={() => void editor.redo()} disabled={snapshot.futureCount === 0} aria-label="Rétablir">
-        <Redo2 className="size-4" /> Rétablir
-      </Button>
-      <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
-      <Button variant="secondary" className="px-3" onClick={() => void editor.duplicateSelected()} disabled={!hasSelection} aria-label="Dupliquer">
-        <Copy className="size-4" /> Dupliquer
-      </Button>
-      <Button variant="secondary" className="px-3" onClick={editor.toggleLockSelected} disabled={!hasSelection} aria-label={isLocked ? 'Déverrouiller' : 'Verrouiller'}>
-        {isLocked ? <Unlock className="size-4" /> : <Lock className="size-4" />} Verrouiller
-      </Button>
-      <Button variant="secondary" className="px-3" onClick={editor.deleteSelected} disabled={!hasSelection} aria-label="Supprimer">
-        <Trash2 className="size-4" /> Supprimer
-      </Button>
+    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-slate-900/70 px-2 py-1.5">
+      <ToolButton
+        label="Annuler"
+        icon={Undo2}
+        disabled={snapshot.historyCount <= 1}
+        onClick={() => void editor.undo()}
+      />
+      <ToolButton
+        label="Rétablir"
+        icon={Redo2}
+        disabled={snapshot.futureCount === 0}
+        onClick={() => void editor.redo()}
+      />
+      <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
+      <ToolButton
+        label="Dupliquer"
+        icon={Copy}
+        disabled={!hasSelection}
+        onClick={() => void editor.duplicateSelected()}
+      />
+      <ToolButton
+        label={isLocked ? 'Déverrouiller' : 'Verrouiller'}
+        icon={isLocked ? Unlock : Lock}
+        disabled={!hasSelection}
+        active={isLocked}
+        onClick={editor.toggleLockSelected}
+      />
+      <ToolButton
+        label="Supprimer"
+        icon={Trash2}
+        disabled={!hasSelection}
+        onClick={editor.deleteSelected}
+      />
       {mode === 'sticker' ? (
-        <Button
-          variant="secondary"
-          className={cn('px-3', snapshot.eraserActive && 'ring-1 ring-violet-400 bg-violet-500/20')}
-          aria-pressed={snapshot.eraserActive}
-          aria-label="Gomme"
+        <ToolButton
+          label="Gomme"
+          icon={Eraser}
+          active={snapshot.eraserActive}
           onClick={() => editor.setEraserActive(!snapshot.eraserActive)}
-        >
-          <Eraser className="size-4" /> Gomme
-        </Button>
+        />
       ) : null}
-      <span className="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
-      <Button variant="secondary" className="px-3" onClick={() => editor.setZoom(snapshot.zoom - 0.25)} aria-label="Zoom arrière">
-        <ZoomOut className="size-4" />
-      </Button>
+      <span className="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />
+      <ToolButton
+        label="Zoom arrière"
+        icon={ZoomOut}
+        onClick={() => editor.setZoom(snapshot.zoom - 0.25)}
+      />
       <span className="min-w-12 text-center text-xs text-slate-300" aria-live="polite">
         {Math.round(snapshot.zoom * 100)} %
       </span>
-      <Button variant="secondary" className="px-3" onClick={() => editor.setZoom(snapshot.zoom + 0.25)} aria-label="Zoom avant">
-        <ZoomIn className="size-4" />
-      </Button>
-      <span className="ml-auto text-xs text-slate-400">{snapshot.objectCount} / 80 éléments</span>
+      <ToolButton
+        label="Zoom avant"
+        icon={ZoomIn}
+        onClick={() => editor.setZoom(snapshot.zoom + 0.25)}
+      />
+      <span className="ml-auto whitespace-nowrap px-2 text-xs text-slate-400">
+        {snapshot.objectCount} / {EDITOR_LIMITS.maxObjects} éléments
+      </span>
     </div>
   );
 }

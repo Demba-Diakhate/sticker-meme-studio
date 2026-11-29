@@ -148,8 +148,10 @@ Résultat observé le 2026-11-29 : plusieurs previews ont été déployées depu
 `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd` après `31/31` sur Preview) est la deployment de production
 actuelle. Les alias `https://sticker-meme-studio.vercel.app` et
 `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` pointent vers
-cette deployment. Aucune PR vers `main` n'a été ouverte : le déploiement a été
-effectué depuis `dev` avec `npx vercel deploy` puis `npx vercel promote`.
+cette deployment. Le déploiement a été effectué depuis `dev` avec
+`npx vercel deploy` puis `npx vercel promote`. La PR #1 `dev → main` a ensuite
+été ouverte sans être mergée ; toute promotion future doit d'abord déployer et
+valider une Preview.
 
 ## 7. Vérifications sur l'hébergé
 

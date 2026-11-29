@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé.
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX de l'éditeur livrée sur `dev` et vérifiée en local (`docs/UI-REFONTE.md`) ; production non modifiée.
 
 ## Règles non négociables
 
@@ -21,17 +21,18 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, mais mis en attente par l'utilisateur |
-| Dernier jalon | Phase 8 terminée en local, sur Preview et en production : suite Playwright persistée (31/31 dans les trois environnements, deux runs consécutifs en production), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité, vrais statuts 404 et correction de la course du formulaire de connexion |
+| Dernier jalon | Refonte UI/UX de l'éditeur livrée sur `dev` : shell studio desktop à trois zones, rail d'outils, panneaux indépendants, barre d'actions, barre inférieure et bottom sheets sur mobile ; `npm test` 44/44, E2E 31/31, tsc/lint/build OK et contrôle visuel 390/820/1440 sans débordement (`docs/UI-REFONTE.md`). Phase 8 reste terminée en local, sur Preview et en production |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule, URL Auth configurées, confirmation d’email désactivée et RLS applicative/flux Auth validés par les E2E 31/31 |
-| Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
+| Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` ; interface remaniée en coque studio avec `EditorShell` et `EditorLayout` |
+| Interface éditeur | Desktop : rail 56 px, création 288 px, scène flexible, inspecteur 320 px, panneaux scrollables ; mobile : barre inférieure et bottom sheets ; sélecteurs E2E préservés (`docs/UI-REFONTE.md`) |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
-| Tests | `npm test` 42/42 ; `npm run e2e` 31/31 en local, 31/31 sur Preview et 31/31 deux fois sur la production ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après le dernier correctif |
+| Tests | `npm test` 44/44 ; `npm run e2e` 31/31 en local, 31/31 sur Preview et 31/31 deux fois sur la production ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après la refonte UI |
 | Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; production `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ` promue depuis la Preview `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd`, alias `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local, Preview et production) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
@@ -178,6 +179,27 @@
   reste sur `dev` et dans la PR #1, sans activation du provider hébergé
   (`external.google = false` vérifié en lecture seule) ni déploiement du flux.
 
+## Refonte UI/UX de l'éditeur (demandée après la Phase 8)
+
+- Coque `EditorShell` dédiée aux deux éditeurs : en-tête compact, navigation
+  privée, zone de travail pleine hauteur sur desktop. `ProtectedPage` reste
+  utilisée par les autres pages privées.
+- `EditorLayout` réorganise l'éditeur en rail d'outils, panneau de création,
+  scène centrale et inspecteur ; les actions Enregistrer/Exporter/Publier sont
+  regroupées dans une barre dédiée. `useEditor()` n'a pas été modifié.
+- Mobile : barre inférieure à quatre entrées et bottom sheets pour Créer,
+  Modifier, Calques et Historique. Le canvas reste défilant, avec damier pour
+  la transparence.
+- Sélecteurs E2E conservés : `Meme Maker`, `Zone de dessin`,
+  `/1080 × 1080 px —/`, `Portrait`, `Nouveau texte`, `Ajouter le texte`,
+  `1 / 80 éléments`, `Enregistrer`, `Exporter`, `Publier`.
+- Vérifications réellement exécutées : `npm test` 44/44, `npx tsc --noEmit`,
+  `npm run lint`, `npm run build`, `npm run e2e` 31/31 en local, plus un test
+  Playwright temporaire supprimé après exécution (390/820/1440 px, aucun
+  débordement horizontal, ouverture du panneau mobile « Créer »).
+- Aucune promotion en production n'est liée à cette refonte ; voir
+  `docs/UI-REFONTE.md` pour le rapport complet.
+
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
@@ -250,6 +272,7 @@
 - `docs/PHASE-7.md` — rapport de la Phase 7 (interactions, administration et tests observés).
 - `docs/PHASE-8.md` — rapport de la Phase 8 (E2E persistés, audit final et matrice des tests).
 - `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et checklist avant production.
+- `docs/UI-REFONTE.md` — rapport de la refonte UI/UX de l'éditeur (post-MVP).
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.

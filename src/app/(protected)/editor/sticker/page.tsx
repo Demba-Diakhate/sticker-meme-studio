@@ -1,15 +1,16 @@
 import { EditorLayout } from '@/components/editor/EditorLayout';
-import { ProtectedPage } from '@/components/layout/ProtectedPage';
+import { EditorShell } from '@/components/layout/EditorShell';
 
 export const metadata = { title: 'Sticker Maker' };
 
 export default function StickerEditorPage() {
   return (
-    <ProtectedPage
+    <EditorShell
       title="Sticker Maker"
       description="Créez un sticker sur fond transparent avec le même moteur graphique."
+      activeHref="/editor/sticker"
     >
       <EditorLayout mode="sticker" />
-    </ProtectedPage>
+    </EditorShell>
   );
 }
