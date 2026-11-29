@@ -1,8 +1,8 @@
 # Rapport — Phase 8 : Finalisation
 
-> Branche `dev` — 2026-11-28. Phase 8 terminée **en environnement local**.
+> Branche `dev` — 2026-11-29. Phase 8 terminée **en local et sur une Preview
+> Vercel hébergée** ; production non encore promue.
 > Ce rapport ne consigne que des tests réellement exécutés et observés.
-> Aucun projet Supabase hébergé n'a été lié et aucun déploiement n'a été effectué.
 
 ## Objectif
 
@@ -57,6 +57,11 @@ de déploiement et un rapport final sans résultat supposé.
   référence à un état React pour relancer le chargement si la réponse HTTP arrive
   après que le canvas est prêt.
 - `.gitignore` — exclusion des artefacts Playwright générés.
+- `src/lib/supabase/proxy.ts` — vérification publique avant rendu sur
+  `/share/[id]`, `/meme/[slug]` et `/sticker/[slug]` pour renvoyer un vrai `404`
+  sous Cache Components (un `notFound()` streamé laissait le statut à `200`).
+- `tests/e2e/smoke.spec.ts` — contrôle des libellés via `label[for]`/`aria-label`
+  au lieu de `input.labels`, instable sur Firefox après plusieurs suites.
 - `docs/ROADMAP.md`, `docs/AI_CONTEXT.md`, `README.md` — clôture de phase et
   continuité.
 
@@ -144,10 +149,10 @@ déborde pas horizontalement (`scrollWidth - innerWidth <= 1`).
   le test persisté confirme le refus d'un faux PNG et l'absence de ligne résiduelle.
 - **Compteurs** : le défaut de `likes_count` pour un non-propriétaire a été trouvé
   par le test persisté, corrigé par migration, puis revérifié.
-- **Limitation de fréquence** : **non implémentée**. Aucune stratégie n'a été
-  retenue pour upload, publication, like et signalement. L'écart est documenté
-  dans `docs/DEPLOYMENT.md` §8 ; une décision explicite reste nécessaire avant
-  production.
+- **Limitation de fréquence** : aucune limitation applicative dans le code. La
+  décision retenue et publiée le 2026-11-29 est une règle WAF Vercel (30 req/60 s/IP
+  sur les POST de `/api/uploads`, `/api/creations` et `/api/reports`) ; voir
+  `docs/DEPLOYMENT.md` §8. Le refus au-delà du seuil n'a pas été testé sur l'hébergé.
 - **Erreurs** : les messages d'erreur des formulaires sont vérifiés de façon
   indirecte par le helper de connexion, qui n'échoue plus sur l'annonceur vide de
   Next.js et remonte uniquement les alertes non vides.
@@ -182,13 +187,43 @@ déborde pas horizontalement (`scrollWidth - innerWidth <= 1`).
 
 La suite finale `npm run e2e` a été relancée après ces cinq corrections : 31/31.
 
+## Suite hébergée (2026-11-29)
+
+Après la clôture locale, un environnement hébergé a été configuré puis déployé en
+Preview ; ces résultats s'ajoutent à la matrice locale ci-dessus.
+
+- Supabase hébergé `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées avec
+  `npx supabase db push --remote --yes`, schéma/buckets/fonctions vérifiés en
+  lecture seule. URL Auth configurées et confirmation d'email désactivée pour
+  aligner les comptes E2E.
+- Projet Vercel `sticker-meme-studio` lié (équipe `demba-diakhates-projects`), 4
+  variables définies, protection SSO désactivée pour la Preview, premier compte
+  admin créé puis promu via SQL, règle WAF publiée.
+- Deux previews déployées depuis `dev` : `dpl_HyntRL6a1VcGWfVmHWELsrMPKLvs` puis
+  `dpl_Hr9SEL3k6rpKWbXABVNeQfP8Y8xd` avec le correctif `404`.
+- Correctif Cache Components : un `notFound()` après l'envoi de la coquille
+  gardait le statut `200` sur les pages de détail. Le proxy vérifie maintenant
+  l'existence publique avant le rendu et réécrit vers `/not-found` en `404` avec
+  `no-store` et `x-robots-tag: noindex`. Sonde HTTP : `200` si publié, `404` après
+  masquage de la création.
+- `npm run e2e` **31/31 réussis** contre
+  `https://sticker-meme-studio-60zpi7bse-demba-diakhates-projects.vercel.app`
+  avec les variables Supabase hébergées : 11 flux, 5 sécurité/API, 15 smoke.
+  Deux ajustements de test observés : bruit WebKit « due to access control checks »
+  sur les prefetch RSC filtré, et libellés vérifiés via `label[for]`/`aria-label`.
+- `npm test` 42/42, `npx tsc --noEmit`, `npm run lint` et `npm run build` relancés
+  après le correctif proxy et la dernière modification de test, tous réussis.
+- La promotion en production n'était pas encore exécutée à ce stade.
+
 ## Limites et décisions à valider
 
-- Supabase local uniquement : confirmation d'email hébergée, upload distant,
-  premier admin SQL sur projet hébergé et déploiement Vercel non testés.
+- Supabase local et Preview hébergée vérifiés ; la confirmation d'email a été
+  désactivée sur l'hébergé, l'upload/publication distants et la RLS applicative
+  ont été traversés par les E2E 31/31. Production non encore promue.
 - Aucun navigateur réel iOS/Android : WebKit de Playwright uniquement.
 - Aucune mesure Lighthouse/Core Web Vitals, aucun audit axe complet.
-- Limitation de fréquence : décision ouverte, non implémentée.
+- Limitation de fréquence : WAF Vercel publié ; le dépassement de seuil n'a pas
+  été testé sur l'hébergé.
 - Google OAuth non activé (option hors périmètre retenu).
 - Dépendance de test ajoutée : `@playwright/test` `1.65.1`, nécessaire aux 11
   scénarios persistés ; aucune dépendance d'exécution ajoutée en Phase 8.
@@ -217,18 +252,15 @@ déploiement est documenté, pas exécuté.
 | Routes privées protégées | ✅ smoke redirection `/login` et `401` API anonyme. |
 | Site responsive | ✅ 390/820/1440 sur Chromium, Firefox et WebKit. |
 | Tests critiques passés | ✅ `npm test` 42/42, `npm run e2e` 31/31, tsc/lint/build au vert. |
-| Déploiement documenté | ✅ `docs/DEPLOYMENT.md` ; exécution hébergée à faire. |
+| Déploiement documenté | ✅ `docs/DEPLOYMENT.md` ; Preview déployée et E2E hébergés 31/31, production à promouvoir. |
 
 ## Conclusion
 
-La Phase 8 est terminée pour l'environnement local : la suite E2E persistée couvre
-les 11 scénarios obligatoires, les contrôles multi-navigateurs et la matrice finale
-sont observés, et la procédure de déploiement est documentée. Avant une mise en
-production effective, il reste à lier Supabase hébergé, appliquer les migrations,
-configurer Vercel, créer le premier admin, décider de la limitation de fréquence
-et exécuter la checklist hébergée de `docs/DEPLOYMENT.md`.
+La Phase 8 est terminée en local et sur une Preview hébergée : la suite E2E
+persistée couvre les 11 scénarios obligatoires, les contrôles multi-navigateurs et
+la matrice finale sont observés dans les deux environnements. La configuration
+Supabase/Vercel, le premier admin et la limitation de fréquence sont en place ;
+il reste à promouvoir la production et à rejouer la checklist hébergée de
+`docs/DEPLOYMENT.md` sur l'alias final.
 
-> Suite du 2026-11-29 : Supabase hébergé lié et migré, URL Auth et variables Vercel
-> configurées, premier admin créé et promu, limitation de fréquence retenue sous
-> forme de règle WAF Vercel publiée. Le déploiement et les E2E hébergés ne sont
-> toujours pas exécutés ; détails dans `docs/DEPLOYMENT.md` §10.
+> Détails de la suite hébergée dans `docs/DEPLOYMENT.md` §10.

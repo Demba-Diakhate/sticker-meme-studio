@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local) ; configuration hébergée en cours.
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local et sur Preview hébergée) ; production à promouvoir.
 
 ## Règles non négociables
 
@@ -20,20 +20,20 @@
 
 | Élément | État |
 | --- | --- |
-| Branche | `dev` ; aucun push direct sur `main`, aucun push effectué pendant la Phase 8 |
-| Dernier jalon | Phase 8 terminée en local : suite Playwright persistée (31/31), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité et guide de déploiement |
+| Branche | `dev` ; aucun push direct sur `main` ; correctif 404, E2E hébergés et rapports à committer |
+| Dernier jalon | Phase 8 terminée en local et sur Preview hébergée : suite Playwright persistée (31/31 dans les deux environnements), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité, guide de déploiement et correctif des vrais statuts 404 |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
-| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule et URL Auth configurées, mais RLS applicative et flux Auth non encore testés |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule, URL Auth configurées, confirmation d’email désactivée et RLS applicative/flux Auth validés par les E2E 31/31 |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
-| Tests | `npm test` 42/42 ; `npm run e2e` 31/31 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après les dernières modifications |
-| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; déploiement et E2E hébergés encore en attente ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
-| Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local) |
+| Tests | `npm test` 42/42 ; `npm run e2e` 31/31 en local et 31/31 sur la Preview hébergée ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après les dernières modifications |
+| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; Preview déployée et E2E hébergés 31/31 ; production encore à promouvoir ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
+| Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local et Preview hébergée) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
@@ -138,26 +138,27 @@
   de limitation de fréquence retenue pour like et signalement.
 - Rapport détaillé : `docs/PHASE-7.md`.
 
-## Phase 8 — déjà réalisé (local)
+## Phase 8 — déjà réalisé (local et Preview hébergée)
 
 - Suite Playwright persistée : `playwright.config.ts`, `tests/e2e/{env,support,flow,security,smoke}.spec.ts`, scripts `e2e` et `e2e:install` ; `@playwright/test` `1.65.1`.
-- `npm run e2e` 31/31 : 11 scénarios obligatoires en `flow-chromium`, 5 contrôles API/RLS en `security-api`, 15 smoke (5 scénarios × Chromium/Firefox/WebKit) à 390/820/1440 px.
+- `npm run e2e` 31/31 en local et 31/31 sur la Preview hébergée : 11 scénarios obligatoires en `flow-chromium`, 5 contrôles API/RLS en `security-api`, 15 smoke (5 scénarios × Chromium/Firefox/WebKit) à 390/820/1440 px.
 - Nouveaux fichiers SEO : `src/app/sitemap.ts` (lecture anonyme RLS, `cacheLife('hours')`) et `src/app/robots.ts` (routes privées/API interdites). Build : `/robots.txt` statique, `/sitemap.xml` revalidate 1h / expire 1d.
 - `next.config.ts` : `allowedDevOrigins: ['127.0.0.1']` pour le serveur de dev utilisé par Playwright ; `src/app/layout.tsx` porte `data-scroll-behavior="smooth"` conformément au guide Next.js 16.
 - `SaveDialog` : le projet en attente est un état React, ce qui corrige la course entre la réponse HTTP et la préparation du canvas au rechargement.
 - Migration `20261128040000_like_counter_security_definer.sql` : `handle_like_change()` devient `SECURITY DEFINER`, sinon le like d'un non-propriétaire n'incrémentait pas `likes_count` à cause de la RLS de `creations`.
 - Audit final : 28 fichiers de `.next/static` sans secret détecté ; RLS, uploads, rôles et compteurs vérifiés par tests persistés ; accessibilité et SEO de base vérifiés. Aucun audit axe/Lighthouse complet.
-- Limitation de fréquence : audité puis **non implémenté** ; décision requise avant production (`docs/DEPLOYMENT.md` §8).
-- `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npx supabase db reset` réussis ; aucun push effectué.
+- Limitation de fréquence : aucune dans le code ; règle WAF Vercel publiée le 2026-11-29 (30 req/60 s/IP sur les POST sensibles), seuil non testé sur l'hébergé (`docs/DEPLOYMENT.md` §8).
+- Correctif hébergé : le proxy vérifie l'existence publique avant le rendu sur `/share/[id]`, `/meme/[slug]` et `/sticker/[slug]` et réécrit vers `/not-found` en `404` + `no-store`/`noindex`, car un `notFound()` après l'envoi de la coquille gardait le statut `200` sous Cache Components.
+- `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npx supabase db reset` réussis ; deux previews déployées, production non promue.
 - Rapports détaillés : `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
 
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
 - `.env.local` contient les clés locales et un jeton OIDC Vercel ; il est ignoré par Git. Ne jamais le committer ni imprimer les clés.
-- Pour la production : Supabase hébergé lié et migré, URL Auth et variables Vercel définies, compte `diakhatep783@gmail.com` promu admin, règle WAF publiée ; restent le déploiement, la checklist hébergée et les E2E hébergés.
-- Confirmation d'email et upload réel sur hébergé non testés ; RLS applicative hébergée non testée.
-- Procédure complète, checklist hébergée et état observé : `docs/DEPLOYMENT.md` (sections 7 et 10). Aucun déploiement exécuté pendant la Phase 8.
+- Pour la production : Supabase hébergé lié et migré, URL Auth et variables Vercel définies, compte `diakhatep783@gmail.com` promu admin, règle WAF publiée, Preview déployée et E2E hébergés 31/31 ; restent la promotion en production, la checklist sur l'alias final et les E2E de production.
+- Confirmation d'email désactivée sur l'hébergé pour aligner les E2E ; upload/publication distants et RLS applicative validés par les E2E 31/31 sur la Preview. Le dépassement de seuil WAF reste non testé.
+- Procédure complète, checklist hébergée et état observé : `docs/DEPLOYMENT.md` (sections 7 et 10). Deux previews déployées pendant la continuation hébergée ; aucun déploiement de production effectué à ce stade.
 
 ## Décisions techniques
 
@@ -183,7 +184,7 @@
 - Phase 4 : les Route Handlers ne déclarent pas `dynamic = 'force-dynamic'` (incompatible avec Cache Components) ; la lecture des cookies via `getClaims()` les rend dynamiques. Les Server Components qui lisent les projets utilisent `<Suspense>` et `await io()`.
 - Phase 5 : les lectures publiques Supabase passent par `await io()` dans `src/features/library/service.ts` ; les Route Handlers de bibliothèque restent dynamiques via `request.nextUrl.searchParams`, sans `dynamic = 'force-dynamic'`.
 - Phase 5 : `listTemplates()` filtre explicitement `status = 'active'` et la catégorie active en plus de la RLS ; `listCreations()` utilise `count: 'exact'` et `range()` serveur. La recherche neutralise les jokers `%` et `_`.
-- Phase 5 : les pages de détail utilisent `await connection()` et `export const instant = false` pour décider du `404` avant le flux. Un `notFound()` dans un composant streamé ne donnait qu'un corps 404 avec un statut HTTP `200`.
+- Phase 5 : les pages de détail utilisent `await connection()` et `export const instant = false` pour décider du `404` avant le flux. Un `notFound()` dans un composant streamé ne donnait qu'un corps 404 avec un statut HTTP `200` ; confirmé sur l'hébergé en Phase 8, d'où la vérification dans le proxy.
 - Phase 5 : `loadDetailCreation()` est mémoïsé par requête avec `cache()` de React pour partager la lecture entre `generateMetadata()` et la page. Attention : ne jamais envelopper `notFound()` dans un `try/catch` qui l'absorberait.
 - Phase 6 : le bucket `thumbnails` reste privé ; les miniatures des créations publiées utilisent le bucket public `creations` avec un chemin validé par `src/lib/storage/creations.ts`. Les projets privés restent sur leur chemin signé.
 - Phase 6 : `src/lib/supabase/service-role.ts` est `server-only` et utilise un client non typé ; aucune clé `service_role` ni fonction de création n'apparaît dans le bundle client (vérifié dans `.next/static`).
@@ -204,6 +205,9 @@
 - Hébergement 2026-11-29 : `supabase db push` cible le local par défaut avec le CLI `3.4.x` ; le projet hébergé exige `--remote`.
 - Hébergement 2026-11-29 : `supabase config push` avec le fichier complet modifierait 14 réglages distants (confirmation d'email, OTP, pooler, etc.) ; un fichier de config minimal temporaire ne déclarant que `auth.site_url` et `auth.additional_redirect_urls` a été poussé puis le fichier d'origine restauré.
 - Hébergement 2026-11-29 : limitation de fréquence retenue côté plateforme, pas dans le code. Règle WAF Vercel `Rate limit sensitive API POST` publiée : 30 req/60 s/IP en `fixed_window`, action `deny`, sur les POST de `/api/uploads`, `/api/creations` et `/api/reports`. Le algo `token_bucket` était refusé hors plan Enterprise.
+- Hébergement 2026-11-29 : `npx vercel curl` a créé un secret de bypass de protection SSO ; la protection SSO du projet a ensuite été désactivée (`npx vercel project protection disable sticker-meme-studio --sso -y --json`) et l'accès public aux Preview vérifié.
+- Phase 8 / Cache Components : la coquille est envoyée avant le `notFound()` request-time, ce qui fige le statut à `200` même avec `instant = false`. `src/lib/supabase/proxy.ts` interroge donc la RLS publique avant le rendu pour `/share/[id]`, `/meme/[slug]` et `/sticker/[slug]`, et réécrit vers `/not-found` en `404` avec `cache-control: no-store` et `x-robots-tag: noindex`. En cas d'erreur réseau, la page reste chargée de l'erreur plutôt que de répondre `404` par défaut.
+- Phase 8 / E2E hébergés : le bruit WebKit « due to access control checks » des prefetch RSC est filtré comme avertissement navigateur, et le contrôle des libellés utilise `label[for]`/`aria-label` car `input.labels` s'est révélé instable sur Firefox après plusieurs suites.
 
 ## Fichiers clés
 
@@ -245,7 +249,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, projet Vercel `sticker-meme-studio` lié et 4 variables définies, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Prochaines actions : déployer un environnement jetable, exécuter la checklist du §7 de `docs/DEPLOYMENT.md`, puis relancer `E2E_BASE_URL=https://sticker-meme-studio-demba-diakhates-projects.vercel.app npm run e2e` avec les variables Supabase hébergées. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local et sur la Preview hébergée (`https://sticker-meme-studio-60zpi7bse-demba-diakhates-projects.vercel.app`, E2E 31/31). Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Prochaines actions : committer/pousser le correctif 404 sur `dev`, promouvoir en production (`npx vercel deploy --prod`), exécuter la checklist du §7 de `docs/DEPLOYMENT.md` sur l'alias `https://sticker-meme-studio-demba-diakhates-projects.vercel.app`, puis relancer `E2E_BASE_URL=https://sticker-meme-studio-demba-diakhates-projects.vercel.app npm run e2e` avec les variables Supabase hébergées et supprimer les fichiers temporaires contenant des secrets. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

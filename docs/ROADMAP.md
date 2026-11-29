@@ -2,7 +2,7 @@
 
 > Document directif pour éviter la dispersion : **une seule phase active à la fois**.
 > Source : `C:\Users\DELL\Downloads\MEME & STICKER STUDIO.md` §19, §20 et §21.
-> Dernière mise à jour : 2026-11-28 — branche `dev`.
+> Dernière mise à jour : 2026-11-29 — branche `dev`.
 
 ## Règle de séquencement
 
@@ -28,7 +28,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
-| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local) | Phase 7 | MVP validé en local, déploiement documenté | `docs/PHASE-8.md` |
+| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local + Preview hébergée) | Phase 7 | MVP validé en local et sur Preview, production à promouvoir | `docs/PHASE-8.md` |
 
 ## Périmètre verrouillé du MVP
 
@@ -327,9 +327,10 @@ Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `np
 - [x] Documentation de déploiement Vercel + Supabase.
 - [x] Rapport final avec matrice des tests réussis/échoués.
 
-L'audit de limitation de fréquence a conclu à un écart : aucune stratégie n'est
-implémentée pour upload, publication, like et signalement. Une décision explicite
-est requise avant production ; voir `docs/PHASE-8.md` et `docs/DEPLOYMENT.md` §8.
+L'audit de limitation de fréquence a conclu à un écart applicatif, comblé côté
+plateforme : une règle WAF Vercel publique limite les POST de publication, upload
+et signalement à 30 requêtes / 60 s / IP. Le dépassement de seuil n'a pas été testé
+sur l'hébergé ; voir `docs/PHASE-8.md` et `docs/DEPLOYMENT.md` §8.
 
 ### Scénarios E2E obligatoires
 
@@ -351,24 +352,25 @@ dans le projet Playwright `flow-chromium` : 11/11 réussis lors de la dernière 
 ### Critères de sortie
 
 Tous les critères de validation finale du cahier des charges (§20) sont observés
-en local et documentés ; le déploiement est documenté mais non exécuté sur un
-projet hébergé.
+en local et sur une Preview hébergée ; la promotion en production reste à faire.
 
-Résultats observés : `npm test` 42/42, `npm run e2e` 31/31 (11 flow, 5 sécurité/API,
-15 smoke sur Chromium/Firefox/WebKit), `npx tsc --noEmit`, `npm run lint` et
-`npm run build` réussis ; `npx supabase db reset` applique les cinq migrations en
-local. Une migration corrigée en Phase 8 rend le trigger du compteur de likes
-`SECURITY DEFINER`. Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
+Résultats observés : `npm test` 42/42, `npm run e2e` 31/31 en local et 31/31 sur la
+Preview hébergée (11 flow, 5 sécurité/API, 15 smoke sur Chromium/Firefox/WebKit),
+`npx tsc --noEmit`, `npm run lint` et `npm run build` réussis ; `npx supabase db reset`
+applique les cinq migrations en local et `npx supabase db push --remote --yes` sur
+l'hébergé. Une migration corrigée en Phase 8 rend le trigger du compteur de likes
+`SECURITY DEFINER` ; un correctif du proxy renvoie un vrai `404` avant le rendu sous
+Cache Components. Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
 
-**Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé en local ;
-conditions avant production documentées.
+**Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé en local et sur
+Preview ; conditions avant production documentées.
 
 ---
 
 ## Critères de validation finale (§20)
 
-Les points ci-dessous ont été vérifiés en local au cours des phases 1 à 8.
-Le déploiement est documenté, pas exécuté sur un projet hébergé.
+Les points ci-dessous ont été vérifiés en local au cours des phases 1 à 8, puis
+rejoués sur une Preview hébergée. La promotion en production reste à faire.
 
 - [x] Comptes fonctionnels.
 - [x] Éditeurs fonctionnels.
@@ -393,7 +395,7 @@ Preuve détaillée et limites dans `docs/PHASE-8.md` (matrice des critères §20
 
 ## Décisions à valider avant de les prendre
 
-- Liaison d'un projet Supabase hébergé : `gafixstkyhkbfqbspudc` lié et 5 migrations appliquées le 2026-11-29 ; le Gate G1 reste validé en local, la checklist hébergée reste à exécuter.
+- Liaison d'un projet Supabase hébergé : décision prise le 2026-11-29, `gafixstkyhkbfqbspudc` lié et 5 migrations appliquées ; le Gate G1 reste validé en local et la checklist hébergée reste à rejouer sur l'alias de production.
 - Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription ; `diakhatep783@gmail.com` créé puis promu le 2026-11-29.
 - Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
 - Stratégie de limitation de fréquence : **Vercel WAF retenu et publié le 2026-11-29** (30 req/60 s/IP sur les POST de publication, upload et signalement) ; aucune limitation applicative ajoutée (`docs/DEPLOYMENT.md` §8).

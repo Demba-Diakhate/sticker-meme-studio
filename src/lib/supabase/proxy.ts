@@ -1,7 +1,20 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { isUuid } from '@/features/creations/validation';
+import { isSlug } from '@/features/library/validation';
 import { isProtectedPath } from '@/lib/permissions/routes';
 import { getSupabasePublicConfig } from './config';
+
+const SHARE_PATH = /^\/share\/([^/]+)\/?$/;
+const DETAIL_PATH = /^\/(meme|sticker)\/([^/]+)\/?$/;
+
+function decodeSegment(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Rafraîchit la session Supabase avant le rendu et applique une garde
@@ -85,6 +98,57 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     // En cas d'erreur, on refuse l'accès plutôt que de l'autoriser par défaut.
     if (error || isAdmin !== true) {
       return redirectWithSession('/dashboard');
+    }
+  }
+
+  /**
+   * Avec Cache Components, un `notFound()` demandé après l'envoi de la coquille
+   * laisse le statut HTTP à 200. Les pages publiques de détail vérifient donc
+   * l'existence ici, avant le rendu, pour renvoyer un vrai 404.
+   */
+  const notFoundResponse = (): NextResponse => {
+    const rewritten = NextResponse.rewrite(new URL('/not-found', request.url), { status: 404 });
+    for (const cookie of response.cookies.getAll()) {
+      rewritten.cookies.set(cookie.name, cookie.value, cookie);
+    }
+    rewritten.headers.set('cache-control', 'no-store');
+    rewritten.headers.set('x-robots-tag', 'noindex');
+    return rewritten;
+  };
+
+  const publishedCreationExists = async (
+    column: 'id' | 'slug',
+    value: string,
+    type?: 'meme' | 'sticker'
+  ): Promise<boolean> => {
+    let query = supabase
+      .from('creations')
+      .select('id')
+      .eq('status', 'published')
+      .eq(column, value);
+    if (type) query = query.eq('type', type);
+
+    const { data, error } = await query.maybeSingle();
+    // En cas d'erreur réseau, on laisse la page gérer l'indisponibilité :
+    // un 503 n'est pas préférable à une page publique momentanément vide.
+    if (error) return true;
+    return Boolean(data);
+  };
+
+  const shareMatch = pathname.match(SHARE_PATH);
+  if (shareMatch) {
+    const id = decodeSegment(shareMatch[1]);
+    if (!id || !isUuid(id) || !(await publishedCreationExists('id', id))) {
+      return notFoundResponse();
+    }
+  }
+
+  const detailMatch = pathname.match(DETAIL_PATH);
+  if (detailMatch) {
+    const type = detailMatch[1] as 'meme' | 'sticker';
+    const slug = decodeSegment(detailMatch[2]);
+    if (!slug || !isSlug(slug) || !(await publishedCreationExists('slug', slug, type))) {
+      return notFoundResponse();
     }
   }
 
