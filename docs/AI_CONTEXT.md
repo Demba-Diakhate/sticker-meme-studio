@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX de l'éditeur livrée sur `dev` et vérifiée en local (`docs/UI-REFONTE.md`) ; production non modifiée.
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX de l'éditeur livrée sur `dev`, validée en local et sur Preview (`docs/UI-REFONTE.md`) ; production non modifiée.
 
 ## Règles non négociables
 
@@ -21,7 +21,7 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, mais mis en attente par l'utilisateur |
-| Dernier jalon | Refonte UI/UX de l'éditeur livrée sur `dev` : shell studio desktop à trois zones, rail d'outils, panneaux indépendants, barre d'actions, barre inférieure et bottom sheets sur mobile ; `npm test` 44/44, E2E 31/31, tsc/lint/build OK et contrôle visuel 390/820/1440 sans débordement (`docs/UI-REFONTE.md`). Phase 8 reste terminée en local, sur Preview et en production |
+| Dernier jalon | Refonte UI/UX de l'éditeur livrée sur `dev`, Preview `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée : shell studio desktop à trois zones, rail d'outils, panneaux indépendants, barre d'actions, barre inférieure et bottom sheets sur mobile ; `npm test` 44/44, E2E 31/31 en local et 31/31 sur Preview, tsc/lint/build OK et contrôle visuel 390/820/1440 sans débordement (`docs/UI-REFONTE.md`). Production non modifiée |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
@@ -33,7 +33,7 @@
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
 | Tests | `npm test` 44/44 ; `npm run e2e` 31/31 en local, 31/31 sur Preview et 31/31 deux fois sur la production ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après la refonte UI |
-| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; production `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ` promue depuis la Preview `dpl_26wjDwb4YM3aHcro6Q4V4rsrW6gd`, alias `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
+| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; production `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ` inchangée ; Preview UI `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée 31/31, non promue ; alias de production `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local, Preview et production) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
 
@@ -194,11 +194,12 @@
   `/1080 × 1080 px —/`, `Portrait`, `Nouveau texte`, `Ajouter le texte`,
   `1 / 80 éléments`, `Enregistrer`, `Exporter`, `Publier`.
 - Vérifications réellement exécutées : `npm test` 44/44, `npx tsc --noEmit`,
-  `npm run lint`, `npm run build`, `npm run e2e` 31/31 en local, plus un test
-  Playwright temporaire supprimé après exécution (390/820/1440 px, aucun
-  débordement horizontal, ouverture du panneau mobile « Créer »).
+  `npm run lint`, `npm run build`, `npm run e2e` 31/31 en local et 31/31 sur la
+  Preview `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz`, plus un test Playwright temporaire
+  supprimé après exécution (390/820/1440 px, aucun débordement horizontal,
+  ouverture du panneau mobile « Créer »).
 - Aucune promotion en production n'est liée à cette refonte ; voir
-  `docs/UI-REFONTE.md` pour le rapport complet.
+  `docs/UI-REFONTE.md` et `docs/DEPLOYMENT.md` §10 pour les rapports complets.
 
 ## Bloquants / environnement
 
@@ -300,7 +301,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. La checklist HTTP du §7 de `docs/DEPLOYMENT.md` et `npm run e2e` (31/31, deux runs) ont été exécutés sur l'alias de production ; les fixtures et les fichiers temporaires contenant des secrets ont été supprimés. Google OAuth est codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente le 2026-11-29 : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule) et aucun Preview spécifique à OAuth n'a été déployé. Quand l'utilisateur le demandera, activer le provider avec le Client ID/Secret Google et l'URL de redirection `https://sticker-meme-studio.vercel.app/auth/oauth/callback`, puis tester le flux sur Preview avant toute promotion. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées et la Phase 8 est validée en local, sur Preview et en production. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Google OAuth est codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente le 2026-11-29 : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule). Quand l'utilisateur le demandera, activer le provider avec le Client ID/Secret Google et l'URL de redirection `https://sticker-meme-studio.vercel.app/auth/oauth/callback`, puis tester le flux sur Preview avant toute promotion. Dernier travail : refonte UI/UX de l'éditeur sur `dev`, commit `dcbabba`, Preview `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée `npm run e2e` 31/31 avec les variables hébergées ; production non modifiée. Si l'utilisateur demande la promotion, promouvoir cette Preview puis rejouer la checklist §7 de `docs/DEPLOYMENT.md` et `npm run e2e` sur l'alias de production avant de considérer la refonte livrée. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

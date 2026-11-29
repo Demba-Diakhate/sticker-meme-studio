@@ -59,8 +59,12 @@ fictive ni nouvelle dépendance n’a été introduite.
 - `npx tsc --noEmit` : réussi.
 - `npm run lint` : réussi.
 - `npm run build` : réussi, Cache Components et Partial Prefetching actifs.
-- `npm run e2e` : **31/31** réussis (11 flux, 5 sécurité/API, 15 smoke
+- `npm run e2e` : **31/31** réussis en local (11 flux, 5 sécurité/API, 15 smoke
   Chromium/Firefox/WebKit), avec les sélecteurs historiques inchangés.
+- Preview Vercel `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` déployée depuis `dev`
+  (`dcbabba`) sur `https://sticker-meme-studio-nmzl8tlg7-demba-diakhates-projects.vercel.app` ;
+  `npm run e2e` **31/31** réussis contre cette Preview avec les variables Supabase
+  hébergées. Production non modifiée.
 - Test Playwright temporaire (supprimé après exécution) : connexion d’un compte
   fixture, ouverture de `/editor/meme` à 1440, 820 et 390 px, contrôle
   `expectNoHorizontalOverflow`, capture d’écran et mesure des zones. À 1440 px,
