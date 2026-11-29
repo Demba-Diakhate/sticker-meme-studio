@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-28 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local).
+> Dernière mise à jour : 2026-11-29 — branche `dev` — Phases 0 à 8 terminées (Phase 8 validée en local) ; configuration hébergée en cours.
 
 ## Règles non négociables
 
@@ -22,17 +22,17 @@
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main`, aucun push effectué pendant la Phase 8 |
 | Dernier jalon | Phase 8 terminée en local : suite Playwright persistée (31/31), 11 scénarios obligatoires, smoke Chromium/Firefox/WebKit, audit secrets/RLS/SEO/accessibilité et guide de déploiement |
-| Projet Supabase | local opérationnel ; aucun projet hébergé lié |
+| Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
-| Migrations | appliquées en local via `npx supabase db reset` : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
-| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; non testés sur projet hébergé |
+| Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
+| Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule et URL Auth configurées, mais RLS applicative et flux Auth non encore testés |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
 | Tests | `npm test` 42/42 ; `npm run e2e` 31/31 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après les dernières modifications |
-| Déploiement | `docs/DEPLOYMENT.md` fourni ; Vercel + Supabase hébergé non exécutés, checklist à faire avant production |
+| Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin et déploiement encore en attente ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Aucune phase 🟡 ; Phase 8 ✅ terminée (local) |
 | Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Gate G1 ✅ (local) |
 
@@ -154,9 +154,10 @@
 ## Bloquants / environnement
 
 - Aucun bloquant local : Supabase local démarre et la migration est appliquée.
-- `.env.local` contient les clés locales et est ignoré par Git ; ne jamais le committer ni imprimer les clés.
-- Pour la production : projet Supabase hébergé encore à lier, confirmation d'email et upload réel sur hébergé non testés, premier admin à créer manuellement en SQL, stratégie de limitation de fréquence à décider.
-- Procédure complète et checklist hébergée : `docs/DEPLOYMENT.md`. Aucun déploiement exécuté pendant la Phase 8.
+- `.env.local` contient les clés locales et un jeton OIDC Vercel ; il est ignoré par Git. Ne jamais le committer ni imprimer les clés.
+- Pour la production : Supabase hébergé lié et migré, URL Auth configurées et variables Vercel définies ; restent à créer le compte `diakhatep783@gmail.com` puis le premier admin via SQL, à décider de la limitation de fréquence, et à exécuter le déploiement + les E2E hébergés.
+- Confirmation d'email et upload réel sur hébergé non testés ; RLS applicative hébergée non testée.
+- Procédure complète, checklist hébergée et état observé : `docs/DEPLOYMENT.md` (sections 7 et 10). Aucun déploiement exécuté pendant la Phase 8.
 
 ## Décisions techniques
 
@@ -200,6 +201,8 @@
 - Phase 8 : `handle_like_change()` est `SECURITY DEFINER` ; sans cela, un like de non-propriétaire était inséré mais le compteur restait à 0 car la RLS de `creations` refusait la mise à jour du trigger.
 - Phase 8 : le sitemap lit `creations` avec la clé publique et la RLS, sans cookie ni clé de service ; `robots.ts` interdit les routes privées et `/api/`.
 - Phase 8 : aucune limitation de fréquence applicative n'est retenue ; l'écart est explicite dans `docs/PHASE-8.md` et `docs/DEPLOYMENT.md`.
+- Hébergement 2026-11-29 : `supabase db push` cible le local par défaut avec le CLI `3.4.x` ; le projet hébergé exige `--remote`.
+- Hébergement 2026-11-29 : `supabase config push` avec le fichier complet modifierait 14 réglages distants (confirmation d'email, OTP, pooler, etc.) ; un fichier de config minimal temporaire ne déclarant que `auth.site_url` et `auth.additional_redirect_urls` a été poussé puis le fichier d'origine restauré.
 
 ## Fichiers clés
 
@@ -241,7 +244,7 @@
 
 ## Prochaine action
 
-Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Avant toute mise en production, exécuter la checklist de `docs/DEPLOYMENT.md` : lier un Supabase hébergé, appliquer les cinq migrations avec `npx supabase db push --remote` (CLI `3.4.x`), configurer les variables Vercel et les URL Auth, créer le premier admin en SQL, décider de la limitation de fréquence puis relancer `E2E_BASE_URL=https://<DOMAINE> npm run e2e` sur un environnement jetable. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+Aucune phase n'est `🟡 EN COURS` : les phases 0 à 8 sont terminées, la Phase 8 étant validée en local. Configuration hébergée en cours le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, projet Vercel `sticker-meme-studio` lié et 4 variables définies. Prochaines actions : créer le compte `diakhatep783@gmail.com` dans le Dashboard Supabase puis le promouvoir admin avec la requête du §5 de `docs/DEPLOYMENT.md`, choisir une stratégie de limitation de fréquence, déployer un environnement jetable, puis exécuter la checklist du §7 et `E2E_BASE_URL=https://sticker-meme-studio-demba-diakhates-projects.vercel.app npm run e2e` avec les variables Supabase hébergées. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

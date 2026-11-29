@@ -1,9 +1,9 @@
 # Déploiement — Vercel + Supabase
 
-> Guide de procédure. Ce document ne certifie aucun déploiement effectué : pendant
-> la Phase 8, aucun projet Supabase hébergé n'a été lié et aucune application n'a
-> été déployée. Les vérifications « à faire » ci-dessous restent à exécuter sur
-> l'environnement cible.
+> Guide de procédure. Depuis le 2026-11-29, un projet Supabase hébergé est lié et
+> partiellement configuré (voir §10). Le déploiement Vercel lui-même n'a toujours
+> pas été exécuté : les vérifications « à faire » ci-dessous restent obligatoires
+> sur l'environnement cible.
 
 ## 1. Prérequis
 
@@ -184,3 +184,17 @@ prise, ne pas considérer ce point comme couvert.
   modération après le premier déploiement.
 - Conserver les migrations versionnées comme source de vérité du schéma ; ne pas
   appliquer de changement manuel non versionné.
+
+## 10. État d’avancement hébergé (2026-11-29)
+
+Résultats réellement observés, à ne pas confondre avec les contrôles restant à faire.
+
+| Élément | Résultat observé |
+| --- | --- |
+| Projet Supabase lié | `gafixstkyhkbfqbspudc` (PostgreSQL 17, production). |
+| Migrations | 5/5 appliquées avec `npx supabase db push --remote --yes` ; `npx supabase migration list --remote` aligné sur les 5 versions. |
+| Schéma | 11 tables publiques présentes ; buckets `creations` et `templates` publics, `projects` et `thumbnails` privés ; `is_admin`, `record_download`, `resolve_report`, `moderate_creation` et `handle_like_change` en `SECURITY DEFINER`. |
+| Auth | `site_url` = `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` ; 6 URL de redirection ajoutées (base, `/auth/confirm`, `/auth/update-password` pour les alias avec et sans suffixe d’équipe). `supabase config push` a été ciblé sur ces deux seules propriétés : les 9 autres réglages distants déclarés localement sont restés inchangés. |
+| Vercel | Projet `sticker-meme-studio` lié sous l’équipe `demba-diakhates-projects` ; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` définis en Production, Preview et Development. Les secrets n’ont pas été affichés ni versionnés. |
+| Premier admin | En attente : `auth.users` contient 0 compte ; `diakhatep783@gmail.com` devra être créé dans le Dashboard puis promu avec la requête du §5. |
+| Déploiement / E2E hébergés | Non exécutés. La suite `npm run e2e` contre l’hébergé reste à lancer après le premier déploiement jetable. |
