@@ -144,8 +144,8 @@ export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: Edito
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Share2 className="size-4" /> Publier
+      <Button aria-label="Publier" title="Publier" onClick={() => setOpen(true)}>
+        <Share2 className="size-4" /> <span className="hidden sm:inline">Publier</span>
       </Button>
 
       {open ? (

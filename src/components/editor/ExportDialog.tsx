@@ -89,8 +89,8 @@ export function ExportDialog({ editor, mode }: { editor: EditorApi; mode: Editor
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Download className="size-4" /> Exporter
+      <Button aria-label="Exporter" title="Exporter" onClick={() => setOpen(true)}>
+        <Download className="size-4" /> <span className="hidden sm:inline">Exporter</span>
       </Button>
 
       {open ? (

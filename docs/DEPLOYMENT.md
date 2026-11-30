@@ -155,7 +155,9 @@ Après la refonte UI validée `31/31` sur la Preview
 cette deployment. La PR #1 `dev → main` reste ouverte sans être mergée ; toute
 promotion future doit d'abord déployer et valider une Preview. C'est fait pour les
 itérations 2 et 3 : la Preview `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` est validée
-31/31 et attend une décision de promotion (§10).
+31/31 et attend une décision de promotion (§10). L'itération 4 (barres compactes
+sur mobile) n'est validée qu'en local : une nouvelle Preview sera nécessaire
+avant toute promotion.
 
 ## 7. Vérifications sur l'hébergé
 

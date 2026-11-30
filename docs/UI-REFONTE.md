@@ -5,7 +5,8 @@
 > (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`) pour la première itération.
 > Les seconde (scène ajustée et panneaux repliables) et troisième (canvas mobile
 > compact) itérations sont validées en local et sur Preview
-> (`dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`), sans promotion en production.
+> (`dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`), sans promotion en production. La quatrième
+> (barres d’actions et d’outils compactes sur téléphone) est validée en local.
 
 ## Objectif
 
@@ -64,6 +65,31 @@ Après correction, le canvas affiché mesure **258 px** à 390 × 844, **214 px*
 vertical de page n’est observé à ces tailles, le bouton **Ajuster à l’écran**
 reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvrable.
 
+## Itération 4 — barres d’actions et d’outils compactes
+
+À la suite de la plainte selon laquelle l’espace de travail mobile dépassait
+encore trop de l’écran, l’inspection DOM a montré que la page et la scène ne
+défilent plus, mais que les boutons **Enregistrer**, **Exporter** et **Publier**
+s’étendaient jusqu’à `x = 524` sur une fenêtre de 390 px. Le compteur
+`1 / 80 éléments` et le dernier outil débordaient aussi de la barre défilante.
+
+- Les trois actions de document affichent désormais seulement leur icône sous
+  640 px. Le libellé accessible est conservé avec `aria-label` et `title`, pour
+  les E2E comme pour les lecteurs d’écran ; le texte complet revient à partir de
+  `sm`.
+- `Toolbar` réduit ses boutons de `36` à `32 px`, ses espacements et ses marges
+  sous `sm`. Le pourcentage de zoom et le compteur d’objets sont masqués sur
+  téléphone ; ils restent visibles sur tablette et desktop, où
+  `1 / 80 éléments` continue d’être vérifié.
+- **Ajuster à l’écran**, le zoom, les actions d’historique et les outils de
+  sélection restent présents et accessibles, sans défilement horizontal de la
+  barre à 390 × 844 et 360 × 640.
+
+Après correction, aucun élément de la page ne dépasse horizontalement ou
+verticalement à 390 × 844, 360 × 640 et 430 × 932 ; le canvas reste à **258 px**,
+**222 px** et **288 px** respectivement. Les bottom sheets « Créer », « Calques »
+et « Historique » restent ouvrables.
+
 ## Réalisations
 
 ### Desktop
@@ -105,11 +131,12 @@ reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvra
 | `src/components/layout/EditorShell.tsx` | Créé : coque dédiée aux éditeurs, session derrière `Suspense` ; hauteur `h-dvh` sans défilement de page. |
 | `src/components/editor/EditorLayout.tsx` | Rail, panneaux repliables, scène, barre d’actions, bottom sheets, `ResizeObserver` et marges de fit compactes sous 640 px. |
 | `src/components/editor/FormatMenu.tsx` | Créé : sélecteur de format compact dans la barre d’actions. |
-| `src/components/editor/Toolbar.tsx` | Boutons compacts, compteur conservé, **Ajuster à l’écran** et ligne défilante sur mobile. |
+| `src/components/editor/Toolbar.tsx` | Boutons compacts, compteur conservé sur desktop, **Ajuster à l’écran** en tête et barre sans débordement sur mobile. |
 | `src/components/editor/EditorCanvas.tsx` | Scène ajustable, zone de mesure absolue indépendante du canvas, fond damier optionnel, libellé d’aperçu. |
 | `src/hooks/use-editor.ts` | `displayScale` et `fitToViewport()` sans changer les dimensions du document. |
 | `src/types/editor.ts`, `src/lib/editor/constants.ts` | `shortLabel` des formats et `displayScale` du snapshot. |
-| `tests/e2e/flow.spec.ts` | Contrôles d’ajustement, de repli des panneaux, de non-débordement à 390/820/1440 px et de taille compacte du canvas sur mobile. |
+| `src/components/projects/SaveDialog.tsx`, `src/components/editor/ExportDialog.tsx`, `src/components/editor/PublishDialog.tsx` | Boutons d’action en icône sous `sm`, avec `aria-label` et `title` inchangés pour les E2E. |
+| `tests/e2e/flow.spec.ts` | Contrôles d’ajustement, de repli des panneaux, de non-débordement à 360/390/820/1440 px, de taille compacte du canvas et de présence des actions dans le viewport sur mobile. |
 | `src/app/(protected)/editor/meme/page.tsx` | Utilise `EditorShell`. |
 | `src/app/(protected)/editor/sticker/page.tsx` | Utilise `EditorShell`. |
 
@@ -181,12 +208,32 @@ reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvra
   `0` création, `0` projet, `0` signalement). Aucune promotion demandée ni
   effectuée.
 
+### Itération 4 (validée en local, non déployée)
+
+- Inspection Playwright temporaire (configuration, scénario et captures supprimés
+  après exécution) : à 390 × 844, 360 × 640, 430 × 932, iPhone 13 et Pixel 7, la
+  page reste à `scrollWidth = innerWidth` et aucun élément visible ne dépasse
+  horizontalement ou verticalement. Mesure initiale des actions à `x = 524`, puis
+  absence de débordement après correction ; canvas à 258/222/288 px et toolbar
+  haute de 59 px sans `scrollWidth` supérieur à `clientWidth`.
+- `npm test` : **44/44** réussis.
+- `npx tsc --noEmit` : réussi.
+- `npm run lint` : réussi sans avertissement.
+- `npm run build` : réussi avec Cache Components et Partial Prefetching actifs.
+- `npm run e2e` : **31/31** réussis en local. Le scénario 2 couvre maintenant
+  360 × 640 en plus de 390 × 844, vérifie l’absence de débordement horizontal de
+  la page et de la barre d’outils, et exige que **Ajuster à l’écran**,
+  **Enregistrer**, **Exporter** et **Publier** soient dans le viewport. Les
+  sélecteurs historiques, dont `1 / 80 éléments` à 1440 px, restent inchangés.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.
 - Les itérations 2 et 3 sont déployées et validées sur la Preview
   `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, mais non promues : la production reste sur
-  `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1.
+  `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1. L’itération 4
+  n’est pas encore déployée ; une nouvelle Preview doit être validée avant toute
+  promotion.
 - La validation de la Preview et la promotion de l’itération 1 sont consignées
   dans `docs/DEPLOYMENT.md` §6 et §10. La PR #1 `dev → main` reste ouverte et
   n’a pas été mergée ; la production a été déployée depuis `dev`.

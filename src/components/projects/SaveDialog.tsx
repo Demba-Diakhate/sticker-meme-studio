@@ -132,8 +132,13 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        <Save className="size-4" /> Enregistrer
+      <Button
+        variant="secondary"
+        aria-label="Enregistrer"
+        title="Enregistrer"
+        onClick={() => setOpen(true)}
+      >
+        <Save className="size-4" /> <span className="hidden sm:inline">Enregistrer</span>
       </Button>
 
       {open ? (

@@ -121,6 +121,17 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
       };
     });
 
+  const chromeMetrics = () =>
+    editorPage!.evaluate(() => {
+      const toolbar = document.querySelector<HTMLElement>(
+        'section[aria-label="Espace de travail"] > div:first-child > div'
+      );
+      return {
+        toolbarOverflow: toolbar ? toolbar.scrollWidth - toolbar.clientWidth : Number.POSITIVE_INFINITY,
+        pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+
   await expect
     .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
     .toBeLessThanOrEqual(1);
@@ -164,6 +175,7 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
   for (const viewport of [
     { width: 820, height: 1180 },
     { width: 390, height: 844 },
+    { width: 360, height: 640 },
   ]) {
     await editorPage.setViewportSize(viewport);
     await expect
@@ -175,11 +187,14 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
     await expect
       .poll(async () => (await stageMetrics())?.pageOverflowY ?? Number.POSITIVE_INFINITY)
       .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await chromeMetrics())?.pageOverflowX ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
     const responsiveMetrics = await stageMetrics();
     expect(responsiveMetrics!.canvasRight).toBeLessThanOrEqual(responsiveMetrics!.stageRight + 1);
     expect(responsiveMetrics!.canvasBottom).toBeLessThanOrEqual(responsiveMetrics!.stageBottom + 1);
 
-    if (viewport.width === 390) {
+    if (viewport.width <= 390) {
       // Sur téléphone, la page reste libre autour du dessin : pas de canvas pleine largeur.
       await expect
         .poll(async () => (await stageMetrics())?.canvasWidth ?? Number.POSITIVE_INFINITY)
@@ -187,9 +202,15 @@ test('2 — accès au Meme Maker', async ({ browser }) => {
       await expect
         .poll(async () => (await stageMetrics())?.canvasHeight ?? Number.POSITIVE_INFINITY)
         .toBeLessThanOrEqual(280);
+      await expect
+        .poll(async () => (await chromeMetrics())?.toolbarOverflow ?? Number.POSITIVE_INFINITY)
+        .toBeLessThanOrEqual(1);
       await expect(
         editorPage.getByRole('button', { name: 'Ajuster à l’écran' })
       ).toBeInViewport();
+      for (const name of ['Enregistrer', 'Exporter', 'Publier']) {
+        await expect(editorPage.getByRole('button', { name })).toBeInViewport();
+      }
     }
   }
 

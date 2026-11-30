@@ -36,7 +36,7 @@ function ToolButton({ label, icon: Icon, disabled, active, onClick }: ToolButton
       aria-pressed={active}
       title={label}
       className={cn(
-        'grid size-9 shrink-0 place-items-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400',
+        'grid size-8 shrink-0 sm:size-9 place-items-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400',
         active && 'bg-violet-500/20 text-violet-200 ring-1 ring-inset ring-violet-400/40'
       )}
     >
@@ -51,7 +51,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
   const isLocked = snapshot.selectedLocked;
 
   return (
-    <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/70 px-2 py-1.5 sm:flex-wrap sm:overflow-visible">
+    <div className="flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/70 px-1 py-1 sm:flex-wrap sm:gap-1 sm:overflow-visible sm:px-2 sm:py-1.5">
       <ToolButton
         label="Annuler"
         icon={Undo2}
@@ -93,7 +93,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
         />
       ) : null}
       {/* Sur téléphone, la barre défile horizontalement : garder Ajuster et le zoom au début. */}
-      <div className="order-first flex items-center gap-1 sm:order-none">
+      <div className="order-first flex items-center gap-0.5 sm:order-none sm:gap-1">
         <ToolButton
           label="Ajuster à l’écran"
           icon={Maximize2}
@@ -107,7 +107,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
           icon={ZoomOut}
           onClick={() => editor.setZoom(snapshot.zoom - 0.25)}
         />
-        <span className="min-w-12 text-center text-xs text-slate-300" aria-live="polite">
+        <span className="hidden min-w-12 text-center text-xs text-slate-300 sm:inline" aria-live="polite">
           {Math.round(snapshot.zoom * 100)} %
         </span>
         <ToolButton
@@ -116,7 +116,7 @@ export function Toolbar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
           onClick={() => editor.setZoom(snapshot.zoom + 0.25)}
         />
       </div>
-      <span className="ml-auto whitespace-nowrap px-2 text-xs text-slate-400">
+      <span className="ml-auto hidden whitespace-nowrap px-2 text-xs text-slate-400 sm:inline">
         {snapshot.objectCount} / {EDITOR_LIMITS.maxObjects} éléments
       </span>
     </div>
