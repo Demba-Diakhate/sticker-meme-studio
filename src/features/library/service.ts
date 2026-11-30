@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { io } from 'next/cache';
+import { validateCanvasDocument } from '@/lib/editor/validation';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/types/database';
 import type { CreationType } from '@/types/database';
@@ -31,6 +32,7 @@ function mapCategory(row: CategoryRow): CategoryItem {
 }
 
 function mapTemplate(row: TemplateRow): TemplateItem {
+  const document = validateCanvasDocument(row.project_data);
   return {
     id: row.id,
     title: row.title,
@@ -39,6 +41,7 @@ function mapTemplate(row: TemplateRow): TemplateItem {
     type: row.type,
     thumbnailUrl: row.thumbnail_url,
     assetUrl: row.asset_url,
+    projectData: document.ok ? document.value : null,
   };
 }
 
@@ -104,7 +107,7 @@ export async function listTemplates(query: TemplateQuery): Promise<TemplateItem[
   const supabase = await publicClient();
   let builder = supabase
     .from('templates')
-    .select('id, category_id, title, slug, description, type, thumbnail_url, asset_url, status')
+    .select('id, category_id, title, slug, description, type, thumbnail_url, asset_url, project_data, status')
     .eq('status', 'active')
     .order('title');
 

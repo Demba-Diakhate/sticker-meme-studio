@@ -16,6 +16,8 @@ export type TemplateItem = {
   type: CreationType;
   thumbnailUrl: string | null;
   assetUrl: string | null;
+  /** Document Fabric validé, quand le modèle est directement applicable. */
+  projectData: unknown | null;
 };
 
 export type CreationItem = {

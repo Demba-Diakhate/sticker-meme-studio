@@ -97,6 +97,34 @@ export type ExportImageOptions = {
   format: 'png' | 'jpeg' | 'webp';
   multiplier: number;
   transparent: boolean;
+  quality?: number;
   width?: number;
   height?: number;
+};
+
+/** Style de texte prédéfini, appliqué à partir du panneau Texte (UI_SPEC.md §8.3). */
+export type StyledTextPreset = {
+  id: string;
+  label: string;
+  fontFamily: string;
+  fontSize: number;
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  shadow?: ShadowValue | null;
+  angle?: number;
+  charSpacing?: number;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
+  textBackgroundColor?: string;
+  uppercase?: boolean;
+};
+
+/** Style de titre, sous-titre et corps (UI_SPEC.md §8.3). */
+export type DefaultTextStyle = {
+  id: 'title' | 'subtitle' | 'body';
+  label: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: 'normal' | 'bold';
 };

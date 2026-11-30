@@ -27,6 +27,7 @@ type TopBarProps = {
   onTitleChange: (value: string) => void;
   account: ReactNode;
   resize: ReactNode;
+  downloadMenu: ReactNode;
   onNewDesign: () => void;
   onOpenProjects: () => void;
   onOpenUploads: () => void;
@@ -42,6 +43,7 @@ export function TopBar({
   onTitleChange,
   account,
   resize,
+  downloadMenu,
   onNewDesign,
   onOpenProjects,
   onOpenUploads,
@@ -110,6 +112,8 @@ export function TopBar({
         </Menu>
 
         <div className="hidden shrink-0 lg:block">{resize}</div>
+
+        <div className="shrink-0">{downloadMenu}</div>
 
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip label={messages['top.undo']} shortcut="Ctrl+Z">

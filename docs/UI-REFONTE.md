@@ -375,6 +375,50 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   avaient été bloqués par l’erreur Fabric.
 - Aucune promotion ni Preview demandée pour UI-2.
 
+### UI-3 — Panneaux ✅ (local)
+
+- `src/components/editor/panels/` : sept panneaux réellement câblés sur les onglets
+  du rail et de la barre mobile — Modèles (`templates`, catégories actives, recherche),
+  Éléments (14 formes vectorielles et emojis par catégorie), Texte (styles par
+  défaut et 12 styles de meme), Importer (cache IndexedDB, 50 images maximum),
+  Arrière-plan (couleurs unies et transparence), Outils (contour sticker,
+  retournement, remplacement d'image ; suppression d'arrière-plan et recadrage
+  explicitement désactivés) et Projets (projets Supabase de l'utilisateur,
+  recherche, ouverture, renommage et suppression). Les états vides distinguent
+  désormais « aucun texte », « aucune image » et « aucun projet ».
+- `src/lib/editor/shapes.ts` et `src/lib/editor/validation.ts` : tracés des formes
+  intégrés, validation des dimensions 50–4096 px et des chemins `Path` ; la liste
+  blanche de sérialisation inclut `paintFirst`. Deux tests unitaires supplémentaires
+  portent la suite de **44/44 à 46/46**.
+- `src/hooks/use-editor.ts` : nouvelles commandes (`addStyledText`, `addEmoji`,
+  `addShape`, `replaceSelectedImage`, `resizeDocument`, `flipSelected`,
+  `updateSelected`, `loadDocument`, `clearCanvas`) sans déplacer la logique Fabric
+  hors du hook unique.
+- `src/features/library/service.ts` : `project_data` des modèles validé par
+  `validateCanvasDocument()` avant exposition au panneau Modèles. Aucun modèle ni
+  sticker fictif n'est ajouté.
+- `src/components/editor/shell/ResizeMenu.tsx` : formats historiques et taille
+  personnalisée 50–4096 px avec cadenas de proportions et adaptation du contenu.
+  `src/components/editor/shell/DownloadMenu.tsx` : types PNG/JPG/WebP/WhatsApp/
+  Telegram, échelle ×0,5–×4 plafonnée à 4096 px, qualité conditionnelle, fond
+  transparent, compression vers une cible de poids, estimation après 300 ms,
+  copie, filigrane réel uniquement sur les exports génériques et nom de fichier
+  normalisé. Le déclencheur « Télécharger » est distinct du bouton « Exporter ».
+- `src/config/messages.fr.ts` : tous les nouveaux libellés visibles sont
+  centralisés ; les sélecteurs E2E historiques restent inchangés et uniques.
+- Contrôle navigateur temporaire (configuration, scénario et compte supprimés
+  après exécution) : ouverture des sept panneaux, popovers Télécharger et
+  Redimensionner, absence de débordement horizontal à 320, 390, 820, 1440 et
+  2560 px, feuille mobile « Créer » toujours ouvrable, aucun `pageerror`. La
+  vérification a fait corriger l'état vide « Aucun texte » qui apparaissait à tort
+  dans Images et Projets, le libellé « projets.empty », les options d'échelle et
+  de filigrane du panneau Télécharger, ainsi que deux boutons désactivés qui
+  portaient encore un `onClick` mort.
+- Vérifications réellement exécutées sur l'état final : `npx tsc --noEmit` réussi,
+  `npm run lint` sans erreur ni avertissement, `npm test` **46/46**,
+  `npm run build` réussi, `npm run e2e` **31/31** en local.
+- Aucune promotion ni Preview demandée pour UI-3.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

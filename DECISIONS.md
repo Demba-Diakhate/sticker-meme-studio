@@ -11,9 +11,10 @@
 | Périmètre | **P0 + P1 + P2** retenus : toute la spécification, y compris packs ZIP/multipage, thème sombre manuel, Web Share, aperçu conversation, filtres et effets avancés. |
 | Routes | `/modeles`, `/modeles/[slug]` et `/editeur` deviennent les routes canoniques. `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]`, `/editor/meme` et `/editor/sticker` restent des alias fonctionnels. |
 | Données | Supabase Auth/RLS/API reste la source de vérité. IndexedDB sert uniquement de cache local et de préférences. Aucun mode « sans compte » fictif n’est introduit : les textes de la spec concernant les projets locaux sont adaptés aux projets privés réels. |
-| E2E | Les sélecteurs sont alignés sur `UI_SPEC.md` (section 26). Cette décision remplace la règle historique qui imposait de préserver `Meme Maker`, `Zone de dessin`, `Exporter`, etc. |
+| E2E | Les sélecteurs historiques (`Meme Maker`, `Zone de dessin`, `Exporter`, etc.) restent prioritaires jusqu'aux lots UI-5/UI-6, où les libellés et parcours seront alignés sur `UI_SPEC.md` (section 26). Les textes visibles viennent exclusivement de `src/config/messages.fr.ts`. |
 | Roadmap | Une seule Phase 9 `🟡 EN COURS` est ouverte. La Phase 8 n’est pas rouverte. |
 | Production | Aucune promotion sans demande explicite. La production reste sur `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7` (itération 1 de la refonte). |
+| Livraison partielle | Le périmètre P0 + P1 + P2 reste validé, mais les lots UI-0 à UI-3 ne livrent ni packs ZIP/multipage, ni thème sombre manuel, ni filtres et effets avancés. Ces éléments ne sont pas simulés tant qu'ils ne sont pas réellement implémentés et vérifiés. |
 
 ## 2. Dépendances ajoutées
 
@@ -24,7 +25,7 @@ Toutes les versions sont vérifiées sur le registre public le 2026-11-30 ; aucu
 | `@radix-ui/react-*` | MIT | Active (dernières publications octobre 2026) | Popover, DropdownMenu, Tooltip, Dialog, Tabs, Slider, Switch, ScrollArea, Select. |
 | `zustand` | MIT (`5.1.0`) | Active | Store UI hors rendering (`mode`, onglet, panneau, sélection résumée, zoom, états de transformation). |
 | `idb-keyval` | Apache-2.0 (`6.3.0`) | Actif | Cache local des vignettes et des fichiers importés, préférences hors `localStorage` quand disponible. Attribution conservée dans `package.json` et ce document. |
-| `fflate` | MIT (`0.8.3`) | Actif | Génération des ZIP de packs de stickers, à la place de `jszip` (licence duale `(MIT OU GPL-3.0-or-later)` etbundle plus lourd). |
+| `fflate` | MIT (`0.8.3`) | Actif | Réservé à la génération des ZIP de packs de stickers, à la place de `jszip` (licence duale `(MIT OU GPL-3.0-or-later)` et bundle plus lourd) ; non encore utilisé dans les lots UI-0 à UI-3. |
 | `lucide-react` | **ISC** (pas MIT) | Très active | Icônes ; version installée initialement `1.82.0`. |
 
 `vaul` n’est pas retenu : sa licence est MIT mais sa maintenance a ralenti (dernière publication 1.1.2 en décembre 2024). Les feuilles du bas sont implémentées avec Radix Dialog + gestes locaux, conformément à la section 16 de la spec, avec `aria-modal="false"` pour les feuilles non modales.
@@ -37,7 +38,7 @@ La liste de la section 12.2 contient 19 familles. Vérification dans le dépôt 
 - **Apache License 2.0** : **Luckiest Guy** et **Permanent Marker**. L’affirmation « Toutes en licence ouverte (OFL) » de la spec est donc inexacte pour ces deux familles.
 - **DM Serif Display** conserve un *Reserved Font Name* « Source » dans son OFL.
 
-Choix : `next/font/google` avec `subsets: ['latin', 'latin-ext']`, `display: 'swap'` et `preload: false`. Seule Inter est chargée globalement dans le layout racine ; les autres familles sont chargées à la demande via `document.fonts.load()` au moment où une ligne ou un style devient visible, puis le canvas est redessiné. Les textes de licence sont conservés dans `docs/licenses/`.
+Choix final retenu en UI-0 et confirmé en UI-2/UI-3 : seule **Inter** est chargée globalement via `next/font/google` (`latin`, `latin-ext`, `display: 'swap'`, `preload: false`) ; les 18 autres familles ne sont pas auto-hébergées et aucun `document.fonts.load()` n'est effectué. Les styles de texte proposés par l'éditeur utilisent `SELECTION_FONT_FAMILIES` (`Impact`, `Arial`, `Georgia`, `Comic Sans MS`), c'est-à-dire des familles système disponibles sans téléchargement ni licence à redistribuer. L'alternative initialement envisagée (chargement à la demande des familles OFL) n'est donc pas livrée.
 
 ## 4. Contraintes officielles des plateformes
 
@@ -69,4 +70,8 @@ Presets retenus dans l’éditeur :
 - En UI-2, les poignées Fabric sont configurées sur chaque instance et sur la sélection active, jamais sur `FabricObject.prototype` : Fabric 7.4.0 crée les contrôles par objet, et une configuration globale empêchait l'initialisation du canvas (`reading 'tl'`).
 - En UI-2, les guides magnétiques utilisent un seuil de 6 px souris / 10 px tactile et sont désactivés avec Ctrl/⌘ ; la mini-barre est masquée par CSS pendant les transformations afin d'éviter un `setState` synchrone dans un effet.
 - En UI-2, la pipette du sélecteur de couleur est rendue en permanence pour éviter une divergence d'hydratation SSR/client ; un clic sans API `EyeDropper` est un no-op.
-- Aucune donnée fictive : les modèles affichés viennent de la table `templates` active et les stickers de `content/stickers.json`, avec licence et source renseignées.
+- Aucune donnée fictive : les modèles affichés viennent de la table `templates` active ; le panneau Éléments propose 14 tracés vectoriels générés par `src/lib/editor/shapes.ts` et des emojis Unicode réels. Le fichier `content/stickers.json` n'existe pas dans le dépôt et aucun sticker prétendu n'est affiché.
+- En UI-3, les imports sont conservés dans IndexedDB (`idb-keyval`, 50 maximum) uniquement comme cache local ; les projets restent sauvegardés côté serveur via Supabase. Les outils non implémentés (suppression d'arrière-plan par IA, recadrage) sont désactivés et signalés comme tels, sans bouton factice.
+- En UI-3, le panneau Télécharger applique la section 15 : échelle ×0,5 à ×4 plafonnée à 4096 px, qualité masquée pour PNG, filigrane réel ajouté par redessin du canvas pour les exports génériques uniquement (jamais les stickers), compression avec cible de poids et nom `slug-AAAAMMJJ-HHMM.ext`. Le bouton « Exporter » historique reste inchangé afin de préserver les E2E.
+- En UI-3, le panneau Redimensionner accepte 50–4096 px avec cadenas de proportions et adaptation du contenu ; les formats historiques restent sélectionnables dans `FormatMenu`. `ResizeMenu` ne modifie que les dimensions du document, pas l'échelle d'affichage.
+- En UI-3, les sélecteurs E2E historiques (`Bibliothèque`, `Panneau de création`, `Propriétés`, `Ajuster à l'écran`, `Portrait`, `Nouveau texte`, `Ajouter le texte`, `1 / 80 éléments`, `Enregistrer`, `Exporter`, `Publier`) restent uniques et fonctionnels ; le nouveau déclencheur « Télécharger » porte `aria-label="Télécharger"`.

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveExportMultiplier } from './export.ts';
+import { createShapePath, SHAPE_KINDS } from './shapes.ts';
 import {
+  validateCanvasDimensions,
   validateCanvasDocument,
   validateColor,
   validateDimensions,
@@ -53,6 +55,27 @@ test('validateDimensions borne la taille du canvas et des images', () => {
   assert.equal(validateDimensions(32, 100).ok, false);
   assert.equal(validateDimensions(5000, 100).ok, false);
   assert.equal(validateDimensions(Number.NaN, 100).ok, false);
+});
+
+test('validateCanvasDimensions borne les documents à 50–4096 pixels', () => {
+  assert.equal(validateCanvasDimensions(50, 4096).ok, true);
+  assert.equal(validateCanvasDimensions(49, 100).ok, false);
+  assert.equal(validateCanvasDimensions(100, 4097).ok, false);
+});
+
+test('les tracés des formes intégrées restent valides dans un document', () => {
+  for (const kind of SHAPE_KINDS) {
+    const path = createShapePath(kind);
+    if (path.length === 0) continue;
+    const document = validDocument();
+    document.objects = [
+      { type: 'Path', left: 10, top: 10, width: 100, height: 100, fill: '#FF0000', path },
+    ];
+    assert.equal(validateCanvasDocument(document).ok, true, `forme ${kind}`);
+  }
+  const hostile = validDocument();
+  hostile.objects = [{ type: 'Path', path: [['M', 0, 0], ['L', 99999, 0]] }];
+  assert.equal(validateCanvasDocument(hostile).ok, false);
 });
 
 test('validateRemoteImageUrl refuse tout ce qui n’est pas une URL HTTPS publique', () => {

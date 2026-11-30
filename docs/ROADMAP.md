@@ -379,7 +379,7 @@ production ; contrôles non exécutés explicitement documentés.
 - [x] **UI-0 — Fondations** : `src/styles/tokens.css`, `@theme` Tailwind, Inter via `next/font`, `src/config/messages.fr.ts`, `useBreakpoint`, primitives Radix dans `src/components/ui/`. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
 - [x] **UI-1 — Coquille bureau** : grille 72/360, barre supérieure 56, rail à sept onglets, panneau repliable, espace de travail, barre du bas 44, zoom et panoramique. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
 - [x] **UI-2 — Canvas et sélection** : poignées Fabric, guides magnétiques, barre contextuelle, mini-barre, popovers couleur/police/espacement/effets/position/transparence. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
-- [ ] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger.
+- [x] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
 - [ ] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact.
 - [ ] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés.
 - [ ] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction.
@@ -389,7 +389,7 @@ production ; contrôles non exécutés explicitement documentés.
 - Routes canoniques : `/modeles`, `/modeles/[slug]`, `/editeur`. Alias fonctionnels : `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]`, `/editor/meme`, `/editor/sticker`.
 - `/editeur` doit lire `searchParams` dans un Client Component placé derrière `<Suspense>` ; le fallback reste non interactif.
 - `/editeur` est ajouté aux préfixes protégés et à `robots.ts` ; `/modeles/[slug]` reçoit la même vérification d’existence dans le proxy que `/meme/[slug]`.
-- Les sélecteurs E2E sont alignés sur `UI_SPEC.md` (décision enregistrée dans `DECISIONS.md`) ; les textes viennent exclusivement de `src/config/messages.fr.ts`.
+- Les sélecteurs E2E historiques restent prioritaires jusqu'aux lots UI-5/UI-6, où ils seront alignés sur `UI_SPEC.md` (décision corrigée dans `DECISIONS.md`) ; les textes viennent exclusivement de `src/config/messages.fr.ts`.
 - Aucune promotion en production sans accord explicite ; une Preview doit être validée avant toute promotion.
 
 ### Critères de sortie

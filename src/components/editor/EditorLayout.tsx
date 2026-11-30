@@ -23,24 +23,29 @@ import { EditorCanvas } from './EditorCanvas';
 import { ExportDialog } from './ExportDialog';
 import { FormatMenu } from './FormatMenu';
 import { History } from './History';
-import { ImageControls } from './ImageControls';
 import { PublishDialog } from './PublishDialog';
 import { Layers } from './Layers';
 import { Properties } from './Properties';
-import { ShapeControls } from './ShapeControls';
-import { Sidebar } from './Sidebar';
-import { TextControls } from './TextControls';
 import { Toolbar } from './Toolbar';
+import { BackgroundPanel } from './panels/BackgroundPanel';
+import { ElementsPanel } from './panels/ElementsPanel';
+import { ProjectsPanel } from './panels/ProjectsPanel';
+import { TemplatesPanel } from './panels/TemplatesPanel';
+import { TextPanel } from './panels/TextPanel';
+import { ToolsPanel } from './panels/ToolsPanel';
+import { UploadPanel } from './panels/UploadPanel';
 import { BottomBar } from './shell/BottomBar';
 import { ContextBar } from './shell/ContextBar';
+import { DownloadMenu } from './shell/DownloadMenu';
 import { ResizeMenu } from './shell/ResizeMenu';
 import { SelectionOverlay } from './shell/SelectionOverlay';
 import { TopBar } from './shell/TopBar';
 import { SaveDialog } from '@/components/projects/SaveDialog';
 import { Dialog } from '@/components/ui/Dialog';
 import { messages } from '@/config/messages.fr.ts';
-import { useEditorUi } from '@/features/editor/ui-store.ts';
+import { useEditorUi, type EditorTab } from '@/features/editor/ui-store.ts';
 import { useEditor } from '@/hooks/use-editor';
+import { downloadDataUrl } from '@/lib/download/data-url.ts';
 import { cn } from '@/lib/utils/cn';
 import type { EditorMode } from '@/types/editor';
 
@@ -68,29 +73,29 @@ const RAIL_ITEMS: RailItem[] = [
     id: 'templates',
     label: messages['nav.templates'],
     legacyLabel: 'Bibliothèque',
-    target: 'section-format',
+    target: 'panel-templates',
     icon: LayoutTemplate,
   },
-  { id: 'elements', label: messages['nav.elements'], target: 'section-shape', icon: Shapes },
+  { id: 'elements', label: messages['nav.elements'], target: 'panel-elements', icon: Shapes },
   {
     id: 'text',
     label: messages['nav.text'],
     legacyLabel: 'Texte et emojis',
-    target: 'section-text',
+    target: 'panel-text',
     icon: Type,
   },
-  { id: 'uploads', label: messages['nav.uploads'], target: 'section-image', icon: Upload },
+  { id: 'uploads', label: messages['nav.uploads'], target: 'panel-uploads', icon: Upload },
   {
     id: 'background',
     label: messages['nav.background'],
-    target: 'section-format',
+    target: 'panel-background',
     icon: PaintBucket,
   },
-  { id: 'tools', label: messages['nav.tools'], target: 'section-shape', icon: WandSparkles },
+  { id: 'tools', label: messages['nav.tools'], target: 'panel-tools', icon: WandSparkles },
   {
     id: 'projects',
     label: messages['nav.projects'],
-    target: 'section-format',
+    target: 'panel-projects',
     icon: FolderOpen,
   },
 ];
@@ -130,7 +135,8 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
   const { fitToViewport } = editor;
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [libraryTarget, setLibraryTarget] = useState('section-format');
+  const [libraryTarget, setLibraryTarget] = useState('panel-templates');
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('properties');
   const [projectTitle, setProjectTitle] = useState('');
@@ -140,7 +146,9 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
 
   const panelCollapsed = useEditorUi((state) => state.panelCollapsed);
   const toggleCollapsed = useEditorUi((state) => state.togglePanel);
+  const activeTab = useEditorUi((state) => state.activeTab);
   const openTab = useEditorUi((state) => state.openTab);
+  const leftTab: EditorTab = activeTab ?? 'templates';
 
   const leftOpen = (mobilePanel === 'create' || libraryOpen) && !panelCollapsed;
   const rightOpen =
@@ -178,6 +186,12 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [fitToViewport, editor.snapshot.ready, editor.snapshot.width, editor.snapshot.height]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -270,6 +284,7 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     if (leftOpen && libraryTarget === target) {
       setLibraryOpen(false);
       setMobilePanel(null);
+      openTab(null);
       return;
     }
     setLibraryTarget(target);
@@ -296,7 +311,18 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     setMobilePanel(next);
     setLibraryOpen(next === 'create');
     setInspectorOpen(next !== null && next !== 'create');
-    if (next && next !== 'create') setInspectorTab(next);
+    if (next === 'create') {
+      openTab(leftTab);
+      setLibraryTarget(`panel-${leftTab}`);
+    } else if (next) {
+      setInspectorTab(next);
+    }
+  }
+
+  function newDesign() {
+    editor.clearCanvas();
+    setProjectTitle('');
+    setActiveProjectId(null);
   }
 
   function downloadImage() {
@@ -306,13 +332,44 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
       transparent: editor.snapshot.transparent || mode === 'sticker',
     });
     if (!dataUrl) return;
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `meme-studio-${Date.now()}.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    downloadDataUrl(dataUrl, `meme-studio-${Date.now()}.png`);
     setNotice(messages['export.downloaded']);
+  }
+
+  function renderLeftPanel() {
+    switch (leftTab) {
+      case 'templates':
+        return (
+          <TemplatesPanel
+            editor={editor}
+            mode={mode}
+            onNotice={setNotice}
+          />
+        );
+      case 'elements':
+        return <ElementsPanel editor={editor} />;
+      case 'text':
+        return <TextPanel editor={editor} />;
+      case 'uploads':
+        return <UploadPanel editor={editor} onNotice={setNotice} />;
+      case 'background':
+        return <BackgroundPanel editor={editor} mode={mode} />;
+      case 'tools':
+        return <ToolsPanel editor={editor} onNotice={setNotice} />;
+      case 'projects':
+        return (
+          <ProjectsPanel
+            editor={editor}
+            activeProjectId={activeProjectId}
+            onTitleChange={setProjectTitle}
+            onActiveProjectChange={setActiveProjectId}
+            onNotice={setNotice}
+            onNewDesign={newDesign}
+          />
+        );
+      default:
+        return null;
+    }
   }
 
   return (
@@ -326,13 +383,18 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
         title={projectTitle}
         onTitleChange={setProjectTitle}
         account={account}
-        resize={<ResizeMenu editor={editor} mode={mode} />}
-        onNewDesign={() => {
-          editor.clearCanvas();
-          setProjectTitle('');
-        }}
-        onOpenProjects={() => toggleLibrary('section-format', 'projects')}
-        onOpenUploads={() => toggleLibrary('section-image', 'uploads')}
+        resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />}
+        downloadMenu={
+          <DownloadMenu
+            editor={editor}
+            mode={mode}
+            title={projectTitle}
+            onNotice={setNotice}
+          />
+        }
+        onNewDesign={newDesign}
+        onOpenProjects={() => toggleLibrary('panel-projects', 'projects')}
+        onOpenUploads={() => toggleLibrary('panel-uploads', 'uploads')}
         onDownload={downloadImage}
         onShortcuts={() => setShortcutsOpen(true)}
       />
@@ -371,7 +433,7 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <p className="text-2xs font-semibold uppercase tracking-widest text-primary">
-                {messages['nav.templates']}
+                {RAIL_ITEMS.find((item) => item.id === leftTab)?.label ?? messages['nav.templates']}
               </p>
               <h2 className="text-base font-semibold">{messages['create.title']}</h2>
             </div>
@@ -380,6 +442,7 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
               onClick={() => {
                 setMobilePanel(null);
                 setLibraryOpen(false);
+                openTab(null);
               }}
               aria-label={messages['common.close']}
               className="rounded-md p-2 hover:bg-surface-hover lg:hidden"
@@ -388,19 +451,8 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
             </button>
           </div>
 
-          <div className="space-y-4">
-            <div id="section-format" className={SECTION}>
-              <Sidebar editor={editor} mode={mode} />
-            </div>
-            <div id="section-text" className={SECTION}>
-              <TextControls editor={editor} />
-            </div>
-            <div id="section-shape" className={SECTION}>
-              <ShapeControls editor={editor} />
-            </div>
-            <div id="section-image" className={SECTION}>
-              <ImageControls editor={editor} />
-            </div>
+          <div id={libraryTarget} className={cn(SECTION, 'min-w-0')}>
+            {renderLeftPanel()}
           </div>
 
           <button
@@ -453,7 +505,7 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
 
           <ContextBar
             editor={editor}
-            resize={<ResizeMenu editor={editor} mode={mode} />}
+            resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />}
           />
 
           {editor.snapshot.error ? (
@@ -503,7 +555,7 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
             <BottomBar
               editor={editor}
               onShortcuts={() => setShortcutsOpen(true)}
-              onTogglePanel={() => toggleLibrary('section-format', 'templates')}
+              onTogglePanel={() => toggleLibrary('panel-templates', 'templates')}
             />
           </div>
         </section>

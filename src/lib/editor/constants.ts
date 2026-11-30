@@ -1,5 +1,10 @@
 import { messages } from '../../config/messages.fr.ts';
-import type { EditorFormat, EditorMode } from '@/types/editor';
+import type {
+  DefaultTextStyle,
+  EditorFormat,
+  EditorMode,
+  StyledTextPreset,
+} from '@/types/editor';
 
 /** Version du document applicatif, distincte de la version interne de Fabric.js. */
 export const EDITOR_DOCUMENT_VERSION = 1;
@@ -58,6 +63,7 @@ export const EDITOR_LIMITS = {
   maxImageBytes: 8 * 1024 * 1024,
   maxImageDimension: 4096,
   minDimension: 64,
+  minCanvasDimension: 50,
   maxDimension: 4096,
   minZoom: 0.1,
   maxZoom: 8,
@@ -78,6 +84,7 @@ export const ALLOWED_OBJECT_TYPES = [
   'Text',
   'FabricImage',
   'Image',
+  'Path',
 ] as const;
 
 /**
@@ -173,6 +180,175 @@ export const ALLOWED_OBJECT_PROPERTIES = [
 ] as const;
 
 export const EMOJI_CHOICES = ['😀', '😂', '🥳', '😎', '🤯', '🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉'] as const;
+
+export const EMOJI_SECTIONS: ReadonlyArray<{
+  id: 'emotions' | 'animals' | 'reactions';
+  label: string;
+  emojis: readonly string[];
+}> = [
+  {
+    id: 'emotions',
+    label: messages['shape.emotions'],
+    emojis: ['😀', '😂', '🥳', '😎', '🤯', '😍', '😭', '😡', '🤔', '🥰'],
+  },
+  {
+    id: 'animals',
+    label: messages['shape.animals'],
+    emojis: ['🐶', '🐱', '🦊', '🐼', '🐸', '🦄', '🐝', '🦋', '🐙', '🐻'],
+  },
+  {
+    id: 'reactions',
+    label: messages['shape.reactions'],
+    emojis: ['🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉', '👏', '💯', '😱'],
+  },
+];
+
+export const DEFAULT_TEXT_STYLES: readonly DefaultTextStyle[] = [
+  {
+    id: 'title',
+    label: messages['text.style.title'],
+    fontFamily: 'Arial',
+    fontSize: 64,
+    fontWeight: 'bold',
+  },
+  {
+    id: 'subtitle',
+    label: messages['text.style.subtitle'],
+    fontFamily: 'Arial',
+    fontSize: 36,
+    fontWeight: 'bold',
+  },
+  {
+    id: 'body',
+    label: messages['text.style.body'],
+    fontFamily: 'Arial',
+    fontSize: 20,
+    fontWeight: 'normal',
+  },
+];
+
+/**
+ * Styles de meme de la spec. Les polices propriétaires citées dans le document
+ * sont remplacées par des familles système réellement disponibles (voir DECISIONS.md).
+ */
+export const MEME_TEXT_STYLES: readonly StyledTextPreset[] = [
+  {
+    id: 'classic',
+    label: messages['text.style.classic'],
+    fontFamily: 'Impact',
+    fontSize: 96,
+    fill: '#FFFFFF',
+    stroke: '#000000',
+    strokeWidth: 8,
+    uppercase: true,
+  },
+  {
+    id: 'yellow',
+    label: messages['text.style.yellow'],
+    fontFamily: 'Impact',
+    fontSize: 96,
+    fill: '#FFD400',
+    stroke: '#000000',
+    strokeWidth: 8,
+    uppercase: true,
+  },
+  {
+    id: 'panel',
+    label: messages['text.style.panel'],
+    fontFamily: 'Arial',
+    fontSize: 56,
+    fontWeight: 'bold',
+    fill: '#111111',
+    textBackgroundColor: '#FFFFFF',
+  },
+  {
+    id: 'comics',
+    label: messages['text.style.comics'],
+    fontFamily: 'Impact',
+    fontSize: 88,
+    fill: '#FFE600',
+    stroke: '#1A1A1A',
+    strokeWidth: 6,
+    shadow: { color: '#1A1A1A', blur: 0, offsetX: 6, offsetY: 6 },
+  },
+  {
+    id: 'neon',
+    label: messages['text.style.neon'],
+    fontFamily: 'Arial',
+    fontSize: 80,
+    fontWeight: 'bold',
+    fill: '#FFFFFF',
+    stroke: '#FF2BD6',
+    strokeWidth: 2,
+    shadow: { color: '#FF2BD6', blur: 18, offsetX: 0, offsetY: 0 },
+  },
+  {
+    id: 'retro',
+    label: messages['text.style.retro'],
+    fontFamily: 'Impact',
+    fontSize: 88,
+    fill: '#FF6B35',
+    stroke: '#FFFFFF',
+    strokeWidth: 5,
+    shadow: { color: '#1B1B3A', blur: 0, offsetX: 5, offsetY: 5 },
+  },
+  {
+    id: 'graffiti',
+    label: messages['text.style.graffiti'],
+    fontFamily: 'Impact',
+    fontSize: 80,
+    fill: '#7CFF6B',
+    stroke: '#1A1A1A',
+    strokeWidth: 4,
+    angle: -4,
+  },
+  {
+    id: 'sticker',
+    label: messages['text.style.sticker'],
+    fontFamily: 'Arial',
+    fontSize: 80,
+    fontWeight: 'bold',
+    fill: '#1A1A1A',
+    stroke: '#FFFFFF',
+    strokeWidth: 14,
+    shadow: { color: 'rgba(0,0,0,.25)', blur: 8, offsetX: 0, offsetY: 4 },
+  },
+  {
+    id: 'handwritten',
+    label: messages['text.style.handwritten'],
+    fontFamily: 'Comic Sans MS',
+    fontSize: 88,
+    fontWeight: 'bold',
+    fill: '#111111',
+  },
+  {
+    id: 'elegant',
+    label: messages['text.style.elegant'],
+    fontFamily: 'Georgia',
+    fontSize: 72,
+    fontWeight: 'bold',
+    fontStyle: 'italic',
+    fill: '#111111',
+  },
+  {
+    id: 'minimal',
+    label: messages['text.style.minimal'],
+    fontFamily: 'Arial',
+    fontSize: 40,
+    fill: '#111111',
+    charSpacing: 20,
+    uppercase: true,
+  },
+  {
+    id: 'bubble',
+    label: messages['text.style.bubble'],
+    fontFamily: 'Arial',
+    fontSize: 48,
+    fontWeight: 'bold',
+    fill: '#FFFFFF',
+    textBackgroundColor: '#F43F7A',
+  },
+];
 
 /** Paliers de taille de police de la barre contextuelle (UI_SPEC.md §11.2). */
 export const FONT_SIZE_STEPS = [
