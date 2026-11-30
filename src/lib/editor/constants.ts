@@ -59,8 +59,8 @@ export const EDITOR_LIMITS = {
   maxImageDimension: 4096,
   minDimension: 64,
   maxDimension: 4096,
-  minZoom: 0.25,
-  maxZoom: 4,
+  minZoom: 0.1,
+  maxZoom: 8,
   maxRemoteUrlLength: 2048,
   maxTextLength: 500,
   maxJsonLength: 8 * 1024 * 1024,
@@ -173,6 +173,39 @@ export const ALLOWED_OBJECT_PROPERTIES = [
 ] as const;
 
 export const EMOJI_CHOICES = ['😀', '😂', '🥳', '😎', '🤯', '🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉'] as const;
+
+/** Paliers de taille de police de la barre contextuelle (UI_SPEC.md §11.2). */
+export const FONT_SIZE_STEPS = [
+  6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96, 112, 128, 144,
+  176, 224, 288, 400, 560, 800,
+] as const;
+
+/**
+ * Polices système sûres et réellement disponibles : aucun fichier de police
+ * non licencié n'est embarqué. L'auto-hébergement OFL est arbitré au lot UI-3.
+ */
+export const SELECTION_FONT_FAMILIES = [
+  'Arial',
+  'Impact',
+  'Georgia',
+  'Trebuchet MS',
+  'Verdana',
+  'Times New Roman',
+  'Courier New',
+  'Comic Sans MS',
+] as const;
+
+/** Palette exacte de la spec, lignées dans l'ordre (UI_SPEC.md §12.1). */
+export const COLOR_PALETTE_ROWS = [
+  ['#FFFFFF', '#F4F5F7', '#C9CED8', '#9AA1B0', '#6B7385', '#343A4D', '#14172A', '#000000'],
+  ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#007AFF', '#5856D6', '#FF2D92'],
+  ['#FFD3D0', '#FFE5C2', '#FFF3B8', '#CFF3D8', '#BDF2EE', '#BFDDFF', '#D5D4F7', '#FFC2DE'],
+  ['#B3261E', '#B25E00', '#8F7600', '#1E7B3A', '#00756F', '#0050B3', '#3B3A99', '#A8185F'],
+  ['#FF8A80', '#FFB74D', '#FFE066', '#81C995', '#5DD6CF', '#6CB2FF', '#A5A3F0', '#FF85BC'],
+  ['#FFF0F5', '#FFB3CE', '#FF5C93', '#F43F7A', '#D92B66', '#B01F52', '#FFD400', '#7CFF6B'],
+] as const;
+
+export const DEFAULT_COLOR_PALETTE: readonly string[] = COLOR_PALETTE_ROWS.flat();
 
 /** Cible de partage WhatsApp : PNG carré transparent. */
 export const WHATSAPP_STICKER_SIZE = 512;

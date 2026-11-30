@@ -65,4 +65,8 @@ Presets retenus dans l’éditeur :
 - Les noms de projets et les titres restent plafonnés à 80 caractères.
 - La sauvegarde automatique est limitée à une fois par seconde, après la fin de l'action. Tant qu'elle n'a pas eu lieu, la barre supérieure affiche « Prêt à enregistrer », jamais « Enregistré sur cet appareil ».
 - En UI-1, les actions `Enregistrer`, `Exporter` et `Publier` restent dans la barre d'actions historique pour éviter les doublons de sélecteurs ; les libellés spec « Partager » / « Télécharger » et les raccourcis clavier globaux sont alignés aux lots UI-5/UI-6.
+- En UI-2, seules des polices système sûres sont proposées (`SELECTION_FONT_FAMILIES`) : aucune police OFL auto-hébergée, aucun regroupement d'objets et aucune suppression d'arrière-plan par IA n'est introduite.
+- En UI-2, les poignées Fabric sont configurées sur chaque instance et sur la sélection active, jamais sur `FabricObject.prototype` : Fabric 7.4.0 crée les contrôles par objet, et une configuration globale empêchait l'initialisation du canvas (`reading 'tl'`).
+- En UI-2, les guides magnétiques utilisent un seuil de 6 px souris / 10 px tactile et sont désactivés avec Ctrl/⌘ ; la mini-barre est masquée par CSS pendant les transformations afin d'éviter un `setState` synchrone dans un effet.
+- En UI-2, la pipette du sélecteur de couleur est rendue en permanence pour éviter une divergence d'hydratation SSR/client ; un clic sans API `EyeDropper` est un no-op.
 - Aucune donnée fictive : les modèles affichés viennent de la table `templates` active et les stickers de `content/stickers.json`, avec licence et source renseignées.

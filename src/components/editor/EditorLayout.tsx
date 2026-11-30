@@ -32,7 +32,9 @@ import { Sidebar } from './Sidebar';
 import { TextControls } from './TextControls';
 import { Toolbar } from './Toolbar';
 import { BottomBar } from './shell/BottomBar';
+import { ContextBar } from './shell/ContextBar';
 import { ResizeMenu } from './shell/ResizeMenu';
+import { SelectionOverlay } from './shell/SelectionOverlay';
 import { TopBar } from './shell/TopBar';
 import { SaveDialog } from '@/components/projects/SaveDialog';
 import { Dialog } from '@/components/ui/Dialog';
@@ -147,6 +149,10 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     mobilePanel === 'properties' || mobilePanel === 'layers' || mobilePanel === 'history'
       ? mobilePanel
       : inspectorTab;
+  const canvasDisplayWidth =
+    editor.snapshot.width * editor.snapshot.zoom * editor.snapshot.displayScale;
+  const canvasDisplayHeight =
+    editor.snapshot.height * editor.snapshot.zoom * editor.snapshot.displayScale;
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -172,6 +178,87 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [fitToViewport, editor.snapshot.ready, editor.snapshot.width, editor.snapshot.height]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (shortcutsOpen || document.querySelector('[role="dialog"]')) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+      const modifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      const inCanvas =
+        target === document.body ||
+        target?.tagName === 'CANVAS' ||
+        Boolean(target?.closest('[data-testid="canvas-stage"]'));
+
+      if (event.key === 'Escape' && inCanvas) {
+        editor.clearSelection();
+        return;
+      }
+      if (modifier && key === 'a') {
+        event.preventDefault();
+        editor.selectAll();
+        return;
+      }
+      if (modifier && key === '0') {
+        event.preventDefault();
+        editor.fitToViewport();
+        return;
+      }
+      if (modifier && key === '1') {
+        event.preventDefault();
+        editor.setZoom(1);
+        return;
+      }
+      if (inCanvas && event.key === 'Tab') {
+        event.preventDefault();
+        editor.selectNext(event.shiftKey ? 'previous' : 'next');
+        return;
+      }
+      if (inCanvas && event.key.startsWith('Arrow')) {
+        const step = event.shiftKey ? 10 : 1;
+        const deltas: Record<string, [number, number]> = {
+          ArrowLeft: [-step, 0],
+          ArrowRight: [step, 0],
+          ArrowUp: [0, -step],
+          ArrowDown: [0, step],
+        };
+        const delta = deltas[event.key];
+        if (delta) {
+          event.preventDefault();
+          editor.nudgeSelected(delta[0], delta[1]);
+        }
+        return;
+      }
+      if (inCanvas && event.key === 'Enter' && !target?.closest('button')) {
+        event.preventDefault();
+        editor.editSelectedText();
+        return;
+      }
+      if (modifier && !inCanvas) return;
+      if (modifier && key === 'b' && inCanvas) {
+        event.preventDefault();
+        editor.updateSelected({
+          fontWeight: editor.snapshot.selectedFontWeight === 'bold' ? 'normal' : 'bold',
+        });
+      } else if (modifier && key === 'i' && inCanvas) {
+        event.preventDefault();
+        editor.updateSelected({
+          fontStyle: editor.snapshot.selectedFontStyle === 'italic' ? 'normal' : 'italic',
+        });
+      } else if (modifier && key === 'u' && inCanvas) {
+        event.preventDefault();
+        editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
+      } else if (modifier && event.shiftKey && key === 'x' && inCanvas) {
+        event.preventDefault();
+        editor.updateSelected({ linethrough: !editor.snapshot.selectedLinethrough });
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editor, shortcutsOpen]);
 
   function jumpTo(target: string) {
     requestAnimationFrame(() => {
@@ -364,6 +451,11 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
             </div>
           </div>
 
+          <ContextBar
+            editor={editor}
+            resize={<ResizeMenu editor={editor} mode={mode} />}
+          />
+
           {editor.snapshot.error ? (
             <div className="px-3 pt-3">
               <p
@@ -393,7 +485,16 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
                 height={editor.snapshot.height}
                 ready={editor.snapshot.ready}
                 displayScale={editor.snapshot.displayScale}
+                zoom={editor.snapshot.zoom}
                 transparent={editor.snapshot.transparent || mode === 'sticker'}
+                guides={editor.snapshot.guides}
+                overlay={
+                  <SelectionOverlay
+                    editor={editor}
+                    containerWidth={canvasDisplayWidth}
+                    containerHeight={canvasDisplayHeight}
+                  />
+                }
               />
             </div>
           </div>
@@ -526,6 +627,12 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
           <li>{messages['shortcuts.fit']} — Ctrl+0</li>
           <li>{messages['shortcuts.delete']} — Suppr</li>
           <li>{messages['shortcuts.pan']}</li>
+          <li>{messages['shortcuts.selectAll']}</li>
+          <li>{messages['shortcuts.next']}</li>
+          <li>{messages['shortcuts.nudge']}</li>
+          <li>{messages['shortcuts.editText']}</li>
+          <li>{messages['shortcuts.textStyle']}</li>
+          <li>{messages['shortcuts.deselect']}</li>
         </ul>
       </Dialog>
     </div>

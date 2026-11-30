@@ -2,7 +2,7 @@
 
 > Ce fichier est la source de vérité pour la continuité entre agents et sessions.
 > Il est chargé automatiquement par OpenCode via `opencode.jsonc`.
-> Dernière mise à jour : 2026-11-30 — branche `dev` — Phase 9 🟡 EN COURS : refonte UI complète selon `UI_SPEC.md` (lots UI-0 à UI-6, P0 + P1 + P2). Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX itération 1 livrée en production (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`). Phase 9 lots UI-0 (fondations) et UI-1 (coquille bureau) ✅ en local. Itérations 2 (canvas ajusté, bibliothèque et réglages repliables) et 3 (canvas mobile compact) codées, validées en local et sur la Preview `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, non promues ; itération 4 (barres compactes sur mobile) codée, validée en local et sur la Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7`, non promue (`docs/UI-REFONTE.md`).
+> Dernière mise à jour : 2026-11-30 — branche `dev` — Phase 9 🟡 EN COURS : refonte UI complète selon `UI_SPEC.md` (lots UI-0 à UI-6, P0 + P1 + P2). Phases 0 à 8 terminées (Phase 8 validée en local, sur Preview et en production) ; MVP en ligne. Google OAuth codé mais mis en attente par l'utilisateur ; provider Supabase non activé. Refonte UI/UX itération 1 livrée en production (`dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`). Phase 9 lots UI-0 (fondations), UI-1 (coquille bureau) et UI-2 (canvas et sélection) ✅ en local. Itérations 2 (canvas ajusté, bibliothèque et réglages repliables) et 3 (canvas mobile compact) codées, validées en local et sur la Preview `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, non promues ; itération 4 (barres compactes sur mobile) codée, validée en local et sur la Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7`, non promue (`docs/UI-REFONTE.md`).
 
 ## Règles non négociables
 
@@ -21,21 +21,21 @@
 | Élément | État |
 | --- | --- |
 | Branche | `dev` ; aucun push direct sur `main` ; PR #1 `dev → main` ouverte ; Google OAuth codé et vérifié en local, mais mis en attente par l'utilisateur |
-| Dernier jalon | Phase 9 / lot UI-1 (coquille bureau) sur `dev` : barre supérieure 56 px (logo, Fichier, Redimensionner, annuler/rétablir, état « Prêt à enregistrer », titre, compte), rail à sept onglets 72 px, panneau repliable persistant, barre du bas 44 px (zoom 10–800 %, Ajuster, plein écran, raccourcis), store Zustand et session serveur isolée. Mesures navigateur : header 56 / rail 72 / bottom 44 / `--panel-w` 360 px, aucun débordement à 1440 × 900 et 390 × 844. `npm test` 44/44, E2E 31/31, tsc/lint/build OK. Aucune Preview ni promotion pour UI-1 (`docs/UI-REFONTE.md`) |
+| Dernier jalon | Phase 9 / lot UI-2 (canvas et sélection) sur `dev` : poignées Fabric configurées par instance et sur la sélection active, guides magnétiques 6 px souris / 10 px tactile avec Ctrl/⌘, barre contextuelle 48 px avec popovers couleur/police/espacement/effets/position/opacité, mini-barre flottante et raccourcis clavier. `serialize()` exclut l’`ActiveSelection` et le curseur de gomme. Mesures navigateur : header 56 / barre contextuelle 48 / bottom 44, aucun débordement à 1440 × 900, 820 × 1180 et 390 × 844, aucun `pageerror`. `npm test` 44/44, E2E 31/31, tsc/lint/build OK. Aucune Preview ni promotion pour UI-2 (`docs/UI-REFONTE.md`) |
 | Projet Supabase | local opérationnel ; projet hébergé `gafixstkyhkbfqbspudc` lié et configuré le 2026-11-29 |
 | Docker local | disponible (Docker Desktop `29.8.0`) |
 | Migrations | 5/5 appliquées en local via `npx supabase db reset` et sur l’hébergé via `npx supabase db push --remote --yes` le 2026-11-29 : initiale, `thumbnails` privé (Phase 4), `20261128020000_uploads_and_publication.sql` (Phase 6), `20261128030000_moderation_functions.sql` (Phase 7) et `20261128040000_like_counter_security_definer.sql` (Phase 8) |
 | Auth / RLS / Storage runtime | vérifiés en local : inscription/jeton, `/dashboard`, RLS à deux comptes, API projets et assets privés, publication, refus d'écriture directe dans `creations`, élévation de rôle et changement de statut refusés, journal illisible par un utilisateur ; sur l’hébergé, schéma/buckets/fonctions vérifiés en lecture seule, URL Auth configurées, confirmation d’email désactivée et RLS applicative/flux Auth validés par les E2E 31/31 |
 | Moteur graphique | Fabric.js `7.4.0`, hook unique `src/hooks/use-editor.ts`, composants dans `src/components/editor/` dont `PublishDialog` et `FormatMenu` ; `EditorShell` + `EditorLayout` ; `displayScale`/`fitToViewport()` ajustent uniquement l'affichage CSS (`cssOnly`) |
-| Interface éditeur | Phase 9 UI-1 : coque `h-dvh`, barre supérieure 56 px, rail d'outils 72 px (64 px en 1024–1279), panneau de création 360 px (320 px) repliable, inspecteur fermé par défaut, barre du bas 44 px ; mobile : feuilles du bas au-dessus de la barre d'onglets, canvas plafonné à 288 px sous 640 px et toolbar compacte. Sélecteurs E2E historiques préservés (`docs/UI-REFONTE.md`) |
+| Interface éditeur | Phase 9 UI-1 + UI-2 : coque `h-dvh`, barre supérieure 56 px, rail d'outils 72 px (64 px en 1024–1279), panneau de création 360 px (320 px) repliable, inspecteur fermé par défaut, barre du bas 44 px ; barre contextuelle 48 px et mini-barre de sélection ; mobile : feuilles du bas au-dessus de la barre d'onglets, canvas plafonné à 288 px sous 640 px et toolbar compacte. Sélecteurs E2E historiques préservés (`docs/UI-REFONTE.md`) |
 | Produits | Meme Maker (3 formats, alignement/contour/ombre) et Sticker Maker (gomme, transparent, export WhatsApp) vérifiés dans le navigateur ; sauvegarde/chargement et publication depuis l'éditeur validés |
 | Bibliothèque | API publiques `/api/categories`, `/api/templates`, `/api/creations` et pages `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]` vérifiées en HTTP ; aucun contenu fictif conservé |
 | Interactions | `POST/DELETE /api/creations/[id]/like` et `/favorite`, `GET /api/favorites`, `POST /api/reports`, `GET /api/creations/[id]` avec `viewer` ; unicité/idempotence et compteur de likes corrigé puis revérifiés en Phase 8 |
 | Administration | `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]`, `POST /api/admin/creations/[id]/moderate` via `requireAdminContext()` ; RPC atomiques avec log ; `/admin` opérationnel |
-| Tests | `npm test` 44/44 et `npm run e2e` 31/31 en local après UI-0 et UI-1 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après UI-1. L'historique reste : 31/31 sur la Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` après l'itération 4, 31/31 sur `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` après l'itération 3, 31/31 sur l'ancienne Preview UI et 31/31 trois fois sur la production pour l'itération 1 |
+| Tests | `npm test` 44/44 et `npm run e2e` 31/31 en local après UI-0, UI-1 et UI-2 ; `npx tsc --noEmit`, `npm run lint` et `npm run build` réussis après UI-2. L'historique reste : 31/31 sur la Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` après l'itération 4, 31/31 sur `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` après l'itération 3, 31/31 sur l'ancienne Preview UI et 31/31 trois fois sur la production pour l'itération 1 |
 | Déploiement | Supabase hébergé lié/migrations/URL Auth OK ; projet Vercel `sticker-meme-studio` lié et 4 variables définies ; premier admin créé et promu ; règle WAF Vercel publiée ; Preview UI `dpl_42J7RMR8NoUNCdqmMkZmeiYTeUbz` validée 31/31 puis promue vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7` (précédemment `dpl_7yShBjuBgZjMwffM3K6iov9ZLahJ`) ; E2E production 31/31 et contrôles HTTP 200/307 rejoués sur l'alias `https://sticker-meme-studio.vercel.app` ; Preview itérations 2/3 `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` et itération 4 `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` validées 31/31, non promues ; `docs/DEPLOYMENT.md` §10 consigne l’avancement observé |
 | Phase courante | Phase 9 🟡 EN COURS — refonte UI complète selon `C:\Users\DELL\Downloads\UI_SPEC.md` ; Phase 8 ✅ terminée (local, Preview et production) |
-| Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Phase 9 🟡 (UI-0 et UI-1 ✅ en local ; UI-2 à UI-6 à faire), Gate G1 ✅ (local) |
+| Roadmap | `docs/ROADMAP.md` — Phases 0 à 8 ✅, Phase 9 🟡 (UI-0, UI-1 et UI-2 ✅ en local ; UI-3 à UI-6 à faire), Gate G1 ✅ (local) |
 
 ## Phase 1 — déjà réalisé
 
@@ -361,6 +361,11 @@
 - Phase 9 / UI-1 : `Enregistrer`, `Exporter` et `Publier` ne doivent pas être dupliqués entre la barre supérieure et la barre d’actions, sinon Playwright échoue en mode strict. Les actions restent dans la barre d’actions existante.
 - Phase 9 / UI-1 : l’état d’enregistrement affiché est « Prêt à enregistrer » ; aucun indicateur « Enregistré sur cet appareil » n’est affiché tant que la sauvegarde n’a pas eu lieu.
 - Phase 9 / UI-1 : `data-panel-collapsed` sur `.editor-shell` pilote `--panel-w`, tandis que le booléen est persisté par Zustand sous `ui.panel.collapsed`.
+- Phase 9 / UI-2 : Fabric 7.4.0 crée les `controls` par instance ; les configurer sur `FabricObject.prototype` provoquait `Cannot read properties of undefined (reading 'tl')` et bloquait l’initialisation. Les poignées sont donc appliquées à chaque objet et à l’`ActiveSelection`.
+- Phase 9 / UI-2 : seules des polices système sûres sont proposées ; aucune police OFL auto-hébergée, aucun regroupement d’objets ni suppression d’arrière-plan par IA.
+- Phase 9 / UI-2 : les guides magnétiques ont un seuil de 6 px souris / 10 px tactile et sont désactivés avec Ctrl/⌘ ; la mini-barre est masquée par CSS pendant les transformations pour éviter un `setState` synchrone dans un effet.
+- Phase 9 / UI-2 : la pipette de couleur est rendue en permanence pour éviter une divergence d’hydratation SSR/client ; sans API `EyeDropper`, un clic est un no-op.
+- Phase 9 / UI-2 : `serialize()` exclut l’`ActiveSelection` et les objets `excludeFromExport`, afin que les cycles sauvegarde/restauration/export restent valides.
 
 ## Fichiers clés
 
@@ -377,7 +382,7 @@
 - `docs/PHASE-8.md` — rapport de la Phase 8 (E2E persistés, audit final et matrice des tests).
 - `docs/DEPLOYMENT.md` — procédure Vercel + Supabase et checklist avant production.
 - `docs/UI-REFONTE.md` — rapport des itérations UI/UX et de la Phase 9 (post-MVP).
-- `src/components/editor/shell/**`, `src/components/layout/EditorAccount.tsx`, `src/components/layout/AccountMenu.tsx`, `src/features/editor/ui-store.ts` — coquille UI-1 et état d’interface.
+- `src/components/editor/shell/**`, `src/components/layout/EditorAccount.tsx`, `src/components/layout/AccountMenu.tsx`, `src/features/editor/ui-store.ts` — coquille UI-1, barre contextuelle/mini-barre UI-2 et état d’interface.
 - `docs/AI_CONTEXT.md` — ce fichier, mémoire opérationnelle.
 - `AGENTS.md` — règles Next.js managées et pointeur de continuité.
 - `opencode.jsonc` — charge ce fichier comme instruction permanente.
@@ -403,32 +408,32 @@
 3. Vérifier la phase `🟡 EN COURS` dans `docs/ROADMAP.md` (aucune après la Phase 8) ; ne pas reconstruire les phases déjà terminées ni rouvrir la Phase 8 sans divergence avérée.
 4. Signaler toute divergence avant de modifier quoi que ce soit.
 
-## Dernier lot livré — UI-1 (Phase 9)
+## Dernier lot livré — UI-2 (Phase 9)
 
-- Coquille bureau terminée en local : `TopBar` 56 px, rail à sept onglets 72 px,
-  panneau de création 360 px repliable et persistant via
-  `ui.panel.collapsed`, `BottomBar` 44 px avec paliers de zoom 10 – 800 %,
-  Ajuster, plein écran et raccourcis.
-- Session serveur isolée dans `EditorAccount` / `AccountMenu` derrière un
-  `<Suspense>` au fallback non interactif ; `EditorShell` passe en `h-dvh`
-  sans défilement de page. `ResizeMenu` porte les formats canoniques, sans
-  doublon du sélecteur historique `Portrait`.
-- `src/features/editor/ui-store.ts` conserve l’état d’interface (onglet, repli,
-  sélection, zoom, mode ajusté, pan, transformation, édition de texte, découpe) ;
-  seul le repli du panneau est persisté. `Toolbar` et `FormatMenu` utilisent les
-  couleurs de rôles des tokens.
-- Inspection Playwright temporaire supprimée après exécution : header 56 px,
-  rail 72 px, bottom 44 px, `--panel-w` 360 px, aucun débordement à 1440 × 900
-  et 390 × 844.
+- Canvas et sélection terminés en local : poignées Fabric configurées par objet
+  et sur la sélection active, visibilité selon le type, guides magnétiques
+  désactivables avec Ctrl/⌘, barre contextuelle 48 px, mini-barre flottante et
+  raccourcis clavier (sélection, déplacement, édition, annulation de sélection).
+- `ContextBar` couvre police, taille, couleur, gras/italique/souligné/barré,
+  alignement, espacement, effets, position/ordre et opacité. `ColorPopover`
+  ajoute la palette, une couleur personnalisée et la pipette native si disponible.
+- `serialize()` n’embarque ni l’`ActiveSelection` ni le curseur de gomme ; les
+  dimensions internes, les exports et les documents JSON restent réels malgré
+  `displayScale`.
+- Contrôle navigateur temporaire (compte supprimé après exécution) : à
+  1440 × 900, 820 × 1180 et 390 × 844, aucun débordement de page ou de scène,
+  en-tête 56 px, barre contextuelle 48 px, barre du bas 44 px, mini-barre
+  uniquement avec sélection. Guide vertical de 1 px observé, popovers ouverts,
+  `Ctrl+A`/`Échap` vérifiés, aucun `pageerror`. Les sélecteurs E2E historiques
+  restent uniques.
 - `npm test` 44/44, `npx tsc --noEmit`, `npm run lint`, `npm run build` et
-  `npm run e2e` 31/31 réussis en local. Les sélecteurs E2E restent historiques
-  jusqu’aux lots UI-5/UI-6. Aucune Preview ni promotion pour UI-1.
-- Détails : `docs/UI-REFONTE.md` § Phase 9 / UI-1 ; case UI-1 cochée dans
-  `docs/ROADMAP.md`. Prochain lot : UI-2 canvas et sélection.
+  `npm run e2e` 31/31 réussis en local. Aucune Preview ni promotion pour UI-2.
+- Détails : `docs/UI-REFONTE.md` § Phase 9 / UI-2 ; case UI-2 cochée dans
+  `docs/ROADMAP.md` ; arbitrages dans `DECISIONS.md`. Prochain lot : UI-3 panneaux.
 
 ## Prochaine action
 
-La Phase 9 est `🟡 EN COURS` : refonte UI complète selon `UI_SPEC.md`, lots UI-0 à UI-6, périmètre P0 + P1 + P2. Aucune des phases 0 à 8 n'est rouverte. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, itération 1 de la refonte UI). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Google OAuth reste codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule). Dernier travail : lots UI-0 et UI-1 de la Phase 9 sur `dev`. UI-0 a posé les tokens, `@theme inline`, Inter, les messages centralisés, `useBreakpoint`, 18 primitives UI et les identifiants de formats canoniques. UI-1 a livré la coquille bureau : barre supérieure 56 px, rail à sept onglets 72 px, panneau 360 px repliable et persistant, barre du bas 44 px, zoom 10–800 %, store Zustand et session serveur isolée. `npm test` 44/44, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` 31/31 réussis en local après UI-1 ; les sélecteurs E2E restent historiques jusqu’aux lots UI-5/UI-6. Les itérations 2 et 3 restent sur `dev` (commits `6510cd0` puis `a672009`) et leur Preview `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` a été validée 31/31 avec les variables hébergées. L'itération 4 a une Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` validée 31/31 avec les variables hébergées ; prochaine action uniquement si l'utilisateur demande la promotion vers la production. Ne pas merger la PR #1 ni activer Google OAuth sans demande explicite. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
+La Phase 9 est `🟡 EN COURS` : refonte UI complète selon `UI_SPEC.md`, lots UI-0 à UI-6, périmètre P0 + P1 + P2. Aucune des phases 0 à 8 n'est rouverte. Le MVP est en ligne sur `https://sticker-meme-studio.vercel.app` et `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` (deployment `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, itération 1 de la refonte UI). La PR #1 `dev → main` est ouverte et n'a pas été mergée. Configuration hébergée terminée le 2026-11-29 : Supabase `gafixstkyhkbfqbspudc` lié, 5 migrations appliquées et vérifiées, URL Auth configurées, confirmation d'email désactivée, projet Vercel `sticker-meme-studio` lié et 4 variables définies, SSO désactivé, compte `diakhatep783@gmail.com` promu admin, règle WAF Vercel publiée. Google OAuth reste codé et vérifié en local (44/44 tests unitaires, E2E 31/31, tsc/lint/build OK), mais l'utilisateur l'a mis en attente : le provider Supabase hébergé reste désactivé (`external.google = false` vérifié en lecture seule). Dernier travail : lots UI-0, UI-1 et UI-2 de la Phase 9 sur `dev`. UI-0 a posé les tokens, `@theme inline`, Inter, les messages centralisés, `useBreakpoint`, 18 primitives UI et les identifiants de formats canoniques. UI-1 a livré la coquille bureau : barre supérieure 56 px, rail à sept onglets 72 px, panneau 360 px repliable et persistant, barre du bas 44 px, zoom 10–800 %, store Zustand et session serveur isolée. UI-2 a livré les poignées Fabric configurées par instance, les guides magnétiques, la barre contextuelle 48 px, la mini-barre de sélection et les raccourcis clavier, sans débordement à 1440 × 900, 820 × 1180 et 390 × 844. `npm test` 44/44, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` 31/31 réussis en local après UI-2 ; les sélecteurs E2E restent historiques jusqu’aux lots UI-5/UI-6. Les itérations 2 et 3 restent sur `dev` (commits `6510cd0` puis `a672009`) et leur Preview `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU` a été validée 31/31 avec les variables hébergées. L'itération 4 a une Preview `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` validée 31/31 avec les variables hébergées ; prochaine action uniquement si l'utilisateur demande la promotion vers la production. Ne pas merger la PR #1 ni activer Google OAuth sans demande explicite. Points encore ouverts, hors MVP : tester le dépassement du seuil WAF, réaliser un audit axe/Lighthouse complet et tester sur navigateurs réels iOS/Android. Le Gate G1 reste franchi en local : ne pas le rejouer sauf divergence d'environnement. Ne pas rouvrir la Phase 8 sauf nouveaux travaux explicitement décidés ; lire le guide Next.js concerné avant tout code et repasser `npm test`, `npx tsc --noEmit`, `npm run lint` et `npm run build` après modification.
 
 ## Mise à jour de la mémoire
 

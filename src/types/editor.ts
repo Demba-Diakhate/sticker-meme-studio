@@ -25,6 +25,21 @@ export type LayerInfo = {
   locked: boolean;
 };
 
+/** Ligne d'aimantation affichée pendant un déplacement (UI_SPEC.md §10.3). */
+export type GuideLine = {
+  axis: 'x' | 'y';
+  position: number;
+  start: number;
+  end: number;
+};
+
+export type ObjectBounds = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export type EditorSnapshot = {
   ready: boolean;
   width: number;
@@ -52,6 +67,20 @@ export type EditorSnapshot = {
   eraserActive: boolean;
   eraserSize: number;
   layers: LayerInfo[];
+  guides: GuideLine[];
+  selectedBounds: ObjectBounds | null;
+  selectedFontFamily: string;
+  selectedFontWeight: string;
+  selectedFontStyle: string;
+  selectedUnderline: boolean;
+  selectedLinethrough: boolean;
+  selectedCharSpacing: number;
+  selectedLineHeight: number;
+  selectedAngle: number;
+  selectedFlipX: boolean;
+  selectedFlipY: boolean;
+  isTransforming: boolean;
+  textEditing: boolean;
   error: string | null;
 };
 

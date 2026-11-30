@@ -320,6 +320,61 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   existante pour préserver les sélecteurs E2E.
 - Aucune promotion ni Preview demandée pour UI-1.
 
+### UI-2 — Canvas et sélection ✅ (local)
+
+- `src/types/editor.ts` et `src/lib/editor/constants.ts` : `GuideLine`,
+  `ObjectBounds`, champs de sélection du snapshot (police, graisse, italique,
+  souligné, barré, interlettrage, interligne, angle, retournements, limites),
+  paliers de taille, polices système autorisées et palette exacte.
+- `src/hooks/use-editor.ts` : poignées Fabric dimensionnées pour rester constantes
+  à l’écran malgré `displayScale` (angles ronds, pastilles latérales 8 × 20,
+  rotation ronde décalée), visibilité par type d’objet, guides magnétiques
+  (centre et bords, seuil 6 px souris / 10 px tactile, désactivables avec Ctrl/⌘),
+  alignement, ordre, retournements, déplacement au pixel, sélection
+  suivante/précédente, tout sélectionner, désélection et édition de texte.
+  `serialize()` exclut désormais l’`ActiveSelection` et le curseur de gomme.
+- Correction d’un blocage rencontré pendant le lot : Fabric 7.4.0 crée les
+  `controls` par instance (`InteractiveFabricObject.createControls()`), pas sur
+  `FabricObject.prototype`. Une configuration globale provoquait
+  `Cannot read properties of undefined (reading 'tl')` et empêchait
+  l’initialisation du canvas. Les poignées sont maintenant configurées sur
+  chaque objet et sur la sélection active, jamais sur un prototype inexistant.
+- `src/components/editor/shell/ContextBar.tsx` : barre contextuelle de 48 px avec
+  états vide, texte, image/forme et multi-sélection. Elle regroupe police,
+  taille, couleur, gras/italique/souligné/barré, alignement, espacement, effets,
+  position/ordre, opacité et redimensionnement. Les popovers sont ceux de UI-0 ;
+  les textes viennent exclusivement de `messages.fr.ts`.
+- `src/components/editor/shell/ColorPopover.tsx` : palette, couleur personnalisée
+  et pipette native lorsque le navigateur la fournit. La pipette est rendue en
+  permanence pour éviter une divergence d’hydratation SSR/client ; un clic sans
+  API disponible ne modifie rien.
+- `src/components/editor/shell/SelectionOverlay.tsx` : mini-barre flottante
+  verrouiller/dupliquer/supprimer/plus, masquée par CSS avec délai pendant les
+  transformations. Aucun `setState` synchrone dans un effet, conformément au lint
+  React 19.
+- `src/components/editor/EditorCanvas.tsx` : guides positionnés dans le repère
+  affiché et emplacement de la mini-barre ; la zone de mesure du
+  `ResizeObserver` reste indépendante du canvas.
+- `src/components/editor/EditorLayout.tsx` : câblage de la barre contextuelle et
+  des raccourcis `Ctrl/⌘+A`, `Tab`/`Maj+Tab`, flèches (1 px, `Maj` 10 px),
+  `Entrée`, `Échap`, `Ctrl/⌘+B/I/U`, `Ctrl/⌘+Maj+X`, `Ctrl/⌘+0` (ajuster) et
+  `Ctrl/⌘+1` (100 %). La boîte « Raccourcis clavier » les liste. Les champs
+  de saisie et les dialogues ne sont pas interceptés.
+- Contrôle navigateur temporaire (compte supprimé après exécution) : à
+  1440 × 900, 820 × 1180 et 390 × 844, aucun débordement de page ou de scène,
+  en-tête 56 px, barre contextuelle 48 px, barre du bas 44 px, mini-barre
+  visible uniquement avec une sélection. Un guide vertical de 1 px est apparu
+  lors d’un glissement proche du centre ; les popovers Effets, Position et
+  Espacement se sont ouverts avec leurs libellés ; `Ctrl+A` sélectionne,
+  `Échap` désélectionne, sans `pageerror`. Les sélecteurs E2E historiques
+  restent uniques pour `Enregistrer`, `Exporter`, `Publier`, `Redimensionner`
+  et `Portrait`.
+- Vérifications réellement exécutées : `npx tsc --noEmit` réussi, `npm run lint`
+  sans erreur ni avertissement, `npm test` **44/44**, `npm run build` réussi,
+  `npm run e2e` **31/31** en local, y compris les 11 scénarios de flux qui
+  avaient été bloqués par l’erreur Fabric.
+- Aucune promotion ni Preview demandée pour UI-2.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

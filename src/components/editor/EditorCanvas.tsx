@@ -1,6 +1,7 @@
 'use client';
 
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import type { GuideLine } from '@/types/editor';
 
 type EditorCanvasProps = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -9,7 +10,10 @@ type EditorCanvasProps = {
   height: number;
   ready: boolean;
   displayScale?: number;
+  zoom?: number;
   transparent?: boolean;
+  guides?: readonly GuideLine[];
+  overlay?: ReactNode;
 };
 
 const CHECKERBOARD =
@@ -22,15 +26,16 @@ export function EditorCanvas({
   height,
   ready,
   displayScale = 1,
+  zoom = 1,
   transparent = false,
+  guides = [],
+  overlay,
 }: EditorCanvasProps) {
   const scaleLabel = Math.round(displayScale * 100);
+  const sceneScale = Math.max(0.1, displayScale * zoom);
 
   return (
-    <section
-      aria-label="Zone de dessin"
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
-    >
+    <section aria-label="Zone de dessin" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-3 shadow-2xl shadow-black/40 sm:p-5">
         <div
           className="relative min-h-0 flex-1 rounded-xl border border-white/5 bg-slate-950/70 p-2 sm:p-4"
@@ -46,13 +51,36 @@ export function EditorCanvas({
             data-testid="canvas-viewport"
             className="absolute inset-2 flex items-center justify-center overflow-hidden sm:inset-4"
           >
-            <div className="w-fit">
+            <div className="relative w-fit">
               {/* Fabric.js gère les dimensions internes ; l'affichage est ajusté via cssOnly. */}
               <canvas
                 ref={canvasRef}
                 className="block rounded-lg shadow-xl shadow-black/50"
                 aria-label={`Canvas ${width} par ${height} pixels`}
               />
+              {guides.map((guide, index) => (
+                <span
+                  key={`${guide.axis}-${guide.position}-${index}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bg-[var(--guide)]"
+                  style={
+                    guide.axis === 'x'
+                      ? {
+                          left: guide.position * sceneScale,
+                          top: guide.start * sceneScale,
+                          width: 1,
+                          height: Math.max(1, (guide.end - guide.start) * sceneScale),
+                        }
+                      : {
+                          top: guide.position * sceneScale,
+                          left: guide.start * sceneScale,
+                          height: 1,
+                          width: Math.max(1, (guide.end - guide.start) * sceneScale),
+                        }
+                  }
+                />
+              ))}
+              {overlay}
             </div>
           </div>
         </div>
