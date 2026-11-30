@@ -419,6 +419,50 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   `npm run build` réussi, `npm run e2e` **31/31** en local.
 - Aucune promotion ni Preview demandée pour UI-3.
 
+### UI-4 — Mobile et tablette ✅ (local)
+
+- `src/app/layout.tsx` exporte `viewport` (`width=device-width`, `initialScale=1`,
+  `viewportFit=cover`, `interactiveWidget=resizes-content`). `src/styles/tokens.css`
+  applique les hauteurs 48 px (téléphone), 52 px (tablette) et 44 px (paysage
+  compact), les largeurs de rail/panneau correspondantes et les arrêts de feuille
+  45/88 dvh. `src/app/globals.css` ajoute les zones de sécurité, le blocage du
+  défilement du `body` dans l'éditeur, `overscroll-behavior: none`, `touch-action:
+  none` sur la scène et le masquage compact pendant l'édition de texte.
+- `src/components/ui/BottomSheet.tsx` : feuille Radix non modale, poignée de
+  glisser 36 × 4, en-tête 48 px, deux arrêts, geste de fermeture/réduction/
+  agrandissement et contenu `overscroll-contain`. `AdaptiveOverlay` l'utilise
+  désormais sous forme de feuille de réglage au lieu d'un popover sur téléphone.
+- `src/components/editor/shell/MobileToolbar.tsx` : barre du bas à trois états —
+  A (sept outils), B (outils selon le type de sélection) et C (édition de texte
+  avec « Terminé »). Les cibles sont larges et toutes les actions passent par
+  `useEditor` ; les outils non implémentés restent désactivés.
+- `src/hooks/use-canvas-gestures.ts` : Pointer Events avec seuil 6 px, appui long
+  450 ms, double toucher, panoramique sur le vide quand le zoom dépasse l'ajustement,
+  pincement objet ou vue selon la boîte de sélection élargie de 24 px, menu
+  contextuel neutralisé. `src/hooks/use-editor.ts` ajoute `exitTextEditing`,
+  `panBy`, `zoomAroundPoint`, `hitTest`, un champ Fabric à 16 px et le suivi IME
+  pour ne pas interrompre la composition.
+- `TopBar` est responsive : retour et menu « ⋯ » sur téléphone, annuler/rétablir,
+  état d'enregistrement centré, compte masqué sous `sm`, bouton Télécharger en
+  icône seule sous 380 px. `EditorLayout` bascule les panneaux/rails sur `md`,
+  monte les feuilles et la barre mobile, synchronise le store UI avec la sélection,
+  le zoom et l'édition de texte, et ajuste le canvas au clavier virtuel via
+  `visualViewport`. `FormatMenu` passe en icônes tactiles de 44 px sous 380 px
+  pour que les trois actions `Enregistrer`, `Exporter` et `Publier` restent dans
+  le viewport à 320 px sans dupliquer de sélecteur E2E.
+- Contrôle navigateur temporaire (configuration, scénario et compte supprimés
+  après exécution) : 320 × 568, 390 × 844, 820 × 1180, 844 × 390, 1440 × 900 et
+  2560 × 1440 sans débordement horizontal ni vertical de la page ou de la scène ;
+  barre mobile présente uniquement sous 768 px ; canvas ≤ 288 px sous 390 px ;
+  actions historiques dans le viewport ; cibles de la barre mobile ≥ 44 px ;
+  feuilles « Modèles », « Texte » et « Fichier » ouvertes et fermées ; états A/B/C
+  de la barre observés avec ajout de texte, « Terminé » et retour à l'état A ;
+  aucun `pageerror`, aucune erreur console.
+- Vérifications réellement exécutées sur l'état final : `npx tsc --noEmit` réussi,
+  `npm run lint` sans erreur ni avertissement, `npm test` **46/46**,
+  `npm run build` réussi, `npm run e2e` **31/31** en local.
+- Aucune promotion ni Preview demandée pour UI-4.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

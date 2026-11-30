@@ -88,8 +88,10 @@
   --dialog-max-width: 480px;
   --menu-min-width: 200px;
   --toast-width: 320px;
-  --sheet-peek-height: 50dvh;
-  --sheet-full-height: 90dvh;
+  --sheet-peek-height: 45dvh;
+  --sheet-full-height: 88dvh;
+  --sheet-settings-height: 60dvh;
+  --toolbar-mobile-h: 64px;
 
   /* Coquille de l'éditeur (UI_SPEC.md §5). */
   --header-h: 56px;
@@ -100,10 +102,34 @@
   --workspace-margin: 32px;
 }
 
+/* UI_SPEC.md §3, §16, §18 et §19.1 : hauteurs et largeurs par mode. */
+@media (max-width: 767px) {
+  :root {
+    --header-h: 48px;
+    --rail-w: 0px;
+    --panel-w: 0px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root {
+    --header-h: 52px;
+    --rail-w: 64px;
+    --panel-w: 300px;
+  }
+}
+
 @media (min-width: 1024px) and (max-width: 1279px) {
   :root {
     --rail-w: 64px;
     --panel-w: 320px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --header-h: 44px;
+    --rail-w: 56px;
   }
 }
 

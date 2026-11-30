@@ -34,7 +34,7 @@ function Overlay({
   title,
   description,
   children,
-  snap = 'full',
+  snap = 'peek',
   side = 'bottom',
   align = 'start',
   className,
@@ -50,6 +50,7 @@ function Overlay({
         title={title}
         description={description}
         snap={snap}
+        variant="settings"
         className={className}
       >
         {children}

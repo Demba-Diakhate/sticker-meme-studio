@@ -439,6 +439,7 @@ export type EditorApi = {
   clearSelection: () => void;
   selectNext: (direction: 'next' | 'previous') => void;
   editSelectedText: () => void;
+  exitTextEditing: () => void;
   nudgeSelected: (x: number, y: number) => void;
   alignSelected: (edge: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom') => void;
   arrangeSelected: (direction: 'forward' | 'backward' | 'front' | 'back') => void;
@@ -450,6 +451,9 @@ export type EditorApi = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   setZoom: (zoom: number) => void;
+  panBy: (deltaX: number, deltaY: number) => void;
+  zoomAroundPoint: (zoom: number, clientX: number, clientY: number) => void;
+  hitTest: (clientX: number, clientY: number) => boolean;
   fitToViewport: (available?: { width: number; height: number }) => void;
   setFormat: (format: EditorFormat) => void;
   resizeDocument: (width: number, height: number, adaptContent?: boolean) => void;
@@ -484,6 +488,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const eraserRefreshRef = useRef(0);
   const displayScaleRef = useRef(1);
   const lastViewportRef = useRef({ width: 0, height: 0 });
+  const composingRef = useRef(false);
   const [snapshot, setSnapshot] = useState<EditorSnapshot>(INITIAL_SNAPSHOT);
 
   const setError = useCallback((error: string | null) => {
@@ -853,6 +858,23 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         selection: true,
       });
       fabricCanvasRef.current = canvas;
+
+      // UI_SPEC.md §16.6 : un champ à 16 px évite le zoom automatique iOS et
+      // la composition IME n'est jamais interrompue par une validation.
+      const hiddenTextarea = canvas.wrapperEl?.querySelector<HTMLTextAreaElement>('textarea');
+      if (hiddenTextarea) {
+        hiddenTextarea.style.fontSize = '16px';
+        hiddenTextarea.setAttribute('autocapitalize', 'sentences');
+        hiddenTextarea.setAttribute('autocorrect', 'on');
+        hiddenTextarea.setAttribute('spellcheck', 'true');
+        hiddenTextarea.setAttribute('enterkeyhint', 'enter');
+        hiddenTextarea.addEventListener('compositionstart', () => {
+          composingRef.current = true;
+        });
+        hiddenTextarea.addEventListener('compositionend', () => {
+          composingRef.current = false;
+        });
+      }
 
       const clearGuides = () =>
         setSnapshot((current) => (current.guides.length ? { ...current, guides: [] } : current));
@@ -1646,6 +1668,28 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     sync();
   }, [requireCanvas, sync]);
 
+  const exitTextEditing = useCallback(() => {
+    if (composingRef.current) return;
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    const selected = canvas.getActiveObjects()[0] as
+      | (FabricObject & { exitEditing?: () => void; text?: string })
+      | undefined;
+    if (!selected || typeof selected.exitEditing !== 'function') {
+      sync();
+      return;
+    }
+    selected.exitEditing();
+    const isEmpty = typeof selected.text === 'string' && selected.text.trim().length === 0;
+    if (isEmpty) {
+      canvas.remove(selected);
+      canvas.discardActiveObject();
+      commit();
+    }
+    canvas.requestRenderAll();
+    sync();
+  }, [commit, requireCanvas, sync]);
+
   const selectNext = useCallback(
     (direction: 'next' | 'previous') => {
       const canvas = requireCanvas();
@@ -1772,6 +1816,45 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       sync();
     },
     [requireCanvas, sync]
+  );
+
+  const panBy = useCallback(
+    (deltaX: number, deltaY: number) => {
+      const canvas = requireCanvas();
+      if (!canvas || (deltaX === 0 && deltaY === 0)) return;
+      const viewport = [...canvas.viewportTransform] as [number, number, number, number, number, number];
+      viewport[4] += deltaX;
+      viewport[5] += deltaY;
+      canvas.setViewportTransform(viewport);
+      canvas.requestRenderAll();
+      sync();
+    },
+    [requireCanvas, sync]
+  );
+
+  const zoomAroundPoint = useCallback(
+    (zoom: number, clientX: number, clientY: number) => {
+      const canvas = requireCanvas();
+      const Point = fabricRef.current?.Point;
+      if (!canvas || !Point) return;
+      const bounded = Math.max(EDITOR_LIMITS.minZoom, Math.min(EDITOR_LIMITS.maxZoom, zoom));
+      const rect = canvas.upperCanvasEl.getBoundingClientRect();
+      canvas.zoomToPoint(new Point(clientX - rect.left, clientY - rect.top), bounded);
+      canvas.requestRenderAll();
+      sync();
+    },
+    [requireCanvas, sync]
+  );
+
+  const hitTest = useCallback(
+    (clientX: number, clientY: number) => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return false;
+      const pointer = { clientX, clientY } as unknown as Parameters<typeof canvas.findTarget>[0];
+      const { target } = canvas.findTarget(pointer);
+      return Boolean(target && !isOverlayObject(target));
+    },
+    []
   );
 
   const fitToViewport = useCallback(
@@ -2013,6 +2096,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     clearSelection,
     selectNext,
     editSelectedText,
+    exitTextEditing,
     nudgeSelected,
     alignSelected,
     arrangeSelected,
@@ -2024,6 +2108,9 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     undo,
     redo,
     setZoom,
+    panBy,
+    zoomAroundPoint,
+    hitTest,
     fitToViewport,
     setFormat,
     resizeDocument,

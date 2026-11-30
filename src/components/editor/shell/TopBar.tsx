@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {
+  ArrowLeft,
   Check,
   ChevronDown,
   Copy,
@@ -9,6 +10,7 @@ import {
   FilePlus2,
   FolderOpen,
   Keyboard,
+  MoreHorizontal,
   Redo2,
   Undo2,
   Upload,
@@ -33,6 +35,7 @@ type TopBarProps = {
   onOpenUploads: () => void;
   onDownload: () => void;
   onShortcuts: () => void;
+  onMobileMenu: () => void;
 };
 
 /** Barre supérieure de 56 px (UI_SPEC.md §6). */
@@ -49,26 +52,49 @@ export function TopBar({
   onOpenUploads,
   onDownload,
   onShortcuts,
+  onMobileMenu,
 }: TopBarProps) {
   const { snapshot } = editor;
 
   return (
     <TooltipProvider>
-      <header className="flex h-[var(--header-h)] shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
+      <header
+        data-editor-header
+        className="flex h-[var(--header-h)] shrink-0 items-center gap-2 border-b border-line bg-surface pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))]"
+      >
         <Tooltip label={messages['top.home']}>
           <Link
             href="/"
             aria-label={messages['top.home']}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-base font-semibold text-on-brand shadow-e1 hover:bg-primary-hover"
+            className="hidden h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-base font-semibold text-on-brand shadow-e1 hover:bg-primary-hover sm:grid"
           >
             MS
           </Link>
         </Tooltip>
 
+        <Link
+          href="/"
+          aria-label={messages['common.back']}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink hover:bg-surface-hover sm:hidden"
+        >
+          <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+        </Link>
+
         <h1 className="hidden shrink-0 text-base font-semibold tracking-display text-ink sm:block">
           {pageTitle}
         </h1>
 
+        <button
+          type="button"
+          aria-label={messages['top.file']}
+          title={messages['top.file']}
+          onClick={onMobileMenu}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink hover:bg-surface-hover sm:hidden"
+        >
+          <MoreHorizontal aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+        </button>
+
+        <div className="hidden sm:block">
         <Menu>
           <MenuTrigger asChild>
             <button
@@ -110,10 +136,18 @@ export function TopBar({
             </MenuItem>
           </MenuContent>
         </Menu>
+        </div>
+
+        <span className="flex min-w-0 flex-1 items-center justify-center sm:hidden" aria-live="polite">
+          <Check aria-hidden="true" className="h-3.5 w-3.5 text-success" strokeWidth={2} />
+          <span className="sr-only">{messages['save.ready']}</span>
+        </span>
 
         <div className="hidden shrink-0 lg:block">{resize}</div>
 
-        <div className="shrink-0">{downloadMenu}</div>
+        <div className="shrink-0 [&_button]:max-[379px]:size-11 [&_button]:max-[379px]:justify-center [&_button]:max-[379px]:px-0">
+          {downloadMenu}
+        </div>
 
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip label={messages['top.undo']} shortcut="Ctrl+Z">
@@ -141,7 +175,7 @@ export function TopBar({
           {messages['save.ready']}
         </span>
 
-        <div className="flex min-w-0 flex-1 justify-center px-2">
+        <div className="hidden min-w-0 flex-1 justify-center px-2 sm:flex">
           <input
             aria-label={messages['top.projectName']}
             value={title}
@@ -155,7 +189,7 @@ export function TopBar({
           />
         </div>
 
-        <div className="shrink-0">{account}</div>
+        <div className="hidden shrink-0 sm:block">{account}</div>
       </header>
     </TooltipProvider>
   );

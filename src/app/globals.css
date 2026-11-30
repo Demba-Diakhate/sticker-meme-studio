@@ -135,6 +135,47 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* L'éditeur occupe toute la fenêtre : aucun défilement de page, y compris tactile. */
+  body:has(.editor-shell) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .editor-shell {
+    overscroll-behavior: none;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .editor-shell [data-testid='canvas-stage'] {
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .editor-shell[data-text-editing='true'] [data-text-edit-bar] {
+    bottom: calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom));
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .editor-shell[data-text-editing='true'] [data-editor-header],
+    .editor-shell[data-text-editing='true'] [data-editor-rail],
+    .editor-shell[data-text-editing='true'] [data-mobile-toolbar] {
+      display: none;
+    }
+
+    [data-bottom-sheet='true'] {
+      top: var(--header-h);
+      bottom: 0;
+      left: auto;
+      right: 0;
+      width: min(360px, 45vw);
+      height: calc(100dvh - var(--header-h)) !important;
+      max-height: none !important;
+      border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+      transform: none !important;
+    }
+  }
+
   ::selection {
     background-color: var(--brand-500);
     color: var(--text-on-brand);

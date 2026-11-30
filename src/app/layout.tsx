@@ -11,6 +11,13 @@ const inter = Inter({
   variable: '--font-inter',
 });
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+} as const;
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
