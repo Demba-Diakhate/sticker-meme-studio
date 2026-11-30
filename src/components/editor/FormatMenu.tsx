@@ -13,9 +13,9 @@ export function FormatMenu({ editor, mode }: { editor: EditorApi; mode: EditorMo
     <div
       role="group"
       aria-label="Format du document"
-      className="flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-slate-900/70 px-1 py-1"
+      className="flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-1 py-1"
     >
-      <span className="hidden px-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500 sm:inline">
+      <span className="hidden px-1 text-2xs font-semibold uppercase tracking-widest text-muted sm:inline">
         Format
       </span>
       {EDITOR_FORMATS[mode].map((format) => (
@@ -27,10 +27,10 @@ export function FormatMenu({ editor, mode }: { editor: EditorApi; mode: EditorMo
           aria-pressed={snapshot.formatId === format.id}
           title={format.label}
           className={cn(
-            'rounded-lg px-2 text-xs font-semibold transition',
+            'rounded-md px-2 text-xs font-semibold transition',
             snapshot.formatId === format.id
-              ? 'bg-violet-500/20 text-violet-100 ring-1 ring-inset ring-violet-400/40'
-              : 'text-slate-400 hover:bg-white/10 hover:text-white'
+              ? 'bg-primary-tint text-primary ring-1 ring-inset ring-primary/30'
+              : 'text-muted hover:bg-surface-hover hover:text-ink'
           )}
         >
           {format.shortLabel}

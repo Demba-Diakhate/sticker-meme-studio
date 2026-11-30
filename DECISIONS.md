@@ -63,5 +63,6 @@ Presets retenus dans l’éditeur :
 - Filigrane activé par défaut sur les exports génériques, jamais sur les presets sticker.
 - Le canvas interne garde ses dimensions réelles ; `displayScale` ne modifie que l’affichage CSS et l’export reste conforme aux sections 15 et 24.
 - Les noms de projets et les titres restent plafonnés à 80 caractères.
-- La sauvegarde automatique est limitée à une fois par seconde, après la fin de l’action.
+- La sauvegarde automatique est limitée à une fois par seconde, après la fin de l'action. Tant qu'elle n'a pas eu lieu, la barre supérieure affiche « Prêt à enregistrer », jamais « Enregistré sur cet appareil ».
+- En UI-1, les actions `Enregistrer`, `Exporter` et `Publier` restent dans la barre d'actions historique pour éviter les doublons de sélecteurs ; les libellés spec « Partager » / « Télécharger » et les raccourcis clavier globaux sont alignés aux lots UI-5/UI-6.
 - Aucune donnée fictive : les modèles affichés viennent de la table `templates` active et les stickers de `content/stickers.json`, avec licence et source renseignées.

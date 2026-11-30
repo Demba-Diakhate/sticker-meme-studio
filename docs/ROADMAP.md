@@ -377,7 +377,7 @@ production ; contrôles non exécutés explicitement documentés.
 ### Lots
 
 - [x] **UI-0 — Fondations** : `src/styles/tokens.css`, `@theme` Tailwind, Inter via `next/font`, `src/config/messages.fr.ts`, `useBreakpoint`, primitives Radix dans `src/components/ui/`. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
-- [ ] **UI-1 — Coquille bureau** : grille 72/360, barre supérieure 56, rail à sept onglets, panneau repliable, espace de travail, barre du bas 44, zoom et panoramique.
+- [x] **UI-1 — Coquille bureau** : grille 72/360, barre supérieure 56, rail à sept onglets, panneau repliable, espace de travail, barre du bas 44, zoom et panoramique. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
 - [ ] **UI-2 — Canvas et sélection** : poignées Fabric, guides magnétiques, barre contextuelle, mini-barre, popovers couleur/police/espacement/effets/position/transparence.
 - [ ] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger.
 - [ ] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact.

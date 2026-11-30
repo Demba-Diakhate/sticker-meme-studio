@@ -90,6 +90,25 @@
   --toast-width: 320px;
   --sheet-peek-height: 50dvh;
   --sheet-full-height: 90dvh;
+
+  /* Coquille de l'éditeur (UI_SPEC.md §5). */
+  --header-h: 56px;
+  --rail-w: 72px;
+  --panel-w: 360px;
+  --contextbar-h: 48px;
+  --bottombar-h: 44px;
+  --workspace-margin: 32px;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  :root {
+    --rail-w: 64px;
+    --panel-w: 320px;
+  }
+}
+
+.editor-shell[data-panel-collapsed='true'] {
+  --panel-w: 0px;
 }
 
 @media (prefers-color-scheme: dark) {

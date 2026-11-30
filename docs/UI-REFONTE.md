@@ -272,6 +272,54 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   stade ; leur alignement sur la spec est prévu avec les lots UI-5/UI-6.
 - Aucune promotion ni Preview demandée pour UI-0.
 
+### UI-1 — Coquille bureau ✅ (local)
+
+- `src/styles/tokens.css` : variables de la coquille (barre supérieure 56, rail
+  72, panneau 360, barre contextuelle 48, barre du bas 44), réduites à 64/320
+  entre 1024 et 1279 px, et `--panel-w: 0` quand `data-panel-collapsed="true"`.
+- `src/components/layout/EditorShell.tsx` : coque pleine hauteur `h-dvh` sans
+  défilement de page ; la description reste annoncée aux lecteurs d’écran.
+- `src/components/layout/EditorAccount.tsx` et `AccountMenu.tsx` : session
+  résolue côté serveur dans un `<Suspense>` au fallback non interactif ; menu
+  client avec les cinq liens privés existants et la déconnexion.
+- `src/components/editor/shell/TopBar.tsx` : logo lien `/`, menu Fichier,
+  Redimensionner, annuler/rétablir, état « Prêt à enregistrer », titre éditable
+  (80 caractères) et emplacement du compte. Le `TooltipProvider` est local à la
+  barre ; sans lui, le prerender échouait avec `Tooltip must be used within
+  TooltipProvider`.
+- `src/components/editor/shell/ResizeMenu.tsx` : popover des formats canoniques
+  du mode, avec format courant coché. Le sélecteur historique `Portrait` reste
+  porté par `FormatMenu` dans la barre d’actions, sans doublon.
+- `src/components/editor/shell/BottomBar.tsx` : barre du bas de 44 px, paliers
+  de zoom 10 – 800 %, « Ajuster », zoom 100 %, plein écran et raccourcis.
+- `src/features/editor/ui-store.ts` : store Zustand de l’interface (onglets,
+  repli du panneau, sélection, zoom, mode ajusté, panneau mobile) ; seul
+  `ui.panel.collapsed` est persisté dans `localStorage`.
+- `src/components/editor/EditorLayout.tsx` : grille bureau rail/secondaire/
+  scène/inspecteur, rail à sept onglets avec les `aria-label` historiques,
+  panneau repliable, barre d’outils existante conservée, barre du bas et feuilles
+  mobiles. Les dimensions internes du document et les exports restent inchangés.
+- `Toolbar` et `FormatMenu` adoptent les couleurs de rôles des tokens au lieu
+  des couleurs en dur de l’ancienne barre sombre. Les sélecteurs E2E historiques
+  (`Meme Maker`, `Zone de dessin`, `1080 × 1080 px —`, `Portrait`, `Nouveau
+  texte`, `Ajouter le texte`, `1 / 80 éléments`, `Enregistrer`, `Exporter`,
+  `Publier`, `Bibliothèque`, `Texte et emojis`, `Propriétés`, `Ajuster à
+  l’écran`) restent inchangés.
+- Contrôle navigateur temporaire (configuration, scénario et capture supprimés
+  après exécution) : `header = 56 px`, `rail = 72 px`, `bottom = 44 px`,
+  `--panel-w = 360 px`, aucun débordement horizontal ou vertical à 1440 × 900
+  et 390 × 844.
+- Vérifications réellement exécutées : `npx tsc --noEmit` réussi, `npm run lint`
+  sans erreur ni avertissement, `npm test` **44/44**, `npm run build` réussi,
+  `npm run e2e` **31/31** en local après la correction du doublon des actions
+  `Enregistrer` / `Exporter` / `Publier` dans la barre supérieure.
+- Écarts délibérément reportés aux lots suivants : la recherche et les
+  contenus des panneaux (UI-3), les libellés « Partager » / « Télécharger » de
+  la barre supérieure et les raccourcis clavier globaux (UI-5/UI-6). Les actions
+  de sauvegarde, d’export et de publication restent dans la barre d’actions
+  existante pour préserver les sélecteurs E2E.
+- Aucune promotion ni Preview demandée pour UI-1.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

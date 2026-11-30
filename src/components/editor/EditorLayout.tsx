@@ -1,15 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FolderOpen,
   History as HistoryIcon,
   ImagePlus,
   Layers3,
+  LayoutTemplate,
+  PaintBucket,
   Settings2,
   Shapes,
   SlidersHorizontal,
   Type,
+  Upload,
+  WandSparkles,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,17 +31,25 @@ import { ShapeControls } from './ShapeControls';
 import { Sidebar } from './Sidebar';
 import { TextControls } from './TextControls';
 import { Toolbar } from './Toolbar';
+import { BottomBar } from './shell/BottomBar';
+import { ResizeMenu } from './shell/ResizeMenu';
+import { TopBar } from './shell/TopBar';
 import { SaveDialog } from '@/components/projects/SaveDialog';
+import { Dialog } from '@/components/ui/Dialog';
+import { messages } from '@/config/messages.fr.ts';
+import { useEditorUi } from '@/features/editor/ui-store.ts';
 import { useEditor } from '@/hooks/use-editor';
 import { cn } from '@/lib/utils/cn';
 import type { EditorMode } from '@/types/editor';
 
 type InspectorTab = 'properties' | 'layers' | 'history';
 type MobilePanel = 'create' | InspectorTab | null;
+type RailTab = 'templates' | 'elements' | 'text' | 'uploads' | 'background' | 'tools' | 'projects';
 
 type RailItem = {
-  id: string;
+  id: RailTab;
   label: string;
+  legacyLabel?: string;
   target: string;
   icon: LucideIcon;
 };
@@ -48,46 +62,85 @@ type InspectorItem = {
 };
 
 const RAIL_ITEMS: RailItem[] = [
-  { id: 'library', label: 'Bibliothèque', target: 'section-format', icon: BookOpen },
-  { id: 'document', label: 'Document', target: 'section-format', icon: Settings2 },
-  { id: 'text', label: 'Texte et emojis', target: 'section-text', icon: Type },
-  { id: 'shape', label: 'Formes', target: 'section-shape', icon: Shapes },
-  { id: 'image', label: 'Images', target: 'section-image', icon: ImagePlus },
+  {
+    id: 'templates',
+    label: messages['nav.templates'],
+    legacyLabel: 'Bibliothèque',
+    target: 'section-format',
+    icon: LayoutTemplate,
+  },
+  { id: 'elements', label: messages['nav.elements'], target: 'section-shape', icon: Shapes },
+  {
+    id: 'text',
+    label: messages['nav.text'],
+    legacyLabel: 'Texte et emojis',
+    target: 'section-text',
+    icon: Type,
+  },
+  { id: 'uploads', label: messages['nav.uploads'], target: 'section-image', icon: Upload },
+  {
+    id: 'background',
+    label: messages['nav.background'],
+    target: 'section-format',
+    icon: PaintBucket,
+  },
+  { id: 'tools', label: messages['nav.tools'], target: 'section-shape', icon: WandSparkles },
+  {
+    id: 'projects',
+    label: messages['nav.projects'],
+    target: 'section-format',
+    icon: FolderOpen,
+  },
 ];
 
 const INSPECTOR_ITEMS: InspectorItem[] = [
   { id: 'properties', label: 'Propriétés', target: 'section-properties', icon: SlidersHorizontal },
-  { id: 'layers', label: 'Calques', target: 'section-layers', icon: Layers3 },
-  { id: 'history', label: 'Historique', target: 'section-history', icon: HistoryIcon },
+  { id: 'layers', label: messages['nav.layers'], target: 'section-layers', icon: Layers3 },
+  { id: 'history', label: messages['nav.history'], target: 'section-history', icon: HistoryIcon },
 ];
 
 const MOBILE_TABS = [
   { id: 'create', label: 'Créer', icon: ImagePlus },
   { id: 'properties', label: 'Modifier', icon: SlidersHorizontal },
-  { id: 'layers', label: 'Calques', icon: Layers3 },
-  { id: 'history', label: 'Historique', icon: HistoryIcon },
+  { id: 'layers', label: messages['nav.layers'], icon: Layers3 },
+  { id: 'history', label: messages['nav.history'], icon: HistoryIcon },
 ] as const;
 
-const LEFT_PANEL = 'fixed inset-x-0 bottom-14 z-40 max-h-[78vh] overflow-y-auto rounded-t-3xl border-t border-white/10 bg-slate-900/95 p-4 shadow-2xl shadow-black/70 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-x lg:border-t-0 lg:bg-slate-900/60 lg:p-3';
-const RIGHT_PANEL = 'fixed inset-x-0 bottom-14 z-40 max-h-[78vh] overflow-y-auto rounded-t-3xl border-t border-white/10 bg-slate-900/95 p-4 shadow-2xl shadow-black/70 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-x lg:border-t-0 lg:bg-slate-900/60 lg:p-3';
-const SECTION = 'scroll-mt-4 border-b border-white/5 pb-4 last:border-b-0 last:pb-0';
+const LEFT_PANEL =
+  'fixed inset-x-0 bottom-[var(--bottombar-h)] z-[var(--z-sheet)] max-h-[78vh] overflow-y-auto rounded-t-xl border-t border-line bg-surface p-4 text-ink shadow-e3 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-[var(--panel-w)] lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-r lg:border-t-0 lg:p-4';
+const RIGHT_PANEL =
+  'fixed inset-x-0 bottom-[var(--bottombar-h)] z-[var(--z-sheet)] max-h-[78vh] overflow-y-auto rounded-t-xl border-t border-line bg-surface p-4 text-ink shadow-e3 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:p-4';
+const SECTION = 'scroll-mt-4 border-b border-line pb-4 last:border-b-0 last:pb-0';
+
+type EditorLayoutProps = {
+  mode: EditorMode;
+  title: string;
+  account: ReactNode;
+};
 
 /**
- * Composition de l'éditeur en coque studio : rail, panneaux repliables, scène
- * ajustée à la fenêtre et inspecteur à onglets. Toutes les commandes viennent
- * de `useEditor` : aucun panneau n'importe Fabric.js directement.
+ * Coque studio : barre supérieure, rail à sept onglets, panneau repliable,
+ * espace de travail et barre du bas. Toutes les commandes viennent de
+ * `useEditor` : aucun panneau n'importe Fabric.js directement.
  */
-export function EditorLayout({ mode }: { mode: EditorMode }) {
+export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
   const editor = useEditor({ mode });
-  const { fitToViewport, snapshot: editorSnapshot } = editor;
+  const { fitToViewport } = editor;
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryTarget, setLibraryTarget] = useState('section-format');
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('properties');
+  const [projectTitle, setProjectTitle] = useState('');
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
-  const leftOpen = mobilePanel === 'create' || libraryOpen;
+  const panelCollapsed = useEditorUi((state) => state.panelCollapsed);
+  const toggleCollapsed = useEditorUi((state) => state.togglePanel);
+  const openTab = useEditorUi((state) => state.openTab);
+
+  const leftOpen = (mobilePanel === 'create' || libraryOpen) && !panelCollapsed;
   const rightOpen =
     mobilePanel === 'properties' || mobilePanel === 'layers' || mobilePanel === 'history' || inspectorOpen;
   const activeInspectorTab: InspectorTab =
@@ -103,8 +156,6 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
       const rect = viewport.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      // Sur téléphone, Canva garde une page largement dégagée autour du dessin
-      // et laisse la place aux outils du bas : on réduit donc la zone cible.
       const compact = rect.width < 640;
       const horizontalInset = compact ? 64 : 24;
       const verticalInset = compact ? 32 : 24;
@@ -120,7 +171,7 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
     const observer = new ResizeObserver(applyFit);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [fitToViewport, editorSnapshot.ready, editorSnapshot.width, editorSnapshot.height]);
+  }, [fitToViewport, editor.snapshot.ready, editor.snapshot.width, editor.snapshot.height]);
 
   function jumpTo(target: string) {
     requestAnimationFrame(() => {
@@ -128,7 +179,7 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
     });
   }
 
-  function toggleLibrary(target: string) {
+  function toggleLibrary(target: string, tab: RailTab = 'templates') {
     if (leftOpen && libraryTarget === target) {
       setLibraryOpen(false);
       setMobilePanel(null);
@@ -137,6 +188,7 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
     setLibraryTarget(target);
     setLibraryOpen(true);
     setMobilePanel('create');
+    openTab(tab);
     jumpTo(target);
   }
 
@@ -160,42 +212,67 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
     if (next && next !== 'create') setInspectorTab(next);
   }
 
+  function downloadImage() {
+    const dataUrl = editor.exportImage({
+      format: 'png',
+      multiplier: 1,
+      transparent: editor.snapshot.transparent || mode === 'sticker',
+    });
+    if (!dataUrl) return;
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `meme-studio-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setNotice(messages['export.downloaded']);
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-full">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-slate-900/60 px-2 py-2 sm:px-3 [&_button]:min-h-10 [&_button]:px-3 [&_button]:text-xs">
-        <p className="hidden text-xs text-slate-400 sm:block">
-          Projet local · enregistrez pour le retrouver dans votre espace privé
-        </p>
-        <div className="flex w-full items-center gap-2 overflow-x-auto lg:w-auto lg:overflow-visible">
-          <FormatMenu editor={editor} mode={mode} />
-          <SaveDialog editor={editor} mode={mode} />
-          <ExportDialog editor={editor} mode={mode} />
-          <PublishDialog editor={editor} mode={mode} />
-        </div>
-      </div>
+    <div
+      className="editor-shell flex min-h-0 flex-1 flex-col"
+      data-panel-collapsed={panelCollapsed}
+    >
+      <TopBar
+        editor={editor}
+        pageTitle={title}
+        title={projectTitle}
+        onTitleChange={setProjectTitle}
+        account={account}
+        resize={<ResizeMenu editor={editor} mode={mode} />}
+        onNewDesign={() => {
+          editor.clearCanvas();
+          setProjectTitle('');
+        }}
+        onOpenProjects={() => toggleLibrary('section-format', 'projects')}
+        onOpenUploads={() => toggleLibrary('section-image', 'uploads')}
+        onDownload={downloadImage}
+        onShortcuts={() => setShortcutsOpen(true)}
+      />
 
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
         <nav
           aria-label="Outils de l’éditeur"
-          className="hidden w-14 shrink-0 flex-col items-center gap-1 border-r border-white/10 bg-slate-900/70 py-3 lg:flex"
+          className="hidden w-[var(--rail-w)] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-2 lg:flex [scrollbar-width:none]"
         >
-          <span className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">
-            Outils
+          <span className="mb-2 text-2xs font-bold uppercase tracking-widest text-muted">
+            Studio
           </span>
-          {RAIL_ITEMS.map(({ id, label, target, icon: Icon }) => (
+          {RAIL_ITEMS.map(({ id, label, legacyLabel, target, icon: Icon }) => (
             <button
               key={id}
               type="button"
               title={label}
-              aria-label={label}
+              aria-label={legacyLabel ?? label}
               aria-pressed={libraryOpen && libraryTarget === target}
-              onClick={() => toggleLibrary(target)}
+              onClick={() => toggleLibrary(target, id)}
               className={cn(
-                'grid size-10 place-items-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400',
-                libraryOpen && libraryTarget === target && 'bg-violet-500/20 text-violet-200'
+                'flex min-h-16 w-[calc(var(--rail-w)-8px)] shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-muted transition hover:bg-surface-hover hover:text-ink',
+                libraryOpen && libraryTarget === target && 'bg-primary-tint text-primary'
               )}
             >
-              <Icon className="size-5" />
+              <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
+              <span className="truncate">{label}</span>
             </button>
           ))}
         </nav>
@@ -206,10 +283,10 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
-                Bibliothèque
+              <p className="text-2xs font-semibold uppercase tracking-widest text-primary">
+                {messages['nav.templates']}
               </p>
-              <h2 className="text-sm font-semibold text-white">Créer</h2>
+              <h2 className="text-base font-semibold">{messages['create.title']}</h2>
             </div>
             <button
               type="button"
@@ -217,10 +294,10 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
                 setMobilePanel(null);
                 setLibraryOpen(false);
               }}
-              aria-label="Fermer le panneau de création"
-              className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+              aria-label={messages['common.close']}
+              className="rounded-md p-2 hover:bg-surface-hover lg:hidden"
             >
-              <X className="size-5" />
+              <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -238,30 +315,75 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
               <ImageControls editor={editor} />
             </div>
           </div>
+
+          <button
+            type="button"
+            aria-label={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
+            title={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
+            onClick={toggleCollapsed}
+            className="absolute -right-4 top-1/2 hidden h-18 w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover lg:flex"
+          >
+            {panelCollapsed ? (
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+            ) : (
+              <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+            )}
+          </button>
         </aside>
+
+        {panelCollapsed ? (
+          <button
+            type="button"
+            aria-label={messages['top.expandPanel']}
+            title={messages['top.expandPanel']}
+            onClick={toggleCollapsed}
+            className="absolute left-[var(--rail-w)] top-1/2 z-[var(--z-panel)] hidden h-18 w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover lg:flex"
+          >
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+          </button>
+        ) : null}
 
         <section
           aria-label="Espace de travail"
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-slate-950 pb-16 lg:h-full lg:pb-0"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-workspace pb-[var(--bottombar-h)] lg:h-full lg:pb-0"
         >
-          <div className="border-b border-white/10 bg-slate-900/40 px-2 py-2 sm:px-3">
+          <div className="shrink-0 border-b border-line bg-surface px-2 py-2 sm:px-3">
             <Toolbar editor={editor} mode={mode} />
+          </div>
+
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 py-2 sm:px-3 [&_button]:min-h-10 [&_button]:px-3 [&_button]:text-xs">
+            <p className="hidden text-xs text-muted xl:block">
+              {messages['save.ready']}
+            </p>
+            <div className="flex w-full items-center gap-2 overflow-x-auto lg:w-auto lg:overflow-visible">
+              <Settings2 aria-hidden="true" className="hidden h-4 w-4 text-muted xl:block" />
+              <FormatMenu editor={editor} mode={mode} />
+              <SaveDialog editor={editor} mode={mode} />
+              <ExportDialog editor={editor} mode={mode} />
+              <PublishDialog editor={editor} mode={mode} />
+            </div>
           </div>
 
           {editor.snapshot.error ? (
             <div className="px-3 pt-3">
               <p
                 role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+                className="rounded-md border border-danger/40 bg-surface px-4 py-3 text-sm text-danger shadow-e1"
               >
                 {editor.snapshot.error}
               </p>
             </div>
           ) : null}
 
+          {notice ? (
+            <p role="status" className="px-3 pt-2 text-xs text-muted">
+              {notice}
+            </p>
+          ) : null}
+
           <div
             data-testid="canvas-stage"
-            className="min-h-0 flex-1 overflow-auto bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.08),transparent_70%)] p-3 sm:p-6"
+            className="min-h-0 flex-1 overflow-auto bg-workspace p-3 sm:p-6"
           >
             <div className="flex h-full min-h-full w-full flex-col">
               <EditorCanvas
@@ -275,13 +397,21 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
               />
             </div>
           </div>
+
+          <div className="absolute inset-x-0 bottom-0 lg:static">
+            <BottomBar
+              editor={editor}
+              onShortcuts={() => setShortcutsOpen(true)}
+              onTogglePanel={() => toggleLibrary('section-format', 'templates')}
+            />
+          </div>
         </section>
 
         <nav
           aria-label="Réglages de l’éditeur"
-          className="hidden w-12 shrink-0 flex-col items-center gap-1 border-l border-white/10 bg-slate-900/70 py-3 lg:flex"
+          className="hidden w-12 shrink-0 flex-col items-center gap-1 border-l border-line bg-surface py-3 lg:flex"
         >
-          <span className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">
+          <span className="mb-1 text-2xs font-bold uppercase tracking-widest text-muted">
             Édition
           </span>
           {INSPECTOR_ITEMS.map(({ id, label, target, icon: Icon }) => (
@@ -293,11 +423,11 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
               aria-pressed={inspectorOpen && inspectorTab === id}
               onClick={() => toggleInspector(id, target)}
               className={cn(
-                'grid size-10 place-items-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400',
-                inspectorOpen && inspectorTab === id && 'bg-violet-500/20 text-violet-200'
+                'grid size-10 place-items-center rounded-md text-muted transition hover:bg-surface-hover hover:text-ink',
+                inspectorOpen && inspectorTab === id && 'bg-primary-tint text-primary'
               )}
             >
-              <Icon className="size-5" />
+              <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
             </button>
           ))}
         </nav>
@@ -308,15 +438,15 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
-                Réglages
+              <p className="text-2xs font-semibold uppercase tracking-widest text-primary">
+                {messages['common.edit']}
               </p>
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-base font-semibold">
                 {activeInspectorTab === 'layers'
-                  ? 'Calques'
+                  ? messages['nav.layers']
                   : activeInspectorTab === 'history'
-                    ? 'Historique'
-                    : 'Inspecteur'}
+                    ? messages['nav.history']
+                    : messages['common.edit']}
               </h2>
             </div>
             <button
@@ -325,10 +455,10 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
                 setMobilePanel(null);
                 setInspectorOpen(false);
               }}
-              aria-label="Fermer l’inspecteur"
-              className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+              aria-label={messages['common.close']}
+              className="rounded-md p-2 hover:bg-surface-hover lg:hidden"
             >
-              <X className="size-5" />
+              <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -357,15 +487,15 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
         {mobilePanel ? (
           <button
             type="button"
-            aria-label="Fermer le panneau"
+            aria-label={messages['common.close']}
             onClick={() => setMobilePanel(null)}
-            className="fixed inset-0 z-30 bg-slate-950/70 lg:hidden"
+            className="fixed inset-0 z-[var(--z-panel)] bg-overlay lg:hidden"
           />
         ) : null}
 
         <nav
           aria-label="Panneaux de l’éditeur"
-          className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-white/10 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-[var(--z-sheet)] grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink lg:hidden"
         >
           {MOBILE_TABS.map(({ id, label, icon: Icon }) => (
             <button
@@ -374,16 +504,30 @@ export function EditorLayout({ mode }: { mode: EditorMode }) {
               aria-pressed={mobilePanel === id}
               onClick={() => togglePanel(id)}
               className={cn(
-                'flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition',
-                mobilePanel === id ? 'text-violet-300' : 'text-slate-400 hover:text-white'
+                'flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-2xs font-semibold transition',
+                mobilePanel === id ? 'text-primary' : 'text-muted hover:text-ink'
               )}
             >
-              <Icon className="size-5" aria-hidden="true" />
+              <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
               {label}
             </button>
           ))}
         </nav>
       </div>
+
+      <Dialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        title={messages['shortcuts.title']}
+      >
+        <ul className="space-y-2 text-sm">
+          <li>{messages['shortcuts.undo']} — Ctrl+Z / Ctrl+⇧+Z</li>
+          <li>{messages['shortcuts.zoom']} — Ctrl + molette</li>
+          <li>{messages['shortcuts.fit']} — Ctrl+0</li>
+          <li>{messages['shortcuts.delete']} — Suppr</li>
+          <li>{messages['shortcuts.pan']}</li>
+        </ul>
+      </Dialog>
     </div>
   );
 }
