@@ -61,6 +61,10 @@ export const messages = {
   'shortcuts.editText': 'Modifier le texte — Entrée',
   'shortcuts.deselect': 'Désélectionner — Échap',
   'shortcuts.textStyle': 'Gras / italique / souligné — Ctrl/⌘ + B / I / U',
+  'shortcuts.save': 'Enregistrer le projet — Ctrl/⌘ + S',
+  'shortcuts.duplicate': 'Dupliquer la sélection — Ctrl/⌘ + D',
+  'shortcuts.help': 'Afficher cette aide — ?',
+  'shortcuts.browser': 'Ctrl/⌘ + G, Ctrl/⌘ + U : neutralisés dans l’éditeur',
 
   // Sauvegarde
   'save.saved': 'Enregistré sur cet appareil',

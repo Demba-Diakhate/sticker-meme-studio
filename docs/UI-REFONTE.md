@@ -501,9 +501,73 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   run complet précédent (même codebase, seul correctif SaveDialog appliqué ensuite).
 - Aucune Preview ni promotion demandée pour UI-5.
 
+### UI-6 — Accessibilité, performance, QA visuelle ✅ (local)
+
+- Nouvelle dépendance de développement `@axe-core/playwright@4.10.2` (0 vulnérabilité
+  signalée par `npm audit` au moment de l'ajout) ; aucune dépendance d'exécution
+  ajoutée.
+- `tests/e2e/qa.ts` centralise les 14 viewports obligatoires de `UI_SPEC.md`
+  (320×568, 360×740, 390×844, 412×915, 430×932, 768×1024, 820×1180, 1024×768,
+  1280×800, 1440×900, 1920×1080, 2560×1440, 844×390, 667×375), le helper
+  `prepareForQa` (police Inter chargée, animations coupées), `expectNoSeriousA11yViolations`
+  (axe-core, tags WCAG 2.x A/AA), la détection de débordement horizontal et la
+  recherche de cibles tactiles inférieures à 44×44 (liens en ligne exclus).
+- `tests/e2e/a11y.spec.ts` (projet `a11y`, Chromium 1440×900) : **12/12** scénarios
+  axe sans violation sérieuse/critique sur `/`, `/modeles`, `/memes`, `/stickers`,
+  `/explore`, `/login`, `/register`, `/signaler`, le détail de modèle, l'éditeur
+  vide, l'éditeur avec texte sélectionné (barre contextuelle) et la feuille de
+  téléchargement. Les fixtures (utilisateur, modèle actif) sont créées via la clé
+  de service et supprimées en fin de suite.
+- `tests/e2e/responsive.spec.ts` (projet `responsive`, Chromium `hasTouch: true`) :
+  **15/15** — un scénario par viewport obligatoire vérifiant l'absence de
+  défilement horizontal des pages publiques, les cibles tant qu'ils sont tactiles,
+  puis un scénario de zoom navigateur à 200 % qui reste utilisable.
+- Corrections responsive issues de ces tests : logo `SiteHeader` en `min-h-11 min-w-0`,
+  `CreateDesignMenu` en libellé court/plein via CSS (`sm:hidden`/`hidden sm:inline`)
+  pour supprimer le décalage SSR avant hydratation, recherche d'accueil et de
+  `/modeles` à `h-11`, bouton de recherche en `pointer-coarse:size-11`, `INPUT_CLASS`
+  à `min-h-11`.
+- Raccourcis clavier (`src/components/editor/EditorLayout.tsx`) : `?` ouvre
+  `ShortcutsDialog`, `Ctrl/⌘+S` déclenche `editor:save` (dialog de sauvegarde),
+  `Ctrl/⌘+D` duplique la sélection, `Ctrl/⌘+U` bascule le soulignement en canvas ;
+  `preventDefault()` appliqué sur S, D, G, U hors champs de saisie et jamais dans
+  un `input`/`textarea`. `messages.fr.ts` complété (`shortcuts.save/duplicate/help/browser`).
+  `SaveDialog` écoute `editor:save` et ferme sur Escape immédiatement via `onKeyDown`
+  React (course avec l'écouteur `window` corrigée).
+- `tests/e2e/interaction.spec.ts` (projet `interaction`, Chromium 1440×900) :
+  **6/6** — ouverture de l'aide et neutralisation de Ctrl+G/U (vérifiée par
+  `dispatchEvent(...) === false`), Ctrl+S, Ctrl+D, inactivité des raccourcis dans
+  un champ, budget d'interaction et budget de chargement.
+  - Budget d'interaction (UI_SPEC §19.5) mesuré sur la bascule « Gras » (rendu
+    React + Fabric), médiane de 3 essais après un essai à froid : **34,0 ms** en
+    exécution isolée, **59,0 ms** lors du run complet (seuil 100 ms).
+  - Budget de chargement mesuré sur 2 contextes neufs (sans cache) avec émulation
+    CDP 4 Gbit/s et 60 ms de latence, canvas prêt via `[data-testid="canvas-stage"] canvas` :
+    **539 ms** en isolé, **1 402 ms** lors du run complet (seuil 3 000 ms).
+- `tests/e2e/visual.spec.ts` (projet `visual`, Chromium 1440×900) : **7/7**
+  captures `toHaveScreenshot` stables deux fois de suite — accueil 390/1440,
+  galerie 820, connexion 390, signaler 1440, éditeur 1440 et 390. Baselines
+  versionnées dans `tests/e2e/__screenshots__/visual/`. `openHealthyEditor`
+  recharge l'éditeur et vérifie l'initialisation Fabric avant capture (le bandeau
+  d'erreur transitoire du serveur de dev décalait la mise en page) ; l'alerte
+  Next dev tools (`p[role="alert"]` uniquement) est tolérée.
+- Configuration Playwright : nouveaux projets `a11y`, `responsive`, `interaction`,
+  `visual` ; `snapshotPathTemplate` vers `__screenshots__/{projectName}` ;
+  `expect.toHaveScreenshot` global `maxDiffPixelRatio: 0.002`, `animations: 'disabled'`,
+  `caret: 'hide'`.
+- Vérifications réellement exécutées sur l'état final : `npm test` **52/52**,
+  `npx tsc --noEmit` réussi, `npm run lint` sans erreur ni avertissement,
+  `npm run build` réussi, `npm run e2e` **71/71** en local
+  (flow-chromium 11/11, security-api 5/5, smoke 15/15, a11y 12/12,
+  responsive 15/15, interaction 6/6, visual 7/7).
+- Aucune Preview ni promotion demandée pour UI-6 ; la production reste
+  `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`.
+
 ## Limites
 
-- Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.
+- Audit axe-core automatisé livré en UI-6 (`tests/e2e/a11y.spec.ts`) : 12 scénarios
+  sans violation sérieuse/critique. Aucun audit Lighthouse complet et aucun
+  appareil iOS/Android réel.
 - Les itérations 2 et 3 sont déployées et validées sur la Preview
   `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, mais non promues : la production reste sur
   `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1. L’itération 4

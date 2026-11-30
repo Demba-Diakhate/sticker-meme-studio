@@ -45,7 +45,7 @@ export function AccountMenu({ email, activeHref }: AccountMenuProps) {
           title={email}
           className="inline-flex h-9 max-w-44 items-center gap-2 rounded-md px-2 text-xs text-muted hover:bg-surface-hover hover:text-ink"
         >
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-tint text-2xs font-bold text-primary">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-tint text-2xs font-bold text-brand-700">
             {email.slice(0, 1).toUpperCase()}
           </span>
           <span className="truncate">{email}</span>

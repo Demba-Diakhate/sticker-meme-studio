@@ -90,13 +90,13 @@ export async function LibraryBrowser({
   return (
     <div className="space-y-10">
       {invalidFilters ? (
-        <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {messages['library.invalidFilters']}
         </p>
       ) : null}
 
       {loadError ? (
-        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {loadError}
         </p>
       ) : null}
@@ -115,7 +115,7 @@ export async function LibraryBrowser({
             ))}
           </ul>
         ) : (
-          <p className="rounded-2xl border border-dashed border-white/15 bg-white/5 p-6 text-sm text-slate-300">
+          <p className="rounded-2xl border border-dashed border-line-strong bg-workspace p-6 text-sm text-muted">
             {messages['library.noTemplates']}
           </p>
         )}
@@ -136,7 +136,7 @@ export async function LibraryBrowser({
 
         {items.length > 0 ? (
           <>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               {creations.total} résultat{creations.total > 1 ? 's' : ''}
             </p>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

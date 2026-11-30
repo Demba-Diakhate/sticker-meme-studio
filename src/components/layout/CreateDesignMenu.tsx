@@ -39,7 +39,7 @@ const FORMAT_ICONS: Record<string, LucideIcon> = {
   custom: Ruler,
 };
 
-export function CreateDesignMenu({ compact = false }: { compact?: boolean }) {
+export function CreateDesignMenu() {
   const router = useRouter();
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');
@@ -51,9 +51,10 @@ export function CreateDesignMenu({ compact = false }: { compact?: boolean }) {
     <Button
       variant="primary"
       aria-label={messages['nav.createDesign']}
-      className={compact ? 'h-10 px-3 sm:px-4' : 'h-10'}
+      className="px-3 sm:px-4"
     >
-      {compact ? messages['nav.createShort'] : messages['nav.createDesign']}
+      <span className="sm:hidden">{messages['nav.createShort']}</span>
+      <span className="hidden sm:inline">{messages['nav.createDesign']}</span>
     </Button>
   );
 

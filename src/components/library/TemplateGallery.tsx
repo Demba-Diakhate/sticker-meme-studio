@@ -94,7 +94,7 @@ export async function TemplateGallery({
               type="search"
               defaultValue={query.q ?? ''}
               placeholder={messages['gallery.search']}
-              className="min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-muted"
+              className="h-11 min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-muted"
             />
           </div>
           <div className="flex items-center gap-2 sm:ml-auto">

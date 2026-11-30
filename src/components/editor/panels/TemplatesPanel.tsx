@@ -94,7 +94,7 @@ export function TemplatesPanel({ editor, mode, onNotice }: TemplatesPanelProps) 
               setError(false);
               setType(value);
             }}
-            className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-muted hover:bg-surface-hover aria-pressed:border-brand-500 aria-pressed:bg-primary-tint aria-pressed:text-primary"
+            className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-muted hover:bg-surface-hover aria-pressed:border-brand-500 aria-pressed:bg-primary-tint aria-pressed:text-brand-700"
           >
             {label}
           </button>

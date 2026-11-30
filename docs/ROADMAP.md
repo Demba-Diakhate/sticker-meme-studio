@@ -29,7 +29,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local, Preview et production) | Phase 7 | MVP validé et déployé en production | `docs/PHASE-8.md` |
-| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6, P0 + P1 + P2 | 🟡 en cours | Phase 8 | Interface alignée sur la spécification, preview validée | `docs/UI-REFONTE.md` § Phase 9 |
+| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6, P0 + P1 + P2 | ✅ terminé (local) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 en local ; Preview non demandée | `docs/UI-REFONTE.md` § Phase 9 |
 
 ## Périmètre verrouillé du MVP
 
@@ -370,7 +370,7 @@ production ; contrôles non exécutés explicitement documentés.
 
 ---
 
-## Phase 9 — Refonte UI complète 🟡 EN COURS
+## Phase 9 — Refonte UI complète ✅ terminé (local)
 
 **Objectif** : reprendre toute l’interface avec `C:\Users\DELL\Downloads\UI_SPEC.md` comme référence visuelle unique, sur le périmètre P0 + P1 + P2 validé par l’utilisateur. La Phase 8 n’est pas rouverte : ses tests et son déploiement restent acquis. Les arbitrages sont consignés dans `DECISIONS.md`.
 
@@ -382,7 +382,7 @@ production ; contrôles non exécutés explicitement documentés.
 - [x] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
 - [x] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
 - [x] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés. ✅ local (tsc/lint/test 52/52/build/E2E 31/31 : flow 11/11 relancé après correctif SaveDialog, security 5/5 + smoke 15/15 verts sur le run complet précédent).
-- [ ] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction.
+- [x] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction. ✅ local (tsc/lint/test 52/52/build OK, E2E 71/71 : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7).
 
 ### Règles spécifiques à la phase
 

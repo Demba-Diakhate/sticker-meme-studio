@@ -223,12 +223,12 @@ export default function HomePage() {
               name="q"
               type="search"
               placeholder={messages['home.search.placeholder']}
-              className="min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-muted"
+              className="h-11 min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-muted"
             />
             <button
               type="submit"
               aria-label={messages['home.search.button']}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-on-brand hover:bg-primary-hover"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-on-brand hover:bg-primary-hover pointer-coarse:size-11"
             >
               <ArrowRight aria-hidden="true" className="size-5" />
             </button>

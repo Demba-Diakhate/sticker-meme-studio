@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import { CreateDesignMenu } from './CreateDesignMenu';
 import { IconButton } from '@/components/ui/IconButton';
 import { messages } from '@/config/messages.fr.ts';
-import { useBreakpoint } from '@/hooks/use-breakpoint.ts';
 import { cn } from '@/lib/utils/cn';
 
 const LINKS = [
@@ -24,7 +23,6 @@ const ACCOUNT_LINKS = [
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { mode } = useBreakpoint();
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 8);
@@ -44,12 +42,12 @@ export function SiteHeader() {
         <Link
           href="/"
           aria-label={messages['site.logo']}
-          className="flex min-w-0 items-center gap-2 font-bold text-ink"
+          className="flex min-h-11 min-w-0 items-center gap-2 font-bold text-ink"
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-on-brand">
             <Sparkles aria-hidden="true" className="size-5" />
           </span>
-          <span className="truncate text-sm sm:text-md">{messages['site.name']}</span>
+          <span className="min-w-0 truncate text-sm sm:text-md">{messages['site.name']}</span>
         </Link>
 
         <nav
@@ -68,7 +66,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <CreateDesignMenu compact={mode === 'mobile'} />
+          <CreateDesignMenu />
           <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <DialogPrimitive.Trigger asChild>
               <IconButton label={messages['nav.menu']} className="lg:hidden">

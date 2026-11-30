@@ -84,13 +84,13 @@ export function EditorCanvas({
             </div>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
           <p>
             {ready
               ? `${width} × ${height} px — glissez pour déplacer, poignées pour redimensionner · affiché à ${scaleLabel} %`
               : 'Chargement du canvas…'}
           </p>
-          <span className="rounded-full bg-white/5 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <span className="rounded-full bg-white/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-200">
             Aperçu
           </span>
         </div>

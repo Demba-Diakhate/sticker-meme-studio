@@ -365,14 +365,47 @@ export function EditorLayout({
     function onKeyDown(event: KeyboardEvent) {
       if (shortcutsOpen || document.querySelector('[role="dialog"]')) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-
+      const typing = Boolean(
+        target?.closest('input, textarea, select, [contenteditable="true"]')
+      );
       const modifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       const inCanvas =
         target === document.body ||
         target?.tagName === 'CANVAS' ||
         Boolean(target?.closest('[data-testid="canvas-stage"]'));
+
+      // Raccourcis navigateur neutralisés dans l'éditeur (UI-6) : enregistrer,
+      // marquer la page, rechercher et afficher le code source ne doivent pas
+      // interrompre le travail. Aucune action Fabric n'est déclenchée dans un champ.
+      if (modifier && (key === 's' || key === 'd' || key === 'g' || key === 'u')) {
+        event.preventDefault();
+        if (typing) return;
+        if (key === 's') {
+          window.dispatchEvent(new CustomEvent('editor:save'));
+          return;
+        }
+        if (key === 'd') {
+          if (editor.snapshot.selectedCount > 0) void editor.duplicateSelected();
+          return;
+        }
+        if (key === 'u') {
+          if (inCanvas) {
+            editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
+          }
+          return;
+        }
+        return;
+      }
+
+      if (typing) return;
+
+      // « ? » ouvre l'aide des raccourcis depuis n'importe où dans l'éditeur.
+      if (event.key === '?') {
+        event.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
 
       if (event.key === 'Escape' && inCanvas) {
         editor.clearSelection();
@@ -429,9 +462,6 @@ export function EditorLayout({
         editor.updateSelected({
           fontStyle: editor.snapshot.selectedFontStyle === 'italic' ? 'normal' : 'italic',
         });
-      } else if (modifier && key === 'u' && inCanvas) {
-        event.preventDefault();
-        editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
       } else if (modifier && event.shiftKey && key === 'x' && inCanvas) {
         event.preventDefault();
         editor.updateSelected({ linethrough: !editor.snapshot.selectedLinethrough });
@@ -709,7 +739,7 @@ export function EditorLayout({
               onClick={() => toggleLibrary(target, id)}
               className={cn(
                 'flex min-h-16 w-[calc(var(--rail-w)-8px)] shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-muted transition hover:bg-surface-hover hover:text-ink',
-                libraryOpen && libraryTarget === target && 'bg-primary-tint text-primary'
+                libraryOpen && libraryTarget === target && 'bg-primary-tint text-brand-700'
               )}
             >
               <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
@@ -972,6 +1002,10 @@ export function EditorLayout({
           <li>{messages['shortcuts.nudge']}</li>
           <li>{messages['shortcuts.editText']}</li>
           <li>{messages['shortcuts.textStyle']}</li>
+          <li>{messages['shortcuts.save']}</li>
+          <li>{messages['shortcuts.duplicate']}</li>
+          <li>{messages['shortcuts.help']}</li>
+          <li>{messages['shortcuts.browser']}</li>
           <li>{messages['shortcuts.deselect']}</li>
         </ul>
       </Dialog>

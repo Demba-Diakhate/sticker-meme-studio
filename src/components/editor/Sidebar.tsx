@@ -9,32 +9,32 @@ export function Sidebar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
   const { snapshot } = editor;
 
   return (
-    <aside aria-label="Réglages du document" className="space-y-4 rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+    <aside aria-label="Réglages du document" className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-e1">
       <div>
-        <h2 className="text-sm font-semibold text-white">Document</h2>
-        <p className="mt-1 text-xs text-slate-400">
+        <h2 className="text-sm font-semibold text-ink">Document</h2>
+        <p className="mt-1 text-xs text-muted">
           {mode === 'sticker'
             ? 'Fond transparent par défaut. Le format se change dans la barre d’actions.'
             : 'Le format se change dans la barre d’actions, même sans ouvrir cette bibliothèque.'}
         </p>
       </div>
 
-      <div className="border-t border-white/10 pt-4">
-        <label className="flex items-center gap-2 text-sm text-slate-200">
+      <div className="border-t border-line pt-4">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={snapshot.transparent}
             onChange={(event) => editor.setTransparent(event.target.checked)}
-            className="size-4 accent-violet-500"
+            className="size-4 accent-brand-600"
           />
           Fond transparent
         </label>
       </div>
 
       {mode === 'sticker' ? (
-        <div className="border-t border-white/10 pt-4">
-          <p className="text-sm font-semibold text-white">Taille de la gomme</p>
-          <p className="mt-1 text-xs text-slate-400">
+        <div className="border-t border-line pt-4">
+          <p className="text-sm font-semibold text-ink">Taille de la gomme</p>
+          <p className="mt-1 text-xs text-muted">
             Activez la gomme, puis glissez sur le sticker pour effacer des pixels de l’image.
           </p>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Taille de la gomme">
@@ -47,8 +47,8 @@ export function Sidebar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
                 className={cn(
                   'rounded-lg border px-3 py-1.5 text-xs transition',
                   snapshot.eraserSize === size
-                    ? 'border-violet-400 bg-violet-500/20 text-white'
-                    : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                    ? 'border-primary bg-primary-tint text-brand-700'
+                    : 'border-line bg-surface-hover text-muted hover:bg-surface-active'
                 )}
               >
                 {size} px
@@ -58,7 +58,7 @@ export function Sidebar({ editor, mode }: { editor: EditorApi; mode: EditorMode 
         </div>
       ) : null}
 
-      <div className="border-t border-white/10 pt-4 text-xs text-slate-400">
+      <div className="border-t border-line pt-4 text-xs text-muted">
         <p>Limites appliquées :</p>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>{EDITOR_LIMITS.maxObjects} éléments maximum</li>

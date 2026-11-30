@@ -99,7 +99,7 @@ export function ResizeMenu({ editor, mode, onNotice }: ResizeMenuProps) {
               }}
               className={cn(
                 'flex h-11 w-full items-center gap-2 rounded-md px-3 text-sm hover:bg-surface-hover',
-                active ? 'bg-primary-tint text-primary' : 'text-ink'
+                active ? 'bg-primary-tint text-brand-700' : 'text-ink'
               )}
             >
               <Check

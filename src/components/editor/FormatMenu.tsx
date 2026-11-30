@@ -44,7 +44,7 @@ export function FormatMenu({ editor, mode }: { editor: EditorApi; mode: EditorMo
             className={cn(
               'flex min-h-11 min-w-11 items-center justify-center rounded-md text-xs font-semibold transition min-[380px]:h-auto min-[380px]:w-auto min-[380px]:px-2',
               snapshot.formatId === format.id
-                ? 'bg-primary-tint text-primary ring-1 ring-inset ring-primary/30'
+                ? 'bg-primary-tint text-brand-700 ring-1 ring-inset ring-primary/30'
                 : 'text-muted hover:bg-surface-hover hover:text-ink'
             )}
           >

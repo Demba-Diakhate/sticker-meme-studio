@@ -107,20 +107,23 @@ export function TextPanel({ editor }: { editor: EditorApi }) {
                 aria-label={`${messages['common.add']} ${style.label}`}
                 className="flex h-16 flex-col items-center justify-center rounded-lg bg-surface-hover px-2 text-center hover:bg-surface-active disabled:opacity-40"
               >
-                <span
-                  className="truncate"
-                  style={{
-                    fontFamily: style.fontFamily,
-                    fontSize: Math.min(22, style.fontSize / 4),
-                    fontWeight: style.fontWeight ?? 'normal',
-                    fontStyle: style.fontStyle ?? 'normal',
-                    color: style.fill,
-                    WebkitTextStroke: style.stroke
-                      ? `${Math.max(1, style.strokeWidth ?? 2) / 4}px ${style.stroke}`
-                      : undefined,
-                  }}
-                >
-                  {messages['common.name']}
+                <span className="flex max-w-full items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-full border border-line"
+                    style={{ backgroundColor: style.fill }}
+                  />
+                  <span
+                    className="truncate text-ink"
+                    style={{
+                      fontFamily: style.fontFamily,
+                      fontSize: Math.min(22, style.fontSize / 4),
+                      fontWeight: style.fontWeight ?? 'normal',
+                      fontStyle: style.fontStyle ?? 'normal',
+                    }}
+                  >
+                    {messages['common.name']}
+                  </span>
                 </span>
                 <span className="mt-1 text-2xs text-muted">{style.label}</span>
               </button>

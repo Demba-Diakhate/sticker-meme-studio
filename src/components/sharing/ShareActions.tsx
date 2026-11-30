@@ -80,10 +80,10 @@ export function ShareActions({ id, slug, title, description, fileFormat, shareUr
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-e1">
       <div>
-        <h2 className="text-lg font-semibold text-white">Partager cette création</h2>
-        <p className="mt-1 text-xs text-slate-400">
+        <h2 className="text-lg font-semibold text-ink">Partager cette création</h2>
+        <p className="mt-1 text-xs text-muted">
           Copiez le lien ou utilisez WhatsApp, Facebook et X. Aucune publication directe n’est
           effectuée depuis ce site.
         </p>
@@ -101,24 +101,24 @@ export function ShareActions({ id, slug, title, description, fileFormat, shareUr
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-sm text-violet-200">
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-violet-100">
+      <div className="flex flex-wrap gap-3 text-sm text-primary">
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-primary-hover">
           WhatsApp
         </a>
-        <a href={facebook} target="_blank" rel="noopener noreferrer" className="hover:text-violet-100">
+        <a href={facebook} target="_blank" rel="noopener noreferrer" className="hover:text-primary-hover">
           Facebook
         </a>
-        <a href={x} target="_blank" rel="noopener noreferrer" className="hover:text-violet-100">
+        <a href={x} target="_blank" rel="noopener noreferrer" className="hover:text-primary-hover">
           X
         </a>
       </div>
 
-      <p className="break-all rounded-xl bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
+      <p className="break-all rounded-xl bg-workspace px-3 py-2 text-xs text-muted">
         {shareUrl}
       </p>
 
       {message ? (
-        <p role="status" aria-live="polite" className="text-sm text-violet-200">
+        <p role="status" aria-live="polite" className="text-sm text-primary">
           {message}
         </p>
       ) : null}

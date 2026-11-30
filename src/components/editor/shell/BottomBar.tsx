@@ -87,7 +87,7 @@ export function BottomBar({ editor, onShortcuts, onTogglePanel }: BottomBarProps
                 onClick={() => applyZoom(step)}
                 className={cn(
                   'h-9 rounded-md text-xs font-medium hover:bg-surface-hover',
-                  selected ? 'bg-primary-tint text-primary' : 'text-ink'
+                  selected ? 'bg-primary-tint text-brand-700' : 'text-ink'
                 )}
               >
                 {Math.round(step * 100)} %

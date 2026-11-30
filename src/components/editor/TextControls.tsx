@@ -12,8 +12,8 @@ export function TextControls({ editor }: { editor: EditorApi }) {
   const disabled = !editor.snapshot.ready;
 
   return (
-    <section aria-label="Ajouter du texte" className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-      <h2 className="text-sm font-semibold text-white">Texte et emojis</h2>
+    <section aria-label="Ajouter du texte" className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-e1">
+      <h2 className="text-sm font-semibold text-ink">Texte et emojis</h2>
       <Field
         label="Nouveau texte"
         name="new-text"
@@ -34,7 +34,7 @@ export function TextControls({ editor }: { editor: EditorApi }) {
         <Type className="size-4" /> Ajouter le texte
       </Button>
       <div>
-        <p className="mb-2 text-xs text-slate-400">Emojis rapides</p>
+        <p className="mb-2 text-xs text-muted">Emojis rapides</p>
         <div className="flex flex-wrap gap-1.5">
           {EMOJI_CHOICES.map((emoji) => (
             <button
@@ -43,7 +43,7 @@ export function TextControls({ editor }: { editor: EditorApi }) {
               disabled={disabled}
               onClick={() => editor.addEmoji(emoji)}
               aria-label={`Ajouter l’emoji ${emoji}`}
-              className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-base transition hover:bg-white/15 disabled:opacity-50"
+              className="rounded-lg border border-line bg-surface-hover px-2 py-1 text-base transition hover:bg-surface-active disabled:opacity-50"
             >
               {emoji}
             </button>

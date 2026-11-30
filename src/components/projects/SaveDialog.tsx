@@ -85,6 +85,13 @@ export function SaveDialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
+  // Ctrl/⌘+S neutralisé par l'éditeur : ouvre la sauvegarde au lieu du navigateur.
+  useEffect(() => {
+    const openSave = () => setOpen(true);
+    window.addEventListener('editor:save', openSave);
+    return () => window.removeEventListener('editor:save', openSave);
+  }, []);
+
   async function handleSave() {
     if (busy) return;
     if (!snapshot.ready) {
@@ -167,6 +174,12 @@ export function SaveDialog({
             aria-modal="true"
             aria-labelledby="save-title"
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setOpen(false);
+              }
+            }}
             className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4">

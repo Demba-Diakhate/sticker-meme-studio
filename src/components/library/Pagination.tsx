@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { buildLibraryQuery, type CreationQuery } from '@/features/library/validation';
 
 const LINK_CLASS =
-  'inline-flex min-h-10 items-center rounded-xl border border-white/15 px-4 text-sm font-semibold text-slate-200 hover:border-violet-500/50 hover:text-white';
+  'inline-flex min-h-10 items-center rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:border-primary/50 hover:text-primary';
 
 export function Pagination({
   basePath,
@@ -30,7 +30,7 @@ export function Pagination({
         </span>
       )}
 
-      <span className="text-sm text-slate-300">
+      <span className="text-sm text-muted">
         Page {query.page} sur {totalPages}
       </span>
 

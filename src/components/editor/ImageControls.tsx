@@ -18,16 +18,16 @@ export function ImageControls({ editor }: { editor: EditorApi }) {
   }
 
   return (
-    <section aria-label="Ajouter une image" className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-      <h2 className="text-sm font-semibold text-white">Images</h2>
-      <label className="block space-y-2 text-xs text-slate-300">
+    <section aria-label="Ajouter une image" className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-e1">
+      <h2 className="text-sm font-semibold text-ink">Images</h2>
+      <label className="block space-y-2 text-xs text-muted">
         <span>Fichier local (PNG, WEBP, JPEG — 8 Mo max.)</span>
         <input
           type="file"
           accept="image/png,image/webp,image/jpeg"
           onChange={(event) => void handleFile(event)}
           disabled={disabled}
-          className="block w-full text-xs text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-slate-100 hover:file:bg-white/15"
+          className="block w-full text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-surface-active file:px-3 file:py-2 file:text-ink hover:file:bg-surface-active"
         />
       </label>
       <Field
@@ -46,7 +46,7 @@ export function ImageControls({ editor }: { editor: EditorApi }) {
       >
         <Link2 className="size-4" /> Ajouter depuis l’URL
       </Button>
-      <p className="flex items-start gap-2 text-xs text-slate-400">
+      <p className="flex items-start gap-2 text-xs text-muted">
         <ImagePlus className="mt-0.5 size-4 shrink-0" />
         Les URL locales, http: et blob: sont refusées. Les fichiers sont convertis en données
         intégrées au document, jamais en URL blob persistante.
