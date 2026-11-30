@@ -234,6 +234,44 @@ et « Historique » restent ouvrables.
   `0` création, `0` projet, `0` signalement). Aucune promotion demandée ni
   effectuée.
 
+## Phase 9 — refonte UI complète (P0 + P1 + P2)
+
+Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrages dans
+`DECISIONS.md`. Les lots sont exécutés dans l’ordre, chacun avec ses vérifications.
+
+### UI-0 — Fondations ✅ (local)
+
+- `src/styles/tokens.css` : palette framboise et neutre, rôles clair/sombre,
+  typographie (11 → 56 px), rayons, ombres 1–4 et page, z-index, mouvement,
+  cibles tactiles et largeurs de contrôles. `prefers-reduced-motion` coupe
+  déplacements et échelles.
+- `src/app/globals.css` : import des tokens, `@theme inline` (breakpoints `xs` à
+  `2xl`, couleurs de rôles, ombres renommées `--shadow-e*` pour éviter
+  l’autoréférence), variants `pointer-fine`, `pointer-coarse` et
+  `compact-landscape`, focus visible 2 px et mode `forced-colors`.
+- `src/app/layout.tsx` : Inter via `next/font/google` (`latin`, `latin-ext`,
+  `display: 'swap'`, `preload: false`), racine `bg-app font-sans text-ink`.
+- `src/config/messages.fr.ts` : source unique des textes §26 et §25, avec
+  `message()` pour les jetons. Les formats canoniques en reprennent les libellés.
+- `src/hooks/use-breakpoint.ts` : largeur → `xs/sm/md/lg/xl/2xl`, mode
+  mobile/tablette/bureau, paysage compact, modalité de pointeur ; abonnement
+  `useSyncExternalStore` SSR-safe, sans user-agent.
+- `src/lib/editor/constants.ts` : identifiants canoniques `meme-carre`,
+  `meme-portrait`, `meme-paysage` (1280 × 720 selon §24.1) et
+  `sticker-whatsapp` ; `LEGACY_FORMAT_IDS` conserve les anciens identifiants.
+- `src/components/ui/` : Button, IconButton, Field, Checkbox, Switch, Slider,
+  Popover, Dialog, BottomSheet non modale, AdaptiveOverlay, Toast + `useToast`,
+  Tabs, Menu, Tooltip, Select, ScrollArea, Skeleton, Separator, Chip et barrel.
+  Radix fournit l’accessibilité ; `vaul` est écarté (voir `DECISIONS.md`).
+- Le `setState` synchronisé de `Slider` est un ajustement dérivé pendant le
+  rendu, et `AdaptiveOverlay` remonte par `key={mode}` : aucun `setState` dans
+  un effet, conformément à la règle React 19 du lint.
+- Vérifications réellement exécutées : `npx tsc --noEmit` réussi, `npm run lint`
+  sans erreur ni avertissement, `npm test` **44/44**, `npm run build` réussi,
+  `npm run e2e` **31/31** en local. Les sélecteurs E2E restent historiques à ce
+  stade ; leur alignement sur la spec est prévu avec les lots UI-5/UI-6.
+- Aucune promotion ni Preview demandée pour UI-0.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

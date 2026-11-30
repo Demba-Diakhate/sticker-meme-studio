@@ -1,3 +1,4 @@
+import { messages } from '../../config/messages.fr.ts';
 import type { EditorFormat, EditorMode } from '@/types/editor';
 
 /** Version du document applicatif, distincte de la version interne de Fabric.js. */
@@ -6,19 +7,45 @@ export const EDITOR_DOCUMENT_VERSION = 1;
 /** Formats génériques du moteur. Les produits meme/sticker les spécialiseront en Phase 3. */
 export const EDITOR_FORMATS: Record<EditorMode, readonly EditorFormat[]> = {
   meme: [
-    { id: 'square', label: 'Carré — 1080 × 1080', shortLabel: 'Carré', width: 1080, height: 1080 },
-    { id: 'portrait', label: 'Portrait — 1080 × 1350', shortLabel: 'Portrait', width: 1080, height: 1350 },
-    { id: 'landscape', label: 'Paysage — 1200 × 675', shortLabel: 'Paysage', width: 1200, height: 675 },
+    {
+      id: 'meme-carre',
+      label: messages['format.square'],
+      shortLabel: messages['format.short.square'],
+      width: 1080,
+      height: 1080,
+    },
+    {
+      id: 'meme-portrait',
+      label: messages['format.portrait'],
+      shortLabel: messages['format.short.portrait'],
+      width: 1080,
+      height: 1350,
+    },
+    {
+      id: 'meme-paysage',
+      label: messages['format.landscape'],
+      shortLabel: messages['format.short.landscape'],
+      width: 1280,
+      height: 720,
+    },
   ],
   sticker: [
     {
-      id: 'sticker-512',
-      label: 'Sticker — 512 × 512',
-      shortLabel: 'Sticker',
+      id: 'sticker-whatsapp',
+      label: messages['format.sticker'],
+      shortLabel: messages['format.short.sticker'],
       width: 512,
       height: 512,
     },
   ],
+};
+
+/** Identifiants historiques encore acceptés par les URLs et les projets sauvegardés. */
+export const LEGACY_FORMAT_IDS: Record<string, string> = {
+  square: 'meme-carre',
+  portrait: 'meme-portrait',
+  landscape: 'meme-paysage',
+  'sticker-512': 'sticker-whatsapp',
 };
 
 /**

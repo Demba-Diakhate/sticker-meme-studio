@@ -1,0 +1,146 @@
+/* Tokens de design — source : UI_SPEC.md §2. Aucune valeur en dur dans les composants. */
+
+:root {
+  /* Marque (framboise) */
+  --brand-50: #fff0f5;
+  --brand-100: #ffd9e6;
+  --brand-200: #ffb3ce;
+  --brand-300: #ff86b0;
+  --brand-400: #ff5c93;
+  --brand-500: #f43f7a;
+  --brand-600: #d92b66;
+  --brand-700: #b01f52;
+  --brand-800: #85173f;
+  --brand-900: #5c102c;
+
+  /* Neutres */
+  --gray-0: #ffffff;
+  --gray-25: #fafafb;
+  --gray-50: #f4f5f7;
+  --gray-100: #eceef2;
+  --gray-200: #dfe2e8;
+  --gray-300: #c9ced8;
+  --gray-400: #9aa1b0;
+  --gray-500: #6b7385;
+  --gray-600: #4b5265;
+  --gray-700: #343a4d;
+  --gray-800: #232838;
+  --gray-900: #14172a;
+
+  /* Sémantiques (texte) */
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --info: #2563eb;
+
+  /* Rôles — thème clair */
+  --bg-app: var(--gray-0);
+  --bg-workspace: var(--gray-100);
+  --bg-surface: var(--gray-0);
+  --bg-surface-hover: var(--gray-50);
+  --bg-surface-active: var(--gray-100);
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300);
+  --text: var(--gray-900);
+  --text-muted: var(--gray-500);
+  --text-on-brand: #ffffff;
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-700);
+  --primary-active: var(--brand-800);
+  --primary-tint: var(--brand-50);
+  --selection: var(--brand-500);
+  --guide: #00b8d9;
+  --focus-ring: var(--brand-500);
+  --overlay: rgba(20, 23, 42, 0.48);
+  --checker-a: #ffffff;
+  --checker-b: #e4e6ec;
+
+  /* Ombres */
+  --shadow-1: 0 1px 2px rgba(20, 23, 42, 0.08);
+  --shadow-2: 0 2px 8px rgba(20, 23, 42, 0.12);
+  --shadow-3: 0 8px 24px rgba(20, 23, 42, 0.16);
+  --shadow-4: 0 16px 48px rgba(20, 23, 42, 0.24);
+  --shadow-page: 0 0 0 1px rgba(20, 23, 42, 0.06), 0 2px 12px rgba(20, 23, 42, 0.14);
+
+  /* Empilement */
+  --z-workspace: 0;
+  --z-panel: 10;
+  --z-header: 20;
+  --z-contextbar: 25;
+  --z-quick-actions: 30;
+  --z-popover: 40;
+  --z-sheet: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 100ms;
+  --dur-base: 160ms;
+  --dur-panel: 240ms;
+  --dur-sheet: 320ms;
+
+  /* Cibles et contrôles */
+  --touch-target: 44px;
+  --numeric-field-width: 56px;
+  --popover-width: 360px;
+  --dialog-max-width: 480px;
+  --menu-min-width: 200px;
+  --toast-width: 320px;
+  --sheet-peek-height: 50dvh;
+  --sheet-full-height: 90dvh;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-app: #0f1221;
+    --bg-workspace: #0a0c18;
+    --bg-surface: #181c2e;
+    --bg-surface-hover: #20253a;
+    --bg-surface-active: #2a3050;
+    --border: #2e3450;
+    --border-strong: #3f4770;
+    --text: #f3f4f8;
+    --text-muted: #a3aabf;
+    --primary-tint: rgba(244, 63, 122, 0.16);
+    --overlay: rgba(0, 0, 0, 0.64);
+    --checker-a: #2a3050;
+    --checker-b: #20253a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-app: #0f1221;
+  --bg-workspace: #0a0c18;
+  --bg-surface: #181c2e;
+  --bg-surface-hover: #20253a;
+  --bg-surface-active: #2a3050;
+  --border: #2e3450;
+  --border-strong: #3f4770;
+  --text: #f3f4f8;
+  --text-muted: #a3aabf;
+  --primary-tint: rgba(244, 63, 122, 0.16);
+  --overlay: rgba(0, 0, 0, 0.64);
+  --checker-a: #2a3050;
+  --checker-b: #20253a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 100ms;
+    --dur-base: 100ms;
+    --dur-panel: 100ms;
+    --dur-sheet: 100ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 100ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 100ms !important;
+    transition-property: opacity, color, background-color, border-color, fill, stroke !important;
+  }
+}

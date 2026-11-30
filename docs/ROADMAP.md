@@ -2,7 +2,7 @@
 
 > Document directif pour éviter la dispersion : **une seule phase active à la fois**.
 > Source : `C:\Users\DELL\Downloads\MEME & STICKER STUDIO.md` §19, §20 et §21.
-> Dernière mise à jour : 2026-11-29 — branche `dev`.
+> Dernière mise à jour : 2026-11-30 — branche `dev`.
 
 ## Règle de séquencement
 
@@ -29,6 +29,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local, Preview et production) | Phase 7 | MVP validé et déployé en production | `docs/PHASE-8.md` |
+| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6, P0 + P1 + P2 | 🟡 en cours | Phase 8 | Interface alignée sur la spécification, preview validée | `docs/UI-REFONTE.md` § Phase 9 |
 
 ## Périmètre verrouillé du MVP
 
@@ -366,6 +367,36 @@ Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
 
 **Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé et déployé en
 production ; contrôles non exécutés explicitement documentés.
+
+---
+
+## Phase 9 — Refonte UI complète 🟡 EN COURS
+
+**Objectif** : reprendre toute l’interface avec `C:\Users\DELL\Downloads\UI_SPEC.md` comme référence visuelle unique, sur le périmètre P0 + P1 + P2 validé par l’utilisateur. La Phase 8 n’est pas rouverte : ses tests et son déploiement restent acquis. Les arbitrages sont consignés dans `DECISIONS.md`.
+
+### Lots
+
+- [x] **UI-0 — Fondations** : `src/styles/tokens.css`, `@theme` Tailwind, Inter via `next/font`, `src/config/messages.fr.ts`, `useBreakpoint`, primitives Radix dans `src/components/ui/`. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
+- [ ] **UI-1 — Coquille bureau** : grille 72/360, barre supérieure 56, rail à sept onglets, panneau repliable, espace de travail, barre du bas 44, zoom et panoramique.
+- [ ] **UI-2 — Canvas et sélection** : poignées Fabric, guides magnétiques, barre contextuelle, mini-barre, popovers couleur/police/espacement/effets/position/transparence.
+- [ ] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger.
+- [ ] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact.
+- [ ] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés.
+- [ ] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction.
+
+### Règles spécifiques à la phase
+
+- Routes canoniques : `/modeles`, `/modeles/[slug]`, `/editeur`. Alias fonctionnels : `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]`, `/editor/meme`, `/editor/sticker`.
+- `/editeur` doit lire `searchParams` dans un Client Component placé derrière `<Suspense>` ; le fallback reste non interactif.
+- `/editeur` est ajouté aux préfixes protégés et à `robots.ts` ; `/modeles/[slug]` reçoit la même vérification d’existence dans le proxy que `/meme/[slug]`.
+- Les sélecteurs E2E sont alignés sur `UI_SPEC.md` (décision enregistrée dans `DECISIONS.md`) ; les textes viennent exclusivement de `src/config/messages.fr.ts`.
+- Aucune promotion en production sans accord explicite ; une Preview doit être validée avant toute promotion.
+
+### Critères de sortie
+
+- `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` verts.
+- Aucun défilement horizontal de 320 à 2560 px, cibles tactiles ≥ 44 px, aucun `pageerror`.
+- Rapport court dans `docs/UI-REFONTE.md` à chaque lot, avec les commandes réellement exécutées.
 
 ---
 
