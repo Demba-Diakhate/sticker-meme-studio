@@ -463,6 +463,44 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
   `npm run build` réussi, `npm run e2e` **31/31** en local.
 - Aucune promotion ni Preview demandée pour UI-4.
 
+### UI-5 — Pages ✅ (local)
+
+- Routes canoniques livrées : `/modeles`, `/modeles/[slug]`, `/editeur`. Alias
+  historiques conservés : `/memes`, `/stickers`, `/explore`, `/meme/[slug]`,
+  `/sticker/[slug]`, `/editor/meme`, `/editor/sticker`. `/editeur` est ajouté
+  aux préfixes protégés et à `robots.ts` ; `/modeles` et les modèles actifs sont
+  ajoutés au sitemap.
+- Accueil `/` refondue : hero avec recherche GET `/modeles?q=`, 8 raccourcis de
+  format, reprise « Reprendre où vous en étiez » uniquement à partir des projets
+  Supabase réels (section omise sans session), sections modèles/stickers,
+  « Comment ça marche », FAQ accordéon et JSON-LD `FAQPage` avec `<` échappé.
+  Aucun mode « sans compte » fictif n'est présenté.
+- Galerie `/modeles` : recherche, tri `Nouveautés`/`A–Z` (pas de « Populaires »
+  fictif), catégories collantes, grille masonry, pagination `?page=N`, état vide
+  avec suggestions. Le détail `/modeles/[slug]` affiche breadcrumb, aperçu, infos
+  honnêtes (licence/auteur non renseignés si absents), personnalisation, copie de
+  lien, modèles similaires et barre d'action mobile.
+- `/editeur` : `EditorEntry` lit `searchParams` côté client derrière `<Suspense>`
+  avec fallback non interactif. Gère `format`, `modele`, `p/project`, `w/h`,
+  `tab=projects`, reprise du dernier projet et dialogue de taille personnalisée.
+  `EditorLayout` applique `initialFormat/document/projectId/title/tab/notice`
+  après `snapshot.ready`. `GET /api/templates/[slug]` expose les modèles actifs.
+- `/signaler?modele={slug}` est honnête : `POST /api/reports` exige un `creationId`,
+  donc aucun signalement de modèle n'est persisté ; la page oriente vers `/explore`.
+- Proxy : `/modeles/[slug]` vérifié via `activeTemplateExists()` avant rendu pour
+  un vrai `404` sous Cache Components. `SaveDialog` conserve l'écriture `?project=`
+  pour les E2E historiques, tout en lisant `p` ou `project`.
+- Textes visibles centralisés dans `src/config/messages.fr.ts` ; `TemplateCard`
+  rendu en `article` pour permettre une composition correcte dans des listes.
+  `src/lib/editor/creation-formats.ts` ajoute 10 presets et la validation des
+  dimensions personnalisées (50–4096).
+- Vérifications réellement exécutées : `npm test` **52/52**, `npx tsc --noEmit`
+  réussi, `npm run lint` sans erreur ni avertissement, `npm run build` réussi.
+  `npm run e2e` : flow-chromium **11/11** relancé après correctif `SaveDialog`
+  (`?project=` conservé) ; security-api **5/5** et smoke **15/15** verts lors du
+  run complet précédent (même codebase, seul correctif SaveDialog appliqué ensuite).
+- Aucune Preview ni promotion demandée pour UI-5.
+
 ## Limites
 
 - Aucun audit axe/Lighthouse complet, aucun appareil iOS/Android réel.

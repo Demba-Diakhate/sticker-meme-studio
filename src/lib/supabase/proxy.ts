@@ -7,6 +7,7 @@ import { getSupabasePublicConfig } from './config';
 
 const SHARE_PATH = /^\/share\/([^/]+)\/?$/;
 const DETAIL_PATH = /^\/(meme|sticker)\/([^/]+)\/?$/;
+const TEMPLATE_PATH = /^\/modeles\/([^/]+)\/?$/;
 
 function decodeSegment(value: string): string | null {
   try {
@@ -135,6 +136,27 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return Boolean(data);
   };
 
+  const activeTemplateExists = async (slug: string): Promise<boolean> => {
+    const { data: categories, error: categoryError } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('is_active', true);
+    // En cas d'erreur réseau, la page gère l'indisponibilité elle-même.
+    if (categoryError) return true;
+    const ids = (categories ?? []).map((category) => category.id as string);
+    if (ids.length === 0) return false;
+
+    const { data, error } = await supabase
+      .from('templates')
+      .select('id')
+      .eq('slug', slug)
+      .eq('status', 'active')
+      .in('category_id', ids)
+      .maybeSingle();
+    if (error) return true;
+    return Boolean(data);
+  };
+
   const shareMatch = pathname.match(SHARE_PATH);
   if (shareMatch) {
     const id = decodeSegment(shareMatch[1]);
@@ -148,6 +170,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     const type = detailMatch[1] as 'meme' | 'sticker';
     const slug = decodeSegment(detailMatch[2]);
     if (!slug || !isSlug(slug) || !(await publishedCreationExists('slug', slug, type))) {
+      return notFoundResponse();
+    }
+  }
+
+  const templateMatch = pathname.match(TEMPLATE_PATH);
+  if (templateMatch) {
+    const slug = decodeSegment(templateMatch[1]);
+    if (!slug || !isSlug(slug) || !(await activeTemplateExists(slug))) {
       return notFoundResponse();
     }
   }

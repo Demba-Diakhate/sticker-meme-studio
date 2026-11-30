@@ -1,3 +1,4 @@
+import { messages } from '@/config/messages.fr.ts';
 import { CreationCard } from './CreationCard';
 import { EmptyState } from './EmptyState';
 import { LibraryFilters } from './LibraryFilters';
@@ -27,7 +28,14 @@ const DEFAULT_QUERY: CreationQuery = {
   pageSize: 12,
 };
 
-const DEFAULT_TEMPLATE_QUERY: TemplateQuery = { type: 'all', category: null };
+const DEFAULT_TEMPLATE_QUERY: TemplateQuery = {
+  type: 'all',
+  category: null,
+  q: null,
+  sort: 'recent',
+  page: 1,
+  pageSize: 36,
+};
 
 function emptyPage(): CreationPage {
   return {
@@ -74,7 +82,7 @@ export async function LibraryBrowser({
     templates = loadedTemplates;
     creations = loadedCreations;
   } catch {
-    loadError = 'La bibliothèque est momentanément indisponible.';
+    loadError = messages['library.unavailable'];
   }
 
   const items: CreationItem[] = creations.items;
@@ -83,7 +91,7 @@ export async function LibraryBrowser({
     <div className="space-y-10">
       {invalidFilters ? (
         <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-          Filtres invalides : les valeurs par défaut ont été appliquées.
+          {messages['library.invalidFilters']}
         </p>
       ) : null}
 
@@ -95,28 +103,28 @@ export async function LibraryBrowser({
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Modèles disponibles</h2>
-          <p className="mt-1 text-sm text-slate-400">Modèles actifs proposés par l’administration.</p>
+          <h2 className="text-xl font-bold text-ink">{messages['library.templates']}</h2>
+          <p className="mt-1 text-sm text-muted">{messages['library.templatesHint']}</p>
         </div>
         {templates.length > 0 ? (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {templates.map((template) => (
-              <TemplateCard key={template.id} template={template} />
+              <li key={template.id}>
+                <TemplateCard template={template} />
+              </li>
             ))}
           </ul>
         ) : (
           <p className="rounded-2xl border border-dashed border-white/15 bg-white/5 p-6 text-sm text-slate-300">
-            Aucun modèle actif pour le moment.
+            {messages['library.noTemplates']}
           </p>
         )}
       </section>
 
       <section className="space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-white">Créations publiques</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Découvrez les créations publiées par la communauté.
-          </p>
+          <h2 className="text-xl font-bold text-ink">{messages['library.creations']}</h2>
+          <p className="mt-1 text-sm text-muted">{messages['library.creationsHint']}</p>
         </div>
 
         <LibraryFilters
@@ -140,9 +148,9 @@ export async function LibraryBrowser({
           </>
         ) : (
           <EmptyState
-            title="Aucune création pour ces filtres"
-            description="Les créations apparaîtront ici après leur publication. Vous pouvez déjà créer la vôtre."
-            action={{ href: editorHref, label: 'Ouvrir l’éditeur' }}
+            title={messages['library.emptyTitle']}
+            description={messages['library.emptyDescription']}
+            action={{ href: editorHref, label: messages['library.openEditor'] }}
           />
         )}
       </section>

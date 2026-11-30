@@ -14,10 +14,24 @@ function errorMessage(data: unknown): string | null {
   return typeof error === 'string' ? error : null;
 }
 
-export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
+type SaveDialogProps = {
+  editor: EditorApi;
+  mode: EditorMode;
+  initialProjectId?: string | null;
+  initialTitle?: string;
+  skipUrlLoad?: boolean;
+};
+
+export function SaveDialog({
+  editor,
+  mode,
+  initialProjectId = null,
+  initialTitle,
+  skipUrlLoad = false,
+}: SaveDialogProps) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(mode === 'meme' ? 'Mon meme' : 'Mon sticker');
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const [title, setTitle] = useState(initialTitle ?? (mode === 'meme' ? 'Mon meme' : 'Mon sticker'));
+  const [projectId, setProjectId] = useState(initialProjectId);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingProject, setPendingProject] = useState<ProjectDetail | null>(null);
@@ -25,7 +39,9 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
   const { exportDocument, exportImage, loadDocument, snapshot } = editor;
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('project');
+    if (skipUrlLoad) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('project') ?? params.get('p');
     if (!id) return;
 
     void (async () => {
@@ -50,7 +66,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
         setMessage('Projet impossible à charger.');
       }
     })();
-  }, [mode]);
+  }, [mode, skipUrlLoad]);
 
   useEffect(() => {
     if (!snapshot.ready || !pendingProject || loaded.current) return;
@@ -112,7 +128,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
 
       const saved = (data as { project: ProjectDetail }).project;
       setProjectId(saved.id);
-      window.history.replaceState(null, '', `/editor/${mode}?project=${saved.id}`);
+      window.history.replaceState(null, '', `${window.location.pathname}?project=${saved.id}`);
       setMessage('Projet enregistré.');
     } catch {
       setMessage('Enregistrement impossible.');

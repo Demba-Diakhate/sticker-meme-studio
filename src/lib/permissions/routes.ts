@@ -1,6 +1,7 @@
 /** Préfixes de routes nécessitant une session authentifiée. */
 export const PROTECTED_PREFIXES = [
   '/editor',
+  '/editeur',
   '/dashboard',
   '/my-creations',
   '/favorites',

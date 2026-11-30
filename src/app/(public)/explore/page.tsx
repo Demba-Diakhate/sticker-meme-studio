@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { LibraryBrowser } from '@/components/library/LibraryBrowser';
 import { LibraryHeader } from '@/components/library/LibraryHeader';
+import { messages } from '@/config/messages.fr.ts';
 
 export const metadata = { title: 'Explorer' };
 
@@ -12,11 +13,11 @@ export default function ExplorePage({
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-16 sm:px-6">
       <LibraryHeader
-        eyebrow="Bibliothèque"
-        title="Explorer les créations"
-        description="Recherchez parmi les memes et stickers publiés, filtrez par catégorie et triez les résultats."
+        eyebrow={messages['nav.explore']}
+        title={messages['library.header.exploreTitle']}
+        description={messages['library.header.exploreDescription']}
       />
-      <Suspense fallback={<p className="text-sm text-slate-500">Chargement de la bibliothèque…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted">{messages['library.loading']}</p>}>
         <LibraryBrowser mode="explore" searchParams={searchParams} />
       </Suspense>
     </main>

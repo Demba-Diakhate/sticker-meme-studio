@@ -50,7 +50,7 @@ import { useCanvasGestures } from '@/hooks/use-canvas-gestures.ts';
 import { useEditor } from '@/hooks/use-editor';
 import { downloadDataUrl } from '@/lib/download/data-url.ts';
 import { cn } from '@/lib/utils/cn';
-import type { EditorMode } from '@/types/editor';
+import type { EditorDocument, EditorFormat, EditorMode } from '@/types/editor';
 
 type InspectorTab = 'properties' | 'layers' | 'history';
 type MobilePanel = 'create' | InspectorTab | null;
@@ -163,6 +163,12 @@ type EditorLayoutProps = {
   mode: EditorMode;
   title: string;
   account: ReactNode;
+  initialFormat?: EditorFormat | null;
+  initialDocument?: EditorDocument | null;
+  initialProjectId?: string | null;
+  initialTitle?: string;
+  initialTab?: EditorTab | null;
+  initialNotice?: string | null;
 };
 
 /**
@@ -170,7 +176,17 @@ type EditorLayoutProps = {
  * espace de travail et barre du bas. Toutes les commandes viennent de
  * `useEditor` : aucun panneau n'importe Fabric.js directement.
  */
-export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
+export function EditorLayout({
+  mode,
+  title,
+  account,
+  initialFormat = null,
+  initialDocument = null,
+  initialProjectId = null,
+  initialTitle,
+  initialTab = null,
+  initialNotice = null,
+}: EditorLayoutProps) {
   const editor = useEditor({ mode });
   const { fitToViewport } = editor;
   const breakpoint = useBreakpoint();
@@ -178,12 +194,13 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryTarget, setLibraryTarget] = useState('panel-templates');
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(initialProjectId);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('properties');
-  const [projectTitle, setProjectTitle] = useState('');
+  const [projectTitle, setProjectTitle] = useState(initialTitle ?? '');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice);
+  const initialApplied = useRef(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const effectiveKeyboardInset = isMobile ? keyboardInset : 0;
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -216,6 +233,38 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
     editor.snapshot.height * editor.snapshot.zoom * editor.snapshot.displayScale;
 
   useEffect(() => setModeUi(breakpoint.mode), [breakpoint.mode, setModeUi]);
+
+  useEffect(() => {
+    if (!editor.snapshot.ready || initialApplied.current) return;
+    initialApplied.current = true;
+    void (async () => {
+      await Promise.resolve();
+      try {
+        if (initialDocument) {
+          await editor.loadDocument(initialDocument);
+        } else if (initialFormat) {
+          editor.setFormat(initialFormat);
+        }
+        if (initialTab) {
+          setLibraryTarget(`panel-${initialTab}`);
+          setLibraryOpen(true);
+          setMobilePanel('create');
+          openTab(initialTab);
+        }
+      } catch {
+        setNotice(messages['error.projectLoad']);
+      }
+    })();
+  }, [
+    editor,
+    editor.loadDocument,
+    editor.setFormat,
+    editor.snapshot.ready,
+    initialDocument,
+    initialFormat,
+    initialTab,
+    openTab,
+  ]);
 
   useEffect(() => {
     setSelectionUi({
@@ -742,7 +791,13 @@ export function EditorLayout({ mode, title, account }: EditorLayoutProps) {
             <div className="flex w-full items-center gap-1 overflow-x-auto lg:w-auto lg:overflow-visible [&_button]:min-h-10 [&_button]:px-2 [&_button]:text-xs sm:gap-2 sm:[&_button]:px-3 max-[379px]:[&_button]:size-11 max-[379px]:[&_button]:min-w-11 max-[379px]:[&_button]:px-0">
               <Settings2 aria-hidden="true" className="hidden h-4 w-4 text-muted xl:block" />
               <FormatMenu editor={editor} mode={mode} />
-              <SaveDialog editor={editor} mode={mode} />
+              <SaveDialog
+                editor={editor}
+                mode={mode}
+                initialProjectId={initialProjectId}
+                initialTitle={initialTitle}
+                skipUrlLoad={Boolean(initialDocument || initialFormat)}
+              />
               <ExportDialog editor={editor} mode={mode} />
               <PublishDialog editor={editor} mode={mode} />
             </div>

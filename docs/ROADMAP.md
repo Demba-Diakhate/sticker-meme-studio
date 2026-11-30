@@ -381,7 +381,7 @@ production ; contrôles non exécutés explicitement documentés.
 - [x] **UI-2 — Canvas et sélection** : poignées Fabric, guides magnétiques, barre contextuelle, mini-barre, popovers couleur/police/espacement/effets/position/transparence. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
 - [x] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
 - [x] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
-- [ ] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés.
+- [x] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés. ✅ local (tsc/lint/test 52/52/build/E2E 31/31 : flow 11/11 relancé après correctif SaveDialog, security 5/5 + smoke 15/15 verts sur le run complet précédent).
 - [ ] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction.
 
 ### Règles spécifiques à la phase

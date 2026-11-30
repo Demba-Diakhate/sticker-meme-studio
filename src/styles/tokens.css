@@ -95,6 +95,7 @@
 
   /* Coquille de l'éditeur (UI_SPEC.md §5). */
   --header-h: 56px;
+  --site-header-h: 64px;
   --rail-w: 72px;
   --panel-w: 360px;
   --contextbar-h: 48px;
@@ -106,6 +107,7 @@
 @media (max-width: 767px) {
   :root {
     --header-h: 48px;
+    --site-header-h: 56px;
     --rail-w: 0px;
     --panel-w: 0px;
   }

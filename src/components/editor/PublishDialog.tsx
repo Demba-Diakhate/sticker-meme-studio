@@ -105,7 +105,8 @@ export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: Edito
       }
       uploadId = (uploadData as { upload: { id: string } }).upload.id;
 
-      const projectId = new URLSearchParams(window.location.search).get('project');
+      const params = new URLSearchParams(window.location.search);
+      const projectId = params.get('project') ?? params.get('p');
       const publishResponse = await fetch('/api/creations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
