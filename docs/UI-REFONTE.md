@@ -1,4 +1,4 @@
-# Refonte UI/UX de l’éditeur — 2026-11-29
+# Refonte UI/UX de l’éditeur — 2026-11-29 / 2026-11-30
 
 > Travaux post-MVP réalisés sur `dev`, sans ouvrir de nouvelle phase dans la roadmap.
 > Production promue le 2026-11-29 vers `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`
@@ -6,7 +6,8 @@
 > Les seconde (scène ajustée et panneaux repliables) et troisième (canvas mobile
 > compact) itérations sont validées en local et sur Preview
 > (`dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`), sans promotion en production. La quatrième
-> (barres d’actions et d’outils compactes sur téléphone) est validée en local.
+> (barres d’actions et d’outils compactes sur téléphone) est validée en local et
+> sur Preview (`dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7`), sans promotion.
 
 ## Objectif
 
@@ -65,7 +66,7 @@ Après correction, le canvas affiché mesure **258 px** à 390 × 844, **214 px*
 vertical de page n’est observé à ces tailles, le bouton **Ajuster à l’écran**
 reste visible à `x = 17` sur mobile et le bottom sheet « Créer » reste ouvrable.
 
-## Itération 4 — barres d’actions et d’outils compactes
+## Itération 4 — barres d’actions et d’outils compactes (validée sur Preview)
 
 À la suite de la plainte selon laquelle l’espace de travail mobile dépassait
 encore trop de l’écran, l’inspection DOM a montré que la page et la scène ne
@@ -208,7 +209,7 @@ et « Historique » restent ouvrables.
   `0` création, `0` projet, `0` signalement). Aucune promotion demandée ni
   effectuée.
 
-### Itération 4 (validée en local, non déployée)
+### Itération 4 (validée en local et sur Preview, non promue)
 
 - Inspection Playwright temporaire (configuration, scénario et captures supprimés
   après exécution) : à 390 × 844, 360 × 640, 430 × 932, iPhone 13 et Pixel 7, la
@@ -225,6 +226,13 @@ et « Historique » restent ouvrables.
   la page et de la barre d’outils, et exige que **Ajuster à l’écran**,
   **Enregistrer**, **Exporter** et **Publier** soient dans le viewport. Les
   sélecteurs historiques, dont `1 / 80 éléments` à 1440 px, restent inchangés.
+- Preview Vercel `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7` déployée depuis `dev`
+  (`d880351`) sur `https://sticker-meme-studio-pyw01ehow-demba-diakhates-projects.vercel.app` :
+  `npm run e2e` **31/31 réussis** avec les variables Supabase hébergées, y compris
+  les nouveaux contrôles mobiles du scénario 2. Contrôles HTTP rejoués (`200`
+  public, `307` privé) et fixtures supprimées (`auth.users = 1`, `0` profil E2E,
+  `0` création, `0` projet, `0` signalement). Aucune promotion demandée ni
+  effectuée.
 
 ## Limites
 
@@ -232,8 +240,7 @@ et « Historique » restent ouvrables.
 - Les itérations 2 et 3 sont déployées et validées sur la Preview
   `dpl_4apPc3tzMmaBDb7upmXSuMLcyEaU`, mais non promues : la production reste sur
   `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`, qui contient l’itération 1. L’itération 4
-  n’est pas encore déployée ; une nouvelle Preview doit être validée avant toute
-  promotion.
+  est déployée et validée sur `dpl_MUqZh5QvgyTJRUF8JfvWk1edHQC7`, mais non promue.
 - La validation de la Preview et la promotion de l’itération 1 sont consignées
   dans `docs/DEPLOYMENT.md` §6 et §10. La PR #1 `dev → main` reste ouverte et
   n’a pas été mergée ; la production a été déployée depuis `dev`.
