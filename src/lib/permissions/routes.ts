@@ -1,6 +1,7 @@
 /** Préfixes de routes nécessitant une session authentifiée. */
 export const PROTECTED_PREFIXES = [
   '/editor',
+  '/editeur',
   '/dashboard',
   '/my-creations',
   '/favorites',
@@ -27,8 +28,17 @@ export function isAdminPath(pathname: string): boolean {
  * (`//evil.example`) transmises via le paramètre `next`.
  */
 export function safeNextPath(value: string | null, fallback = '/dashboard'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+  if (!value || value.includes('\\') || /[\u0000-\u001F\u007F]/.test(value)) {
     return fallback;
   }
-  return value;
+
+  try {
+    const url = new URL(value, 'https://internal.invalid');
+    if (url.origin !== 'https://internal.invalid') {
+      return fallback;
+    }
+    return `${url.pathname}${url.search}${url.hash}` || fallback;
+  } catch {
+    return fallback;
+  }
 }

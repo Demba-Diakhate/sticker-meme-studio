@@ -12,15 +12,23 @@ export type CreationQuery = {
   pageSize: number;
 };
 
+export type TemplateSort = 'recent' | 'alpha';
+
 export type TemplateQuery = {
   type: CreationTypeFilter;
   category: string | null;
+  q: string | null;
+  sort: TemplateSort;
+  page: number;
+  pageSize: number;
 };
 
 export type RawParams = URLSearchParams | Record<string, string | string[] | undefined>;
 
 export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 24;
+export const DEFAULT_TEMPLATE_PAGE_SIZE = 36;
+export const MAX_TEMPLATE_PAGE_SIZE = 36;
 export const MAX_QUERY_LENGTH = 80;
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -45,6 +53,10 @@ function isCreationTypeFilter(value: string): value is CreationTypeFilter {
 
 function isCreationSort(value: string): value is CreationSort {
   return value === 'recent' || value === 'popular';
+}
+
+function isTemplateSort(value: string): value is TemplateSort {
+  return value === 'recent' || value === 'alpha';
 }
 
 export function isSlug(value: string): boolean {
@@ -148,10 +160,56 @@ export function parseTemplateQuery(raw: RawParams): ValidationResult<TemplateQue
   const category = parseCategorySlug(readParam(raw, 'category'));
   if (!category.ok) return fail<TemplateQuery>(category.error);
 
+  const q = parseSearch(readParam(raw, 'q'));
+  if (!q.ok) return fail<TemplateQuery>(q.error);
+
+  const sortRaw = readParam(raw, 'sort');
+  const sort: TemplateSort | null =
+    sortRaw === undefined || sortRaw === ''
+      ? 'recent'
+      : isTemplateSort(sortRaw)
+        ? sortRaw
+        : null;
+  if (sort === null) return fail<TemplateQuery>('Tri invalide.');
+
+  const page = parsePositiveInteger(readParam(raw, 'page'), 1, 10000, 'Page');
+  if (!page.ok) return fail<TemplateQuery>(page.error);
+
+  const pageSize = parsePositiveInteger(
+    readParam(raw, 'pageSize'),
+    DEFAULT_TEMPLATE_PAGE_SIZE,
+    MAX_TEMPLATE_PAGE_SIZE,
+    'Taille de page'
+  );
+  if (!pageSize.ok) return fail<TemplateQuery>(pageSize.error);
+
   return {
     ok: true,
-    value: { type: type.value, category: category.value },
+    value: {
+      type: type.value,
+      category: category.value,
+      q: q.value,
+      sort,
+      page: page.value,
+      pageSize: pageSize.value,
+    },
   };
+}
+
+export function buildTemplateQuery(
+  query: Partial<TemplateQuery> & { category?: string | null }
+): string {
+  const params = new URLSearchParams();
+  if (query.q) params.set('q', query.q);
+  if (query.category) params.set('category', query.category);
+  if (query.type && query.type !== 'all') params.set('type', query.type);
+  if (query.sort && query.sort !== 'recent') params.set('sort', query.sort);
+  if (query.page && query.page > 1) params.set('page', String(query.page));
+  if (query.pageSize && query.pageSize !== DEFAULT_TEMPLATE_PAGE_SIZE) {
+    params.set('pageSize', String(query.pageSize));
+  }
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
 }
 
 export function buildLibraryQuery(

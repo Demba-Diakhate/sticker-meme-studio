@@ -94,8 +94,8 @@ export function CreationActions({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-      <h2 className="text-lg font-semibold text-white">Interactions</h2>
+    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-e1">
+      <h2 className="text-lg font-semibold text-ink">Interactions</h2>
 
       {authenticated ? (
         <>
@@ -125,12 +125,12 @@ export function CreationActions({
 
           {reportOpen ? (
             <form onSubmit={(event) => void submitReport(event)} className="space-y-3">
-              <label className="block text-xs text-slate-300">
+              <label className="block text-xs text-muted">
                 Motif
                 <select
                   value={reason}
                   onChange={(event) => setReason(event.target.value as ReportReason)}
-                  className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
                 >
                   {REPORT_REASONS.map((value) => (
                     <option key={value} value={value}>
@@ -139,14 +139,14 @@ export function CreationActions({
                   ))}
                 </select>
               </label>
-              <label className="block text-xs text-slate-300">
+              <label className="block text-xs text-muted">
                 Précision (facultative)
                 <textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={500}
                   rows={3}
-                  className="mt-1 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="mt-1 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
                 />
               </label>
               <Button type="submit" disabled={busy}>
@@ -156,8 +156,8 @@ export function CreationActions({
           ) : null}
         </>
       ) : (
-        <p className="text-sm text-slate-300">
-          <Link href={loginHref} className="font-semibold text-violet-300 hover:text-violet-200">
+        <p className="text-sm text-muted">
+          <Link href={loginHref} className="font-semibold text-primary hover:text-primary-hover">
             Connectez-vous
           </Link>{' '}
           pour aimer, enregistrer ou signaler cette création.
@@ -165,7 +165,7 @@ export function CreationActions({
       )}
 
       {message ? (
-        <p role="status" aria-live="polite" className="text-sm text-violet-200">
+        <p role="status" aria-live="polite" className="text-sm text-primary">
           {message}
         </p>
       ) : null}

@@ -44,16 +44,16 @@ export function Properties({ editor }: { editor: EditorApi }) {
   }
 
   return (
-    <section aria-label="Propriétés de l’élément sélectionné" className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+    <section aria-label="Propriétés de l’élément sélectionné" className="rounded-2xl border border-line bg-surface p-4 shadow-e1">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">Propriétés</h2>
-        <p className="truncate text-xs text-slate-400" aria-live="polite">
+        <h2 className="text-sm font-semibold text-ink">Propriétés</h2>
+        <p className="truncate text-xs text-muted" aria-live="polite">
           {hasSelection ? (snapshot.selectedType ?? 'Sélection multiple') : 'Aucune sélection'}
         </p>
       </div>
 
       {!hasSelection ? (
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-muted">
           Sélectionnez un élément sur le canvas ou dans la liste des calques pour le modifier.
         </p>
       ) : (
@@ -69,14 +69,14 @@ export function Properties({ editor }: { editor: EditorApi }) {
             />
           ) : null}
 
-          <label className="space-y-2 text-sm text-slate-200">
+          <label className="space-y-2 text-sm text-ink">
             <span className="block">Couleur</span>
             <input
               type="color"
               defaultValue={toColorInputValue(snapshot.selectedFill)}
               onBlur={(event) => editor.updateSelected({ fill: event.target.value })}
               disabled={snapshot.selectedLocked}
-              className="h-11 w-full cursor-pointer rounded-xl border border-white/10 bg-slate-950/60 p-1"
+              className="h-11 w-full cursor-pointer rounded-xl border border-line bg-surface p-1"
             />
           </label>
 
@@ -96,7 +96,7 @@ export function Properties({ editor }: { editor: EditorApi }) {
             />
           ) : null}
 
-          <div className="space-y-2 text-sm text-slate-200">
+          <div className="space-y-2 text-sm text-ink">
             <span className="block">Alignement</span>
             <div className="flex gap-1" role="group" aria-label="Alignement du texte">
               {TEXT_ALIGNMENTS.map((alignment) => (
@@ -109,8 +109,8 @@ export function Properties({ editor }: { editor: EditorApi }) {
                   className={cn(
                     'flex-1 rounded-lg border px-2 py-2 text-xs transition disabled:opacity-40',
                     snapshot.selectedTextAlign === alignment
-                      ? 'border-violet-400 bg-violet-500/20 text-white'
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                      ? 'border-primary bg-primary-tint text-brand-700'
+                      : 'border-line bg-surface-hover text-muted hover:bg-surface-active'
                   )}
                 >
                   {alignment === 'left' ? 'Gauche' : alignment === 'center' ? 'Centre' : 'Droite'}
@@ -119,10 +119,10 @@ export function Properties({ editor }: { editor: EditorApi }) {
             </div>
           </div>
 
-          <label className="space-y-2 text-sm text-slate-200">
+          <label className="space-y-2 text-sm text-ink">
             <span className="flex items-center justify-between gap-2">
               <span>Opacité</span>
-              <span className="text-xs text-slate-400">{Math.round(snapshot.selectedOpacity * 100)} %</span>
+              <span className="text-xs text-muted">{Math.round(snapshot.selectedOpacity * 100)} %</span>
             </span>
             <input
               type="range"
@@ -133,12 +133,12 @@ export function Properties({ editor }: { editor: EditorApi }) {
               onPointerUp={(event) => editor.updateSelected({ opacity: Number(event.currentTarget.value) })}
               onKeyUp={(event) => editor.updateSelected({ opacity: Number(event.currentTarget.value) })}
               disabled={snapshot.selectedLocked}
-              className="h-11 w-full accent-violet-500"
+              className="h-11 w-full accent-brand-600"
             />
           </label>
 
           <div className="space-y-2 sm:col-span-2">
-            <label className="flex items-center gap-2 text-sm text-slate-200">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 defaultChecked={snapshot.selectedStroke.length > 0}
@@ -148,7 +148,7 @@ export function Properties({ editor }: { editor: EditorApi }) {
                     event.target.checked ? { stroke: '#000000', strokeWidth: 2 } : { strokeWidth: 0 }
                   )
                 }
-                className="size-4 accent-violet-500"
+                className="size-4 accent-brand-600"
               />
               Contour
             </label>
@@ -159,7 +159,7 @@ export function Properties({ editor }: { editor: EditorApi }) {
                 defaultValue={toColorInputValue(snapshot.selectedStroke || '#000000')}
                 disabled={snapshot.selectedLocked || snapshot.selectedStroke.length === 0}
                 onBlur={(event) => editor.updateSelected({ stroke: event.target.value })}
-                className="h-10 w-full cursor-pointer rounded-lg border border-white/10 bg-slate-950/60 p-1"
+                className="h-10 w-full cursor-pointer rounded-lg border border-line bg-surface p-1"
               />
               <Field
                 label="Épaisseur (px)"
@@ -178,13 +178,13 @@ export function Properties({ editor }: { editor: EditorApi }) {
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <label className="flex items-center gap-2 text-sm text-slate-200">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 defaultChecked={shadow !== null}
                 disabled={snapshot.selectedLocked}
                 onChange={(event) => editor.updateSelected({ shadow: event.target.checked ? DEFAULT_SHADOW : null })}
-                className="size-4 accent-violet-500"
+                className="size-4 accent-brand-600"
               />
               Ombre
             </label>
@@ -196,7 +196,7 @@ export function Properties({ editor }: { editor: EditorApi }) {
                   defaultValue={toColorInputValue(shadow.color)}
                   disabled={snapshot.selectedLocked}
                   onBlur={(event) => updateShadow({ color: event.target.value })}
-                  className="h-10 w-full cursor-pointer rounded-lg border border-white/10 bg-slate-950/60 p-1"
+                  className="h-10 w-full cursor-pointer rounded-lg border border-line bg-surface p-1"
                 />
                 <Field
                   label="Flou"

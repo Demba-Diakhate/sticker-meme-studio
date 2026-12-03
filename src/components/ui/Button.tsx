@@ -1,37 +1,63 @@
-import type { ButtonHTMLAttributes } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils/cn';
 
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'icon';
+
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: ButtonVariant;
   fullWidth?: boolean;
+  loading?: boolean;
 };
 
-const VARIANTS = {
+const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-violet-600 text-white shadow-lg shadow-violet-950/40 hover:bg-violet-500 focus-visible:outline-violet-400',
+    'bg-primary text-on-brand shadow-e1 hover:bg-primary-hover active:bg-primary-active disabled:shadow-none',
   secondary:
-    'bg-white/10 text-white ring-1 ring-inset ring-white/20 hover:bg-white/15 focus-visible:outline-white',
-  ghost:
-    'bg-transparent text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-white',
+    'border border-line-strong bg-surface text-ink shadow-e1 hover:bg-surface-hover active:bg-surface-active disabled:shadow-none',
+  ghost: 'bg-transparent text-ink hover:bg-surface-hover active:bg-surface-active',
+  destructive:
+    'border border-danger/40 bg-surface text-danger hover:bg-danger/10 active:bg-danger/15 disabled:shadow-none',
+  icon:
+    'h-10 w-10 border border-transparent bg-transparent text-ink hover:bg-surface-hover active:bg-surface-active pointer-coarse:h-11 pointer-coarse:w-11 [aria-pressed=true]:bg-primary-tint [aria-pressed=true]:text-primary',
 };
 
-export function Button({
-  variant = 'primary',
-  fullWidth = false,
-  className,
-  type = 'button',
-  ...props
-}: ButtonProps) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    fullWidth = false,
+    loading = false,
+    className,
+    type = 'button',
+    disabled,
+    children,
+    ...props
+  },
+  ref
+) {
+  const iconOnly = variant === 'icon';
+
   return (
     <button
+      ref={ref}
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
-        VARIANTS[variant],
+        'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold text-base transition-[background-color,color,box-shadow,opacity] duration-100 ease-brand disabled:cursor-not-allowed disabled:opacity-40',
+        iconOnly ? 'p-0' : 'h-10 px-4 pointer-coarse:h-11 pointer-coarse:min-w-11',
         fullWidth && 'w-full',
+        VARIANTS[variant],
         className
       )}
       {...props}
-    />
+    >
+      <span className={cn('inline-flex items-center justify-center gap-2', loading && 'invisible')}>
+        {children}
+      </span>
+      {loading ? (
+        <LoaderCircle aria-hidden="true" className="absolute h-4 w-4 animate-spin" />
+      ) : null}
+    </button>
   );
-}
+});

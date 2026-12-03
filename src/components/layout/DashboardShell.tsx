@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { SignOutButton } from '@/components/auth/SignOutButton';
+import { SITE_NAME } from '@/config/site.ts';
 
 const LINKS = [
   { href: '/dashboard', label: 'Tableau de bord' },
@@ -16,7 +17,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <header className="border-b border-white/10 bg-slate-900/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <Link href="/" className="font-bold text-white">
-            Meme &amp; Sticker Studio
+            {SITE_NAME}
           </Link>
           <div className="flex flex-wrap items-center gap-1">
             {LINKS.map((link) => (

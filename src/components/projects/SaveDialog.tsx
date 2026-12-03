@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Save, X } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import type { EditorApi } from '@/hooks/use-editor';
 import type { ProjectDetail } from '@/features/projects/types';
@@ -14,10 +15,24 @@ function errorMessage(data: unknown): string | null {
   return typeof error === 'string' ? error : null;
 }
 
-export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
+type SaveDialogProps = {
+  editor: EditorApi;
+  mode: EditorMode;
+  initialProjectId?: string | null;
+  initialTitle?: string;
+  skipUrlLoad?: boolean;
+};
+
+export function SaveDialog({
+  editor,
+  mode,
+  initialProjectId = null,
+  initialTitle,
+  skipUrlLoad = false,
+}: SaveDialogProps) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(mode === 'meme' ? 'Mon meme' : 'Mon sticker');
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const [title, setTitle] = useState(initialTitle ?? (mode === 'meme' ? 'Mon meme' : 'Mon sticker'));
+  const [projectId, setProjectId] = useState(initialProjectId);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingProject, setPendingProject] = useState<ProjectDetail | null>(null);
@@ -25,7 +40,9 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
   const { exportDocument, exportImage, loadDocument, snapshot } = editor;
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('project');
+    if (skipUrlLoad) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('project') ?? params.get('p');
     if (!id) return;
 
     void (async () => {
@@ -50,7 +67,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
         setMessage('Projet impossible à charger.');
       }
     })();
-  }, [mode]);
+  }, [mode, skipUrlLoad]);
 
   useEffect(() => {
     if (!snapshot.ready || !pendingProject || loaded.current) return;
@@ -60,14 +77,12 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
     });
   }, [loadDocument, pendingProject, snapshot.ready]);
 
+  // Ctrl/⌘+S neutralisé par l'éditeur : ouvre la sauvegarde au lieu du navigateur.
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+    const openSave = () => setOpen(true);
+    window.addEventListener('editor:save', openSave);
+    return () => window.removeEventListener('editor:save', openSave);
+  }, []);
 
   async function handleSave() {
     if (busy) return;
@@ -112,7 +127,7 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
 
       const saved = (data as { project: ProjectDetail }).project;
       setProjectId(saved.id);
-      window.history.replaceState(null, '', `/editor/${mode}?project=${saved.id}`);
+      window.history.replaceState(null, '', `${window.location.pathname}?project=${saved.id}`);
       setMessage('Projet enregistré.');
     } catch {
       setMessage('Enregistrement impossible.');
@@ -131,78 +146,45 @@ export function SaveDialog({ editor, mode }: { editor: EditorApi; mode: EditorMo
   }
 
   return (
-    <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        <Save className="size-4" /> Enregistrer
-      </Button>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={projectId ? 'Mettre à jour le projet' : 'Enregistrer le projet'}
+      description="Le document et une miniature privée sont sauvegardés sur votre compte."
+      footer={
+        <>
+          {projectId ? (
+            <Button variant="ghost" onClick={handleNewProject}>
+              Nouveau projet
+            </Button>
+          ) : null}
+          <Button onClick={() => void handleSave()} disabled={busy || !title.trim()} loading={busy}>
+            <Save className="size-4" /> Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field
+          label="Titre du projet"
+          name="project-title"
+          value={title}
+          maxLength={150}
+          onChange={(event) => setTitle(event.target.value)}
+          hint="150 caractères maximum."
+        />
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="save-title"
-            onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="save-title" className="text-lg font-semibold text-white">
-                  {projectId ? 'Mettre à jour le projet' : 'Enregistrer le projet'}
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  Le document et une miniature privée sont sauvegardés sur votre compte.
-                </p>
-              </div>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setOpen(false)}
-                aria-label="Fermer la fenêtre d’enregistrement"
-                className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            <div className="mt-5 space-y-4">
-              <Field
-                label="Titre du projet"
-                name="project-title"
-                value={title}
-                maxLength={150}
-                onChange={(event) => setTitle(event.target.value)}
-                hint="150 caractères maximum."
-              />
-
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => void handleSave()} disabled={busy || !title.trim()}>
-                  <Save className="size-4" /> {busy ? 'Enregistrement…' : 'Enregistrer'}
-                </Button>
-                {projectId ? (
-                  <Button variant="ghost" onClick={handleNewProject}>
-                    Nouveau projet
-                  </Button>
-                ) : null}
-              </div>
-
-              {message ? (
-                <p role="status" aria-live="polite" className="text-sm text-violet-200">
-                  {message}
-                </p>
-              ) : null}
-              {snapshot.error ? (
-                <p role="alert" className="text-sm text-rose-300">
-                  {snapshot.error}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
+        {message ? (
+          <p role="status" aria-live="polite" className="text-sm text-muted">
+            {message}
+          </p>
+        ) : null}
+        {snapshot.error ? (
+          <p role="alert" className="text-sm text-danger">
+            {snapshot.error}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
   );
 }

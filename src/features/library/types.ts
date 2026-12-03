@@ -16,6 +16,25 @@ export type TemplateItem = {
   type: CreationType;
   thumbnailUrl: string | null;
   assetUrl: string | null;
+  /** Document Fabric validé, quand le modèle est directement applicable. */
+  projectData: unknown | null;
+  categoryId: string | null;
+  categorySlug: string | null;
+  categoryName: string | null;
+  /** Dimensions réelles du document, quand elles ont pu être validées. */
+  width: number | null;
+  height: number | null;
+  createdAt: string;
+  updatedAt: string | null;
+};
+
+export type TemplatePage = {
+  items: TemplateItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasMore: boolean;
 };
 
 export type CreationItem = {

@@ -1,17 +1,25 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { Canvas as FabricCanvas, FabricObject } from 'fabric';
+import type {
+  Canvas as FabricCanvas,
+  Control as FabricControl,
+  ControlRenderingStyleOverride,
+  FabricObject,
+} from 'fabric';
 import {
   EDITOR_DOCUMENT_VERSION,
   EDITOR_FORMATS,
   EDITOR_LIMITS,
   EMOJI_CHOICES,
+  SELECTION_FONT_FAMILIES,
   SERIALIZED_EXTRA_PROPERTIES,
 } from '@/lib/editor/constants';
 import { resolveExportMultiplier } from '@/lib/editor/export';
+import { createShapePath, type ShapeKind } from '@/lib/editor/shapes';
 import {
   validateBoundedNumber,
+  validateCanvasDimensions,
   validateCanvasDocument,
   validateColor,
   validateDimensions,
@@ -28,12 +36,14 @@ import type {
   EditorMode,
   EditorSnapshot,
   ExportImageOptions,
+  GuideLine,
+  ObjectBounds,
   ShadowValue,
+  StyledTextPreset,
   TextAlignValue,
 } from '@/types/editor';
 
 type FabricModule = typeof import('fabric');
-type ShapeKind = 'rect' | 'circle' | 'triangle';
 
 const INITIAL_SNAPSHOT: EditorSnapshot = {
   ready: false,
@@ -41,6 +51,7 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   height: 0,
   formatId: '',
   zoom: 1,
+  displayScale: 1,
   objectCount: 0,
   selectedCount: 0,
   selectedType: null,
@@ -56,11 +67,26 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   selectedIndex: null,
   historyCount: 0,
   futureCount: 0,
+  revision: 0,
   imageCount: 0,
   transparent: false,
   eraserActive: false,
   eraserSize: 32,
   layers: [],
+  guides: [],
+  selectedBounds: null,
+  selectedFontFamily: 'Arial',
+  selectedFontWeight: 'normal',
+  selectedFontStyle: 'normal',
+  selectedUnderline: false,
+  selectedLinethrough: false,
+  selectedCharSpacing: 0,
+  selectedLineHeight: 1.16,
+  selectedAngle: 0,
+  selectedFlipX: false,
+  selectedFlipY: false,
+  isTransforming: false,
+  textEditing: false,
   error: null,
 };
 
@@ -109,6 +135,254 @@ function objectLabel(object: FabricObject, index: number): string {
   return `${type} ${index + 1}`;
 }
 
+/** Le curseur de gomme et la sélection multiple ne font pas partie du document. */
+function isOverlayObject(object: FabricObject | undefined): boolean {
+  return Boolean(
+    object &&
+      (objectType(object) === 'ActiveSelection' ||
+        (object as { excludeFromExport?: boolean }).excludeFromExport === true)
+  );
+}
+
+/**
+ * Styles de sélection de la spec. Le canvas est réduit uniquement en CSS :
+ * les dimensions des poignées sont compensées pour rester constantes à l'écran.
+ */
+function applySelectionStyle(objects: FabricObject[], scale: number): void {
+  const bounded = Math.max(0.1, Math.min(1, scale));
+  objects.forEach((object) => {
+    object.set({
+      transparentCorners: false,
+      cornerStyle: 'circle',
+      cornerSize: 12 / bounded,
+      touchCornerSize: 40 / bounded,
+      cornerColor: '#FFFFFF',
+      cornerStrokeColor: '#F43F7A',
+      borderColor: '#F43F7A',
+      borderScaleFactor: 2 / bounded,
+      padding: 0,
+    });
+    configureControls([object], bounded);
+  });
+}
+
+function controlColors(
+  object: FabricObject,
+  styleOverride: ControlRenderingStyleOverride | undefined
+): { fill: string; stroke: string } {
+  return {
+    fill: styleOverride?.cornerColor ?? object.cornerColor ?? '#FFFFFF',
+    stroke: styleOverride?.cornerStrokeColor ?? object.cornerStrokeColor ?? '#F43F7A',
+  };
+}
+
+/** Poignée latérale en pastille 8 × 20 (UI_SPEC.md §10.1). */
+function renderPillControl(
+  this: FabricControl,
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  styleOverride: ControlRenderingStyleOverride | undefined,
+  object: FabricObject
+): void {
+  const width = this.sizeX || 8;
+  const height = this.sizeY || 20;
+  const { fill, stroke } = controlColors(object, styleOverride);
+  ctx.save();
+  ctx.translate(left, top);
+  ctx.beginPath();
+  const radius = Math.min(width, height) / 2;
+  ctx.moveTo(-width / 2 + radius, -height / 2);
+  ctx.lineTo(width / 2 - radius, -height / 2);
+  ctx.quadraticCurveTo(width / 2, -height / 2, width / 2, -height / 2 + radius);
+  ctx.lineTo(width / 2, height / 2 - radius);
+  ctx.quadraticCurveTo(width / 2, height / 2, width / 2 - radius, height / 2);
+  ctx.lineTo(-width / 2 + radius, height / 2);
+  ctx.quadraticCurveTo(-width / 2, height / 2, -width / 2, height / 2 - radius);
+  ctx.lineTo(-width / 2, -height / 2 + radius);
+  ctx.quadraticCurveTo(-width / 2, -height / 2, -width / 2 + radius, -height / 2);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Poignée de rotation ronde avec icône `rotate-cw` simplifiée (UI_SPEC.md §10.1). */
+function renderRotationControl(
+  this: FabricControl,
+  ctx: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  styleOverride: ControlRenderingStyleOverride | undefined,
+  object: FabricObject
+): void {
+  const size = this.sizeX || 28;
+  const { stroke } = controlColors(object, styleOverride);
+  ctx.save();
+  ctx.translate(left, top);
+  ctx.beginPath();
+  ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(15,23,42,0.2)';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.22, -Math.PI * 0.25, Math.PI * 1.15);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(size * 0.2, -size * 0.23);
+  ctx.lineTo(size * 0.3, -size * 0.05);
+  ctx.lineTo(size * 0.08, -size * 0.03);
+  ctx.closePath();
+  ctx.fillStyle = stroke;
+  ctx.fill();
+  ctx.restore();
+}
+
+type ControlObject = FabricObject & { controls?: Record<string, FabricControl> };
+
+/** Taille des poignées compensée par l'échelle CSS du canvas. */
+function configureControlSet(controls: Record<string, FabricControl>, scale: number): void {
+  const bounded = Math.max(0.1, Math.min(1, scale));
+  const corners = ['tl', 'tr', 'bl', 'br'] as const;
+  corners.forEach((key) => {
+    const control = controls[key];
+    if (!control) return;
+    control.sizeX = 12 / bounded;
+    control.sizeY = 12 / bounded;
+  });
+  const sides = ['ml', 'mr', 'mt', 'mb'] as const;
+  sides.forEach((key) => {
+    const control = controls[key];
+    if (!control) return;
+    const vertical = key === 'ml' || key === 'mr';
+    control.sizeX = (vertical ? 8 : 20) / bounded;
+    control.sizeY = (vertical ? 20 : 8) / bounded;
+    control.render = renderPillControl;
+  });
+  const rotation = controls.mtr;
+  if (rotation) {
+    rotation.sizeX = 28 / bounded;
+    rotation.sizeY = 28 / bounded;
+    rotation.offsetY = 32 / bounded;
+    rotation.withConnection = true;
+    rotation.render = renderRotationControl;
+  }
+}
+
+function configureControls(objects: FabricObject[], scale: number): void {
+  objects.forEach((object) => {
+    const controls = (object as ControlObject).controls;
+    if (controls) configureControlSet(controls, scale);
+  });
+}
+
+/**
+ * Poignées affichées selon le type : texte (angles + côtés horizontaux),
+ * image (angles), forme (toutes), sélection multiple (angles).
+ */
+function applyControlVisibility(objects: FabricObject[], multiple: boolean): void {
+  objects.forEach((object) => {
+    if (object.selectable === false) {
+      object.setControlsVisibility({
+        tl: false,
+        tr: false,
+        bl: false,
+        br: false,
+        ml: false,
+        mr: false,
+        mt: false,
+        mb: false,
+        mtr: false,
+      });
+      return;
+    }
+    const type = objectType(object).toLowerCase();
+    const isText = type.includes('text') || type.includes('i-text');
+    const isImage = type.includes('image');
+    object.setControlsVisibility({
+      tl: true,
+      tr: true,
+      bl: true,
+      br: true,
+      mtr: true,
+      ml: !multiple && !isImage,
+      mr: !multiple && !isImage,
+      mt: !multiple && !isText && !isImage,
+      mb: !multiple && !isText && !isImage,
+    });
+  });
+}
+
+type SnapResult = { delta: number; position: number };
+
+function nearestLine(edges: number[], targets: number[]): SnapResult {
+  let best: SnapResult = { delta: 0, position: 0 };
+  let smallest = Number.POSITIVE_INFINITY;
+  targets.forEach((target) => {
+    edges.forEach((edge) => {
+      const delta = target - edge;
+      if (Math.abs(delta) < smallest) {
+        smallest = Math.abs(delta);
+        best = { delta, position: target };
+      }
+    });
+  });
+  return best;
+}
+
+/**
+ * Aimantation aux bords/centres de la page et des autres objets. Le seuil est
+ * exprimé en pixels écran puis converti en pixels de document.
+ */
+function snapMovingObject(
+  object: FabricObject,
+  canvas: FabricCanvas,
+  displayScale: number,
+  enabled: boolean,
+  touch: boolean
+): GuideLine[] {
+  if (!enabled) return [];
+  const rect = object.getBoundingRect();
+  const threshold = (touch ? 10 : 6) / Math.max(0.1, displayScale);
+  const others = canvas
+    .getObjects()
+    .filter((candidate) => candidate !== object && !isOverlayObject(candidate) && candidate.visible !== false);
+  const xTargets = [0, canvas.width / 2, canvas.width];
+  const yTargets = [0, canvas.height / 2, canvas.height];
+  others.forEach((candidate) => {
+    const bounds = candidate.getBoundingRect();
+    xTargets.push(bounds.left, bounds.left + bounds.width / 2, bounds.left + bounds.width);
+    yTargets.push(bounds.top, bounds.top + bounds.height / 2, bounds.top + bounds.height);
+  });
+
+  const x = nearestLine(
+    [rect.left, rect.left + rect.width / 2, rect.left + rect.width],
+    xTargets
+  );
+  const y = nearestLine(
+    [rect.top, rect.top + rect.height / 2, rect.top + rect.height],
+    yTargets
+  );
+  const guides: GuideLine[] = [];
+
+  if (Math.abs(x.delta) <= threshold) {
+    object.set({ left: (object.left ?? 0) + x.delta });
+    guides.push({ axis: 'x', position: x.position, start: 0, end: canvas.height });
+  }
+  if (Math.abs(y.delta) <= threshold) {
+    object.set({ top: (object.top ?? 0) + y.delta });
+    guides.push({ axis: 'y', position: y.position, start: 0, end: canvas.width });
+  }
+  return guides;
+}
+
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -122,10 +396,13 @@ export type EditorApi = {
   canvasElementRef: RefObject<HTMLCanvasElement | null>;
   snapshot: EditorSnapshot;
   addText: (value?: string) => void;
+  addStyledText: (preset: StyledTextPreset, edit?: boolean) => void;
   addEmoji: (emoji?: string) => void;
   addShape: (kind: ShapeKind, color?: string) => void;
   addImageFromFile: (file: File) => Promise<void>;
   addImageFromUrl: (url: string) => Promise<void>;
+  addImageFromDataUrl: (dataUrl: string) => Promise<void>;
+  replaceSelectedImage: (file: File) => Promise<void>;
   deleteSelected: () => void;
   duplicateSelected: () => Promise<void>;
   toggleLockSelected: () => void;
@@ -142,8 +419,32 @@ export type EditorApi = {
     textAlign?: TextAlignValue;
     stroke?: string;
     strokeWidth?: number;
+    paintFirst?: 'fill' | 'stroke';
     shadow?: ShadowValue | null;
+    fontFamily?: string;
+    fontWeight?: 'normal' | 'bold';
+    fontStyle?: 'normal' | 'italic';
+    underline?: boolean;
+    linethrough?: boolean;
+    charSpacing?: number;
+    lineHeight?: number;
+    left?: number;
+    top?: number;
+    width?: number;
+    height?: number;
+    angle?: number;
+    flipX?: boolean;
+    flipY?: boolean;
   }) => void;
+  selectAll: () => void;
+  clearSelection: () => void;
+  selectNext: (direction: 'next' | 'previous') => void;
+  editSelectedText: () => void;
+  exitTextEditing: () => void;
+  nudgeSelected: (x: number, y: number) => void;
+  alignSelected: (edge: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom') => void;
+  arrangeSelected: (direction: 'forward' | 'backward' | 'front' | 'back') => void;
+  flipSelected: (axis: 'x' | 'y') => void;
   eraserActive: boolean;
   eraserSize: number;
   setEraserActive: (active: boolean) => void;
@@ -151,8 +452,14 @@ export type EditorApi = {
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   setZoom: (zoom: number) => void;
+  panBy: (deltaX: number, deltaY: number) => void;
+  zoomAroundPoint: (zoom: number, clientX: number, clientY: number) => void;
+  hitTest: (clientX: number, clientY: number) => boolean;
+  fitToViewport: (available?: { width: number; height: number }) => void;
   setFormat: (format: EditorFormat) => void;
+  resizeDocument: (width: number, height: number, adaptContent?: boolean) => void;
   setTransparent: (transparent: boolean) => void;
+  setBackgroundColor: (color: string) => void;
   clearCanvas: () => void;
   loadDocument: (document: unknown) => Promise<void>;
   importDocument: (raw: string) => Promise<void>;
@@ -171,6 +478,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const undoRef = useRef<string[]>([]);
   const redoRef = useRef<string[]>([]);
   const restoringRef = useRef(false);
+  const revisionRef = useRef(0);
   const eraserSettingsRef = useRef({ active: false, size: 32 });
   const eraserSurfaceRef = useRef<HTMLCanvasElement | null>(null);
   const eraserTargetRef = useRef<FabricObject | null>(null);
@@ -180,10 +488,35 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const eraserReleaseRef = useRef(false);
   const eraserLastPointRef = useRef<{ x: number; y: number } | null>(null);
   const eraserRefreshRef = useRef(0);
+  const displayScaleRef = useRef(1);
+  const lastViewportRef = useRef({ width: 0, height: 0 });
+  const composingRef = useRef(false);
   const [snapshot, setSnapshot] = useState<EditorSnapshot>(INITIAL_SNAPSHOT);
 
   const setError = useCallback((error: string | null) => {
     setSnapshot((current) => ({ ...current, error }));
+  }, []);
+
+  /**
+   * Le document garde ses dimensions réelles (export, JSON) ; seules les
+   * dimensions CSS du canvas sont réduites pour tenir dans la scène visible.
+   */
+  const applyDisplaySize = useCallback((scale: number) => {
+    const canvas = fabricCanvasRef.current;
+    if (!canvas || canvas.width <= 0 || canvas.height <= 0) return;
+    const bounded = Math.max(0.1, Math.min(1, scale));
+    displayScaleRef.current = bounded;
+    canvas.setDimensions(
+      {
+        width: Math.max(1, Math.round(canvas.width * bounded)),
+        height: Math.max(1, Math.round(canvas.height * bounded)),
+      },
+      { cssOnly: true }
+    );
+    const objects = canvas.getObjects().filter((object) => !isOverlayObject(object));
+    applySelectionStyle(objects, bounded);
+    const activeObject = canvas.getActiveObject();
+    if (activeObject) configureControls([activeObject], bounded);
   }, []);
 
   const serialize = useCallback((): EditorDocument | null => {
@@ -195,18 +528,45 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       width: canvas.width,
       height: canvas.height,
       background: typeof canvas.backgroundColor === 'string' ? canvas.backgroundColor : null,
-      objects: (canvas.toObject([...SERIALIZED_EXTRA_PROPERTIES]).objects ?? []) as Array<
-        Record<string, unknown>
-      >,
+      objects: canvas
+        .getObjects()
+        .filter((object) => !isOverlayObject(object))
+        .map(
+          (object) =>
+            object.toObject([...SERIALIZED_EXTRA_PROPERTIES]) as Record<string, unknown>
+        ),
     };
   }, [mode]);
 
   const sync = useCallback(() => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
-    const objects = canvas.getObjects().filter((object) => object !== eraserCursorRef.current);
-    const active = canvas.getActiveObjects().filter((object) => object !== eraserCursorRef.current);
+    const objects = canvas.getObjects().filter((object) => !isOverlayObject(object));
+    applySelectionStyle(objects, displayScaleRef.current);
+    const active = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+    applyControlVisibility(active, active.length > 1);
+    const activeObject = canvas.getActiveObject();
+    if (activeObject) {
+      configureControls([activeObject], displayScaleRef.current);
+      if (active.length > 1) {
+        activeObject.setControlsVisibility({
+          tl: true,
+          tr: true,
+          bl: true,
+          br: true,
+          mtr: true,
+          ml: false,
+          mr: false,
+          mt: false,
+          mb: false,
+        });
+      }
+    }
     const selected = active[0];
+    const bounds = selected?.getBoundingRect();
+    const selectedBounds: ObjectBounds | null = bounds
+      ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
+      : null;
     const format = EDITOR_FORMATS[mode].find(
       (item) => item.width === canvas.width && item.height === canvas.height
     );
@@ -219,6 +579,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       height: canvas.height,
       formatId: format?.id ?? 'custom',
       zoom: canvas.getZoom(),
+      displayScale: displayScaleRef.current,
       objectCount: objects.length,
       selectedCount: active.length,
       selectedType: selected ? objectType(selected) : null,
@@ -234,10 +595,36 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       selectedIndex: selected ? objects.indexOf(selected) : null,
       historyCount: undoRef.current.length,
       futureCount: redoRef.current.length,
+      revision: revisionRef.current,
       imageCount: objects.filter(isImageObject).length,
       transparent: !canvas.backgroundColor,
       eraserActive: eraserSettingsRef.current.active,
       eraserSize: eraserSettingsRef.current.size,
+      guides: current.guides,
+      selectedBounds,
+      selectedFontFamily:
+        typeof (selected as { fontFamily?: unknown } | undefined)?.fontFamily === 'string'
+          ? String((selected as { fontFamily?: unknown }).fontFamily)
+          : 'Arial',
+      selectedFontWeight:
+        typeof (selected as { fontWeight?: unknown } | undefined)?.fontWeight === 'string'
+          ? String((selected as { fontWeight?: unknown }).fontWeight)
+          : 'normal',
+      selectedFontStyle:
+        typeof (selected as { fontStyle?: unknown } | undefined)?.fontStyle === 'string'
+          ? String((selected as { fontStyle?: unknown }).fontStyle)
+          : 'normal',
+      selectedUnderline: Boolean((selected as { underline?: unknown } | undefined)?.underline),
+      selectedLinethrough: Boolean(
+        (selected as { linethrough?: unknown } | undefined)?.linethrough
+      ),
+      selectedCharSpacing: Number((selected as { charSpacing?: unknown } | undefined)?.charSpacing ?? 0),
+      selectedLineHeight: Number((selected as { lineHeight?: unknown } | undefined)?.lineHeight ?? 1.16),
+      selectedAngle: Number(selected?.angle ?? 0),
+      selectedFlipX: Boolean((selected as { flipX?: unknown } | undefined)?.flipX),
+      selectedFlipY: Boolean((selected as { flipY?: unknown } | undefined)?.flipY),
+      isTransforming: current.isTransforming,
+      textEditing: current.textEditing,
       layers: objects.map((object, index) => ({
         index,
         type: objectType(object),
@@ -255,6 +642,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     undoRef.current.push(JSON.stringify(document));
     if (undoRef.current.length > 50) undoRef.current.shift();
     redoRef.current = [];
+    revisionRef.current += 1;
     sync();
   }, [serialize, sync]);
 
@@ -430,10 +818,11 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         const document = JSON.parse(json) as EditorDocument;
         canvas.discardActiveObject();
         canvas.setDimensions({ width: document.width, height: document.height });
+        applyDisplaySize(displayScaleRef.current);
         await canvas.loadFromJSON({
           version: fabricRef.current?.version ?? '',
           objects: document.objects,
-          background: document.background ?? '',
+          background: document.background ?? (mode === 'sticker' ? '' : '#ffffff'),
         });
         canvas.requestRenderAll();
       } finally {
@@ -441,7 +830,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       }
       sync();
     },
-    [resetEraserTarget, sync]
+    [applyDisplaySize, mode, resetEraserTarget, sync]
   );
 
   useEffect(() => {
@@ -455,22 +844,91 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       if (cancelled) return;
       fabricRef.current = fabric;
 
+      Object.assign(fabric.FabricObject.ownDefaults, {
+        transparentCorners: false,
+        cornerStyle: 'circle',
+        cornerColor: '#FFFFFF',
+        cornerStrokeColor: '#F43F7A',
+        borderColor: '#F43F7A',
+        padding: 0,
+      });
+
       const initialFormat = EDITOR_FORMATS[mode][0];
       const canvas = new fabric.Canvas(element, {
         width: initialFormat.width,
         height: initialFormat.height,
-        backgroundColor: mode === 'sticker' ? '' : '#0f172a',
+        backgroundColor: mode === 'sticker' ? '' : '#ffffff',
         preserveObjectStacking: true,
         selection: true,
       });
       fabricCanvasRef.current = canvas;
 
+      // UI_SPEC.md §16.6 : un champ à 16 px évite le zoom automatique iOS et
+      // la composition IME n'est jamais interrompue par une validation.
+      const hiddenTextarea = canvas.wrapperEl?.querySelector<HTMLTextAreaElement>('textarea');
+      if (hiddenTextarea) {
+        hiddenTextarea.style.fontSize = '16px';
+        hiddenTextarea.setAttribute('autocapitalize', 'sentences');
+        hiddenTextarea.setAttribute('autocorrect', 'on');
+        hiddenTextarea.setAttribute('spellcheck', 'true');
+        hiddenTextarea.setAttribute('enterkeyhint', 'enter');
+        hiddenTextarea.addEventListener('compositionstart', () => {
+          composingRef.current = true;
+        });
+        hiddenTextarea.addEventListener('compositionend', () => {
+          composingRef.current = false;
+        });
+      }
+
+      const clearGuides = () =>
+        setSnapshot((current) => (current.guides.length ? { ...current, guides: [] } : current));
+
+      canvas.on('object:moving', (event) => {
+        if (restoringRef.current || !event.target) return;
+        const native = event.e as { ctrlKey?: boolean; metaKey?: boolean; pointerType?: string } | undefined;
+        const guides = snapMovingObject(
+          event.target as FabricObject,
+          canvas,
+          displayScaleRef.current,
+          !native?.ctrlKey && !native?.metaKey,
+          native?.pointerType === 'touch'
+        );
+        setSnapshot((current) => ({ ...current, guides, isTransforming: true }));
+      });
+      canvas.on('object:scaling', () =>
+        setSnapshot((current) =>
+          current.isTransforming ? current : { ...current, isTransforming: true }
+        )
+      );
+      canvas.on('object:rotating', () =>
+        setSnapshot((current) =>
+          current.isTransforming ? current : { ...current, isTransforming: true }
+        )
+      );
       canvas.on('object:modified', () => {
         if (!restoringRef.current) commit();
+        setSnapshot((current) => ({ ...current, guides: [], isTransforming: false }));
       });
+      canvas.on('mouse:up', () => {
+        clearGuides();
+        setSnapshot((current) =>
+          current.isTransforming ? { ...current, isTransforming: false } : current
+        );
+      });
+      canvas.on('text:editing:entered', () =>
+        setSnapshot((current) => (current.textEditing ? current : { ...current, textEditing: true }))
+      );
+      canvas.on('text:editing:exited', () =>
+        setSnapshot((current) =>
+          current.textEditing ? { ...current, textEditing: false } : current
+        )
+      );
       canvas.on('selection:created', sync);
       canvas.on('selection:updated', sync);
-      canvas.on('selection:cleared', sync);
+      canvas.on('selection:cleared', () => {
+        clearGuides();
+        sync();
+      });
 
       canvas.on('mouse:down', (event) => {
         if (mode !== 'sticker' || !eraserSettingsRef.current.active) return;
@@ -587,6 +1045,62 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     [commit, requireCanvas, setError]
   );
 
+  const addStyledText = useCallback(
+    (preset: StyledTextPreset, edit = true) => {
+      const canvas = requireCanvas();
+      const fabric = fabricRef.current;
+      if (!canvas || !fabric) return;
+      if (canvas.getObjects().length >= EDITOR_LIMITS.maxObjects) {
+        setError('Limite de 80 éléments atteinte.');
+        return;
+      }
+      const scale = canvas.width / 1080;
+      const text = preset.uppercase ? 'TEXTE' : 'Texte';
+      const width = Math.max(120, 240 * scale);
+      const object = new fabric.Textbox(text, {
+        left: (canvas.width - width) / 2,
+        top: canvas.height / 2 - preset.fontSize * scale,
+        width,
+        fontSize: preset.fontSize * scale,
+        fontFamily: preset.fontFamily,
+        fontWeight: preset.fontWeight ?? 'normal',
+        fontStyle: preset.fontStyle ?? 'normal',
+        fill: preset.fill,
+        stroke: preset.stroke ?? '',
+        strokeWidth: preset.strokeWidth ?? 0,
+        paintFirst: preset.stroke ? 'stroke' : undefined,
+        shadow: preset.shadow
+          ? new fabric.Shadow({
+              color: preset.shadow.color,
+              blur: preset.shadow.blur,
+              offsetX: preset.shadow.offsetX,
+              offsetY: preset.shadow.offsetY,
+            })
+          : undefined,
+        angle: preset.angle ?? 0,
+        charSpacing: preset.charSpacing ?? 0,
+        textBackgroundColor: preset.textBackgroundColor ?? '',
+        textAlign: 'center',
+        originX: 'left',
+        originY: 'top',
+      });
+      canvas.add(object);
+      canvas.setActiveObject(object);
+      const editable = object as unknown as {
+        enterEditing?: () => void;
+        selectAll?: () => void;
+      };
+      if (edit) {
+        editable.enterEditing?.();
+        editable.selectAll?.();
+      }
+      canvas.requestRenderAll();
+      setError(null);
+      commit();
+    },
+    [commit, requireCanvas, setError]
+  );
+
   const addEmoji = useCallback(
     (emoji: string = EMOJI_CHOICES[0]) => {
       const canvas = requireCanvas();
@@ -628,22 +1142,43 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         setError('Limite de 80 éléments atteinte.');
         return;
       }
+      const size = Math.round(canvas.width * 0.3);
+      const left = (canvas.width - size) / 2;
+      const top = (canvas.height - size) / 2;
       const common = {
-        left: canvas.width / 2 - 75,
-        top: canvas.height / 2 - 75,
+        left,
+        top,
         fill: color.value,
-        stroke: '#ffffff',
-        strokeWidth: 2,
+        stroke: '',
+        strokeWidth: 0,
         originX: 'left' as const,
         originY: 'top' as const,
       };
       let object: FabricObject;
       if (kind === 'circle') {
-        object = new fabric.Circle({ ...common, radius: 75 });
+        object = new fabric.Circle({ ...common, radius: size / 2, left, top });
       } else if (kind === 'triangle') {
-        object = new fabric.Triangle({ ...common, width: 150, height: 150 });
+        object = new fabric.Triangle({ ...common, width: size, height: size });
+      } else if (kind === 'rect' || kind === 'rounded') {
+        object = new fabric.Rect({
+          ...common,
+          width: size,
+          height: size,
+          rx: kind === 'rounded' ? size * 0.16 : 0,
+          ry: kind === 'rounded' ? size * 0.16 : 0,
+        });
       } else {
-        object = new fabric.Rect({ ...common, width: 150, height: 150 });
+        const isLine = kind === 'line' || kind === 'dashed-line';
+        // Les commandes sont générées par createShapePath puis validées avant sérialisation.
+        object = new fabric.Path(createShapePath(kind) as never, {
+          ...common,
+          fill: isLine ? 'transparent' : color.value,
+          stroke: isLine ? color.value : '',
+          strokeWidth: isLine ? Math.max(6, size * 0.02) : 0,
+          strokeDashArray: kind === 'dashed-line' ? [size * 0.12, size * 0.08] : undefined,
+          scaleX: size / 100,
+          scaleY: size / 100,
+        });
       }
       canvas.add(object);
       canvas.setActiveObject(object);
@@ -717,6 +1252,76 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       }
     },
     [addDecodedImage, setError]
+  );
+
+  const addImageFromDataUrl = useCallback(
+    async (dataUrl: string) => {
+      try {
+        await addDecodedImage(dataUrl);
+      } catch {
+        setError('Image importée illisible.');
+      }
+    },
+    [addDecodedImage, setError]
+  );
+
+  const replaceSelectedImage = useCallback(
+    async (file: File) => {
+      const canvas = requireCanvas();
+      const fabric = fabricRef.current;
+      if (!canvas || !fabric) return;
+      const selected = canvas.getActiveObjects();
+      const target = selected.find(isImageObject);
+      if (!target) {
+        setError('Sélectionnez d’abord une image.');
+        return;
+      }
+      const check = validateImageFile(file);
+      if (!check.ok) {
+        setError(check.error);
+        return;
+      }
+      try {
+        const source = validateImageSource(await readFileAsDataUrl(file));
+        if (!source.ok) {
+          setError(source.error);
+          return;
+        }
+        const image = await fabric.FabricImage.fromURL(source.value, {
+          crossOrigin: 'anonymous',
+        });
+        const dimensions = validateDimensions(image.width, image.height);
+        if (!dimensions.ok) {
+          setError(dimensions.error);
+          return;
+        }
+        const center = target.getCenterPoint();
+        const scale = Math.min(
+          target.getScaledWidth() / image.width,
+          target.getScaledHeight() / image.height
+        );
+        const index = canvas.getObjects().indexOf(target);
+        image.set({
+          originX: 'center',
+          originY: 'center',
+          left: center.x,
+          top: center.y,
+          scaleX: scale,
+          scaleY: scale,
+          angle: target.angle ?? 0,
+          opacity: target.opacity ?? 1,
+        });
+        canvas.remove(target);
+        canvas.insertAt(index, image);
+        canvas.setActiveObject(image);
+        resetEraserTarget();
+        setError(null);
+        commit();
+      } catch {
+        setError('Image illisible.');
+      }
+    },
+    [commit, requireCanvas, resetEraserTarget, setError]
   );
 
   const addImageFromUrl = useCallback(
@@ -866,7 +1471,22 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       textAlign?: TextAlignValue;
       stroke?: string;
       strokeWidth?: number;
+      paintFirst?: 'fill' | 'stroke';
       shadow?: ShadowValue | null;
+      fontFamily?: string;
+      fontWeight?: 'normal' | 'bold';
+      fontStyle?: 'normal' | 'italic';
+      underline?: boolean;
+      linethrough?: boolean;
+      charSpacing?: number;
+      lineHeight?: number;
+      left?: number;
+      top?: number;
+      width?: number;
+      height?: number;
+      angle?: number;
+      flipX?: boolean;
+      flipY?: boolean;
     }) => {
       const canvas = requireCanvas();
       const fabric = fabricRef.current;
@@ -909,6 +1529,40 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
           return;
         }
       }
+      const numericChecks: Array<ReturnType<typeof validateBoundedNumber>> = [];
+      if (patch.fontSize !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.fontSize, 6, 800, 'Taille de police'));
+      }
+      if (patch.charSpacing !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.charSpacing, -50, 500, 'Espacement des lettres'));
+      }
+      if (patch.lineHeight !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.lineHeight, 0.5, 3, 'Interligne'));
+      }
+      if (patch.left !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.left, -8192, 8192, 'Position X'));
+      }
+      if (patch.top !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.top, -8192, 8192, 'Position Y'));
+      }
+      if (patch.width !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.width, 1, 4096, 'Largeur'));
+      }
+      if (patch.height !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.height, 1, 4096, 'Hauteur'));
+      }
+      if (patch.angle !== undefined) {
+        numericChecks.push(validateBoundedNumber(patch.angle, -180, 180, 'Rotation'));
+      }
+      const invalidNumber = numericChecks.find((check) => !check.ok);
+      if (invalidNumber && !invalidNumber.ok) {
+        setError(invalidNumber.error);
+        return;
+      }
+      if (patch.fontFamily !== undefined && !SELECTION_FONT_FAMILIES.includes(patch.fontFamily as (typeof SELECTION_FONT_FAMILIES)[number])) {
+        setError('Police non autorisée.');
+        return;
+      }
       let shadow: ReturnType<typeof validateShadowValue> | null = null;
       if (patch.shadow !== undefined) {
         shadow = patch.shadow === null ? null : validateShadowValue(patch.shadow);
@@ -932,6 +1586,39 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         }
         if (patch.stroke !== undefined) object.set('stroke', patch.stroke);
         if (patch.strokeWidth !== undefined) object.set('strokeWidth', patch.strokeWidth);
+        if (patch.paintFirst !== undefined) object.set('paintFirst', patch.paintFirst);
+        if (patch.fontFamily !== undefined && 'fontFamily' in object) {
+          object.set('fontFamily', patch.fontFamily);
+        }
+        if (patch.fontWeight !== undefined && 'fontWeight' in object) {
+          object.set('fontWeight', patch.fontWeight);
+        }
+        if (patch.fontStyle !== undefined && 'fontStyle' in object) {
+          object.set('fontStyle', patch.fontStyle);
+        }
+        if (patch.underline !== undefined && 'underline' in object) {
+          object.set('underline', patch.underline);
+        }
+        if (patch.linethrough !== undefined && 'linethrough' in object) {
+          object.set('linethrough', patch.linethrough);
+        }
+        if (patch.charSpacing !== undefined && 'charSpacing' in object) {
+          object.set('charSpacing', patch.charSpacing);
+        }
+        if (patch.lineHeight !== undefined && 'lineHeight' in object) {
+          object.set('lineHeight', patch.lineHeight);
+        }
+        if (patch.left !== undefined) object.set('left', patch.left);
+        if (patch.top !== undefined) object.set('top', patch.top);
+        if (patch.angle !== undefined) object.set('angle', patch.angle);
+        if (patch.flipX !== undefined) object.set('flipX', patch.flipX);
+        if (patch.flipY !== undefined) object.set('flipY', patch.flipY);
+        if (patch.width !== undefined && object.width > 0) {
+          object.set('scaleX', patch.width / object.width);
+        }
+        if (patch.height !== undefined && object.height > 0) {
+          object.set('scaleY', patch.height / object.height);
+        }
         if (patch.shadow !== undefined) {
           if (patch.shadow === null || !shadow?.ok) {
             object.set('shadow', null);
@@ -945,6 +1632,165 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       commit();
     },
     [commit, requireCanvas, setError]
+  );
+
+  const selectAll = useCallback(() => {
+    const canvas = requireCanvas();
+    const fabric = fabricRef.current;
+    if (!canvas || !fabric) return;
+    const selectable = canvas
+      .getObjects()
+      .filter((object) => !isOverlayObject(object) && object.selectable !== false);
+    if (selectable.length === 0) return;
+    const selection =
+      selectable.length === 1
+        ? selectable[0]
+        : new fabric.ActiveSelection(selectable, { canvas });
+    canvas.setActiveObject(selection);
+    canvas.requestRenderAll();
+    sync();
+  }, [requireCanvas, sync]);
+
+  const clearSelection = useCallback(() => {
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    sync();
+  }, [requireCanvas, sync]);
+
+  const editSelectedText = useCallback(() => {
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    const selected = canvas.getActiveObjects()[0] as
+      | { enterEditing?: () => void; selectAll?: () => void }
+      | undefined;
+    if (!selected || typeof selected.enterEditing !== 'function') return;
+    selected.enterEditing();
+    selected.selectAll?.();
+    canvas.requestRenderAll();
+    sync();
+  }, [requireCanvas, sync]);
+
+  const exitTextEditing = useCallback(() => {
+    if (composingRef.current) return;
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    const selected = canvas.getActiveObjects()[0] as
+      | (FabricObject & { exitEditing?: () => void; text?: string })
+      | undefined;
+    if (!selected || typeof selected.exitEditing !== 'function') {
+      sync();
+      return;
+    }
+    selected.exitEditing();
+    const isEmpty = typeof selected.text === 'string' && selected.text.trim().length === 0;
+    if (isEmpty) {
+      canvas.remove(selected);
+      canvas.discardActiveObject();
+      commit();
+    }
+    canvas.requestRenderAll();
+    sync();
+  }, [commit, requireCanvas, sync]);
+
+  const selectNext = useCallback(
+    (direction: 'next' | 'previous') => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const objects = canvas
+        .getObjects()
+        .filter((object) => !isOverlayObject(object) && object.selectable !== false);
+      if (objects.length === 0) return;
+      const active = canvas.getActiveObjects()[0];
+      const index = active ? objects.indexOf(active) : -1;
+      const next =
+        direction === 'next'
+          ? (index + 1) % objects.length
+          : (index <= 0 ? objects.length - 1 : index - 1);
+      canvas.setActiveObject(objects[next]);
+      canvas.requestRenderAll();
+      sync();
+    },
+    [requireCanvas, sync]
+  );
+
+  const nudgeSelected = useCallback(
+    (x: number, y: number) => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+      if (selected.length === 0) return;
+      selected.forEach((object) => {
+        object.set({
+          left: (object.left ?? 0) + x,
+          top: (object.top ?? 0) + y,
+        });
+      });
+      canvas.requestRenderAll();
+      commit();
+    },
+    [commit, requireCanvas]
+  );
+
+  const alignSelected = useCallback(
+    (edge: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom') => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+      if (selected.length === 0) return;
+      selected.forEach((object) => {
+        const bounds = object.getBoundingRect();
+        const currentX = bounds.left + bounds.width / 2;
+        const currentY = bounds.top + bounds.height / 2;
+        let dx = 0;
+        let dy = 0;
+        if (edge === 'left') dx = -bounds.left;
+        else if (edge === 'centerX') dx = canvas.width / 2 - currentX;
+        else if (edge === 'right') dx = canvas.width - (bounds.left + bounds.width);
+        else if (edge === 'top') dy = -bounds.top;
+        else if (edge === 'centerY') dy = canvas.height / 2 - currentY;
+        else dy = canvas.height - (bounds.top + bounds.height);
+        object.set({ left: (object.left ?? 0) + dx, top: (object.top ?? 0) + dy });
+      });
+      canvas.requestRenderAll();
+      commit();
+    },
+    [commit, requireCanvas]
+  );
+
+  const arrangeSelected = useCallback(
+    (direction: 'forward' | 'backward' | 'front' | 'back') => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+      if (selected.length === 0) return;
+      [...selected].reverse().forEach((object) => {
+        if (direction === 'forward') canvas.bringObjectForward(object);
+        else if (direction === 'backward') canvas.sendObjectBackwards(object);
+        else if (direction === 'front') canvas.bringObjectToFront(object);
+        else canvas.sendObjectToBack(object);
+      });
+      canvas.requestRenderAll();
+      commit();
+    },
+    [commit, requireCanvas]
+  );
+
+  const flipSelected = useCallback(
+    (axis: 'x' | 'y') => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+      if (selected.length === 0) return;
+      selected.forEach((object) => {
+        if (axis === 'x') object.set('flipX', !object.flipX);
+        else object.set('flipY', !object.flipY);
+      });
+      canvas.requestRenderAll();
+      commit();
+    },
+    [commit, requireCanvas]
   );
 
   const undo = useCallback(async () => {
@@ -976,28 +1822,141 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     [requireCanvas, sync]
   );
 
+  const panBy = useCallback(
+    (deltaX: number, deltaY: number) => {
+      const canvas = requireCanvas();
+      if (!canvas || (deltaX === 0 && deltaY === 0)) return;
+      const viewport = [...canvas.viewportTransform] as [number, number, number, number, number, number];
+      viewport[4] += deltaX;
+      viewport[5] += deltaY;
+      canvas.setViewportTransform(viewport);
+      canvas.requestRenderAll();
+      sync();
+    },
+    [requireCanvas, sync]
+  );
+
+  const zoomAroundPoint = useCallback(
+    (zoom: number, clientX: number, clientY: number) => {
+      const canvas = requireCanvas();
+      const Point = fabricRef.current?.Point;
+      if (!canvas || !Point) return;
+      const bounded = Math.max(EDITOR_LIMITS.minZoom, Math.min(EDITOR_LIMITS.maxZoom, zoom));
+      const rect = canvas.upperCanvasEl.getBoundingClientRect();
+      canvas.zoomToPoint(new Point(clientX - rect.left, clientY - rect.top), bounded);
+      canvas.requestRenderAll();
+      sync();
+    },
+    [requireCanvas, sync]
+  );
+
+  const hitTest = useCallback(
+    (clientX: number, clientY: number) => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return false;
+      const pointer = { clientX, clientY } as unknown as Parameters<typeof canvas.findTarget>[0];
+      const { target } = canvas.findTarget(pointer);
+      return Boolean(target && !isOverlayObject(target));
+    },
+    []
+  );
+
+  const fitToViewport = useCallback(
+    (available?: { width: number; height: number }) => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return;
+      if (available && available.width > 0 && available.height > 0) {
+        lastViewportRef.current = available;
+      }
+      const viewport = lastViewportRef.current;
+      if (viewport.width <= 0 || viewport.height <= 0 || canvas.width <= 0 || canvas.height <= 0) {
+        return;
+      }
+      const scale = Math.min(1, viewport.width / canvas.width, viewport.height / canvas.height);
+      applyDisplaySize(scale);
+      sync();
+    },
+    [applyDisplaySize, sync]
+  );
+
   const setFormat = useCallback(
     (format: EditorFormat) => {
       const canvas = requireCanvas();
       if (!canvas) return;
       canvas.setDimensions({ width: format.width, height: format.height });
+      applyDisplaySize(displayScaleRef.current);
       resetEraserTarget();
       canvas.requestRenderAll();
       setError(null);
       commit();
     },
-    [commit, requireCanvas, resetEraserTarget, setError]
+    [applyDisplaySize, commit, requireCanvas, resetEraserTarget, setError]
+  );
+
+  const resizeDocument = useCallback(
+    (width: number, height: number, adaptContent = true) => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      const dimensions = validateCanvasDimensions(width, height);
+      if (!dimensions.ok) {
+        setError(dimensions.error);
+        return;
+      }
+      const ratio = Math.min(width / canvas.width, height / canvas.height);
+      if (adaptContent) {
+        canvas.getObjects().forEach((object) => {
+          const center = object.getCenterPoint();
+          object.set({
+            scaleX: (object.scaleX ?? 1) * ratio,
+            scaleY: (object.scaleY ?? 1) * ratio,
+            originX: 'center',
+            originY: 'center',
+            left: width / 2 + (center.x - canvas.width / 2) * ratio,
+            top: height / 2 + (center.y - canvas.height / 2) * ratio,
+          });
+          object.setCoords();
+        });
+      }
+      canvas.setDimensions({ width, height });
+      applyDisplaySize(displayScaleRef.current);
+      resetEraserTarget();
+      canvas.requestRenderAll();
+      setError(null);
+      commit();
+    },
+    [applyDisplaySize, commit, requireCanvas, resetEraserTarget, setError]
   );
 
   const setTransparent = useCallback(
     (transparent: boolean) => {
       const canvas = requireCanvas();
       if (!canvas) return;
-      canvas.backgroundColor = transparent ? '' : '#0f172a';
+      canvas.backgroundColor = transparent ? '' : '#ffffff';
       canvas.requestRenderAll();
       commit();
     },
     [commit, requireCanvas]
+  );
+
+  const setBackgroundColor = useCallback(
+    (colorValue: string) => {
+      const canvas = requireCanvas();
+      if (!canvas) return;
+      if (colorValue === '') {
+        canvas.backgroundColor = '';
+      } else {
+        const color = validateColor(colorValue);
+        if (!color.ok) {
+          setError(color.error);
+          return;
+        }
+        canvas.backgroundColor = color.value;
+      }
+      canvas.requestRenderAll();
+      setError(null);
+      commit();
+    },
+    [commit, requireCanvas, setError]
   );
 
   const clearCanvas = useCallback(() => {
@@ -1005,10 +1964,11 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     if (!canvas) return;
     canvas.discardActiveObject();
     canvas.clear();
+    canvas.backgroundColor = mode === 'sticker' ? '' : '#ffffff';
     resetEraserTarget();
     canvas.requestRenderAll();
     commit();
-  }, [commit, requireCanvas, resetEraserTarget]);
+  }, [commit, mode, requireCanvas, resetEraserTarget]);
 
   const setEraserActive = useCallback(
     (active: boolean) => {
@@ -1107,7 +2067,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         return canvas.toDataURL({
           format: options.format,
           multiplier: resolution.value,
-          quality: 0.92,
+          quality: Math.max(0.1, Math.min(1, options.quality ?? 0.92)),
         });
       } finally {
         canvas.backgroundColor = previous;
@@ -1121,10 +2081,13 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     canvasElementRef,
     snapshot,
     addText,
+    addStyledText,
     addEmoji,
     addShape,
     addImageFromFile,
     addImageFromUrl,
+    addImageFromDataUrl,
+    replaceSelectedImage,
     deleteSelected,
     duplicateSelected,
     toggleLockSelected,
@@ -1134,6 +2097,15 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     moveLayer,
     deleteLayer,
     updateSelected,
+    selectAll,
+    clearSelection,
+    selectNext,
+    editSelectedText,
+    exitTextEditing,
+    nudgeSelected,
+    alignSelected,
+    arrangeSelected,
+    flipSelected,
     eraserActive: snapshot.eraserActive,
     eraserSize: snapshot.eraserSize,
     setEraserActive,
@@ -1141,8 +2113,14 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     undo,
     redo,
     setZoom,
+    panBy,
+    zoomAroundPoint,
+    hitTest,
+    fitToViewport,
     setFormat,
+    resizeDocument,
     setTransparent,
+    setBackgroundColor,
     clearCanvas,
     loadDocument,
     importDocument,

@@ -8,9 +8,9 @@ export function History({ editor }: { editor: EditorApi }) {
   const { snapshot } = editor;
 
   return (
-    <section aria-label="Historique" className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-      <h2 className="text-sm font-semibold text-white">Historique</h2>
-      <p className="mt-1 text-xs text-slate-400">
+    <section aria-label="Historique" className="rounded-2xl border border-line bg-surface p-4 shadow-e1">
+      <h2 className="text-sm font-semibold text-ink">Historique</h2>
+      <p className="mt-1 text-xs text-muted">
         {Math.max(0, snapshot.historyCount - 1)} annulation(s) · {snapshot.futureCount} rétablissement(s)
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -32,7 +32,7 @@ export function History({ editor }: { editor: EditorApi }) {
         </Button>
         <Button
           variant="ghost"
-          className="px-3 py-2 text-xs text-rose-300"
+          className="px-3 py-2 text-xs text-danger"
           onClick={editor.clearCanvas}
           disabled={snapshot.objectCount === 0}
         >

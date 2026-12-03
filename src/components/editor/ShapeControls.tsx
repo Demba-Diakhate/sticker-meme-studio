@@ -15,15 +15,15 @@ export function ShapeControls({ editor }: { editor: EditorApi }) {
   const disabled = !editor.snapshot.ready;
 
   return (
-    <section aria-label="Ajouter une forme" className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-      <h2 className="text-sm font-semibold text-white">Formes</h2>
-      <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
+    <section aria-label="Ajouter une forme" className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-e1">
+      <h2 className="text-sm font-semibold text-ink">Formes</h2>
+      <label className="flex items-center justify-between gap-3 text-xs text-muted">
         Couleur des formes
         <input
           type="color"
           value={color}
           onChange={(event) => setColor(event.target.value)}
-          className="h-9 w-14 cursor-pointer rounded-lg border border-white/10 bg-slate-950/60 p-1"
+          className="h-9 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1"
           aria-label="Couleur des formes"
         />
       </label>

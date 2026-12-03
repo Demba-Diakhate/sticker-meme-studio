@@ -33,7 +33,7 @@ export function FavoriteGrid({ initialItems }: { initialItems: CreationItem[] })
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 p-10 text-center text-sm text-slate-300">
+      <div className="rounded-2xl border border-dashed border-line-strong bg-workspace p-10 text-center text-sm text-muted">
         Vous n’avez pas encore ajouté de favori.
       </div>
     );
@@ -58,7 +58,7 @@ export function FavoriteGrid({ initialItems }: { initialItems: CreationItem[] })
         ))}
       </div>
       {message ? (
-        <p role="status" aria-live="polite" className="text-sm text-rose-200">
+        <p role="status" aria-live="polite" className="text-sm text-danger">
           {message}
         </p>
       ) : null}

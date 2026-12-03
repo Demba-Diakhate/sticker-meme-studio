@@ -97,6 +97,22 @@ export function validateDimensions(width: number, height: number): ValidationRes
   return { ok: true, value: undefined };
 }
 
+/** Bornes des documents, distinctes de celles des images importées. */
+export function validateCanvasDimensions(width: number, height: number): ValidationResult<void> {
+  const { minCanvasDimension, maxDimension } = EDITOR_LIMITS;
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < minCanvasDimension ||
+    height < minCanvasDimension ||
+    width > maxDimension ||
+    height > maxDimension
+  ) {
+    return fail('Dimensions non autorisées (50 à 4096 pixels).');
+  }
+  return { ok: true, value: undefined };
+}
+
 /**
  * Accepte uniquement les URL HTTPS publiques. Les URL blob:, http:, locales ou
  * pointant vers une IP sont refusées : elles ne doivent jamais alimenter Fabric.
@@ -221,6 +237,28 @@ export function validateText(raw: string): ValidationResult<string> {
   return { ok: true, value };
 }
 
+/** Tracés SVG générés par le panneau Éléments : commandes absolues et nombres bornés. */
+function validateShapePath(raw: unknown): ValidationResult<void> {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 64) return fail('Tracé invalide.');
+  const commands = new Set(['M', 'L', 'C', 'Q', 'Z']);
+  for (const command of raw) {
+    if (!Array.isArray(command) || typeof command[0] !== 'string' || !commands.has(command[0])) {
+      return fail('Commande de tracé invalide.');
+    }
+    if (command.length > 13) return fail('Commande de tracé trop longue.');
+    for (const value of command.slice(1)) {
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        Math.abs(value) > EDITOR_LIMITS.maxDimension
+      ) {
+        return fail('Coordonnée de tracé invalide.');
+      }
+    }
+  }
+  return { ok: true, value: undefined };
+}
+
 /**
  * Valide un document Fabric sérialisé avant sauvegarde ou restauration.
  * Aucune propriété inconnue, aucune source blob:/javascript:, limites appliquées.
@@ -230,7 +268,7 @@ export function validateCanvasDocument(value: unknown): ValidationResult<EditorD
   if (value.version !== EDITOR_DOCUMENT_VERSION) return fail('Version de document non prise en charge.');
   if (value.mode !== 'meme' && value.mode !== 'sticker') return fail('Mode d’éditeur invalide.');
 
-  const dimensions = validateDimensions(Number(value.width), Number(value.height));
+  const dimensions = validateCanvasDimensions(Number(value.width), Number(value.height));
   if (!dimensions.ok) return fail(dimensions.error);
 
   if (!Array.isArray(value.objects)) return fail('Liste d’objets invalide.');
@@ -291,6 +329,10 @@ export function validateCanvasDocument(value: unknown): ValidationResult<EditorD
       (!Array.isArray(rawObject.filters) || rawObject.filters.length > 0)
     ) {
       return fail(`Filtre non autorisé dans l’objet ${index + 1}.`);
+    }
+    if (rawObject.type === 'Path') {
+      const pathCheck = validateShapePath(rawObject.path);
+      if (!pathCheck.ok) return fail(`Tracé invalide dans l’objet ${index + 1}.`);
     }
     const sources = validateNestedSources(rawObject, index);
     if (!sources.ok) return sources;

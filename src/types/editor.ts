@@ -12,6 +12,7 @@ export type ShadowValue = {
 export type EditorFormat = {
   id: string;
   label: string;
+  shortLabel: string;
   width: number;
   height: number;
 };
@@ -24,12 +25,28 @@ export type LayerInfo = {
   locked: boolean;
 };
 
+/** Ligne d'aimantation affichée pendant un déplacement (UI_SPEC.md §10.3). */
+export type GuideLine = {
+  axis: 'x' | 'y';
+  position: number;
+  start: number;
+  end: number;
+};
+
+export type ObjectBounds = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export type EditorSnapshot = {
   ready: boolean;
   width: number;
   height: number;
   formatId: string;
   zoom: number;
+  displayScale: number;
   objectCount: number;
   selectedCount: number;
   selectedType: string | null;
@@ -45,11 +62,27 @@ export type EditorSnapshot = {
   selectedIndex: number | null;
   historyCount: number;
   futureCount: number;
+  /** Incrémenté à chaque action validée : sert de signal de sauvegarde automatique. */
+  revision: number;
   imageCount: number;
   transparent: boolean;
   eraserActive: boolean;
   eraserSize: number;
   layers: LayerInfo[];
+  guides: GuideLine[];
+  selectedBounds: ObjectBounds | null;
+  selectedFontFamily: string;
+  selectedFontWeight: string;
+  selectedFontStyle: string;
+  selectedUnderline: boolean;
+  selectedLinethrough: boolean;
+  selectedCharSpacing: number;
+  selectedLineHeight: number;
+  selectedAngle: number;
+  selectedFlipX: boolean;
+  selectedFlipY: boolean;
+  isTransforming: boolean;
+  textEditing: boolean;
   error: string | null;
 };
 
@@ -66,6 +99,34 @@ export type ExportImageOptions = {
   format: 'png' | 'jpeg' | 'webp';
   multiplier: number;
   transparent: boolean;
+  quality?: number;
   width?: number;
   height?: number;
+};
+
+/** Style de texte prédéfini, appliqué à partir du panneau Texte (UI_SPEC.md §8.3). */
+export type StyledTextPreset = {
+  id: string;
+  label: string;
+  fontFamily: string;
+  fontSize: number;
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  shadow?: ShadowValue | null;
+  angle?: number;
+  charSpacing?: number;
+  fontWeight?: 'normal' | 'bold';
+  fontStyle?: 'normal' | 'italic';
+  textBackgroundColor?: string;
+  uppercase?: boolean;
+};
+
+/** Style de titre, sous-titre et corps (UI_SPEC.md §8.3). */
+export type DefaultTextStyle = {
+  id: 'title' | 'subtitle' | 'body';
+  label: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: 'normal' | 'bold';
 };

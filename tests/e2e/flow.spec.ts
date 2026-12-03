@@ -91,32 +91,156 @@ test('1 — inscription puis connexion', async ({ browser }) => {
   }
 });
 
-test('2 — accès au Meme Maker', async ({ browser }) => {
-  const opened = await openAuthenticatedPage(browser, ownerStorageState, '/editor/meme');
+test('2 — accès à l’éditeur', async ({ browser }) => {
+  const opened = await openAuthenticatedPage(
+    browser,
+    ownerStorageState,
+    '/editeur?format=meme-carre'
+  );
   editorContext = opened.context;
   editorPage = opened.page;
 
-  await expect(editorPage.getByRole('heading', { name: 'Meme Maker' })).toBeVisible();
   await expect(editorPage.getByLabel('Zone de dessin')).toBeVisible();
   await expect(editorPage.getByText(/1080 × 1080 px —/)).toBeVisible();
+  const stage = editorPage.locator('[data-testid="canvas-stage"]');
+  await expect(stage).toHaveAttribute('data-canvas-width', '1080');
+  await expect(stage).toHaveAttribute('data-canvas-height', '1080');
+
+  const stageMetrics = () =>
+    editorPage!.evaluate(() => {
+      const stageEl = document.querySelector<HTMLElement>('[data-testid="canvas-stage"]');
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.lower-canvas');
+      if (!stageEl || !canvas) return null;
+      const stageRect = stageEl.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      return {
+        overflow: stageEl.scrollWidth - stageEl.clientWidth,
+        overflowY: stageEl.scrollHeight - stageEl.clientHeight,
+        pageOverflowY: document.documentElement.scrollHeight - window.innerHeight,
+        canvasWidth: Math.round(canvasRect.width),
+        canvasHeight: Math.round(canvasRect.height),
+        canvasRight: canvasRect.right,
+        canvasBottom: canvasRect.bottom,
+        stageRight: stageRect.right,
+        stageBottom: stageRect.bottom,
+        width: stageEl.clientWidth,
+      };
+    });
+
+  const pageMetrics = () =>
+    editorPage!.evaluate(() => ({
+      pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+      pageOverflowY: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+
+  await expect
+    .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+    .toBeLessThanOrEqual(1);
+  const initialMetrics = await stageMetrics();
+  expect(initialMetrics).not.toBeNull();
+  expect(initialMetrics!.overflowY).toBeLessThanOrEqual(1);
+  expect(initialMetrics!.canvasRight).toBeLessThanOrEqual(initialMetrics!.stageRight + 1);
+  expect(initialMetrics!.canvasBottom).toBeLessThanOrEqual(initialMetrics!.stageBottom + 1);
+
+  // Le panneau latéral est ouvert par défaut ; la poignée 16 px le replie.
+  // Replié, l'`aside` garde `display:flex` avec `--panel-w: 0px` : on mesure sa
+  // largeur et l'état du shell plutôt qu'un `toBeHidden()` inopérant.
+  const shell = editorPage.locator('.editor-shell[data-panel-collapsed]');
+  const panelWidth = () =>
+    editorPage!.evaluate(() => {
+      const panelEl = document.querySelector<HTMLElement>('[aria-label="Panneau de création"]');
+      return panelEl ? panelEl.getBoundingClientRect().width : -1;
+    });
+  await expect(shell).toHaveAttribute('data-panel-collapsed', 'false');
+  await expect.poll(panelWidth).toBeGreaterThan(300);
+  await editorPage.getByRole('button', { name: 'Replier le panneau' }).click();
+  await expect(shell).toHaveAttribute('data-panel-collapsed', 'true');
+  await expect.poll(panelWidth).toBeLessThanOrEqual(1);
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThan(initialMetrics!.width);
+  await expect
+    .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+    .toBeLessThanOrEqual(1);
+
+  await editorPage.getByRole('button', { name: 'Déplier le panneau' }).click();
+  await expect(shell).toHaveAttribute('data-panel-collapsed', 'false');
+  await expect.poll(panelWidth).toBeGreaterThan(300);
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThanOrEqual(initialMetrics!.width);
+
+  for (const viewport of [
+    { width: 820, height: 1180 },
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+  ]) {
+    await editorPage.setViewportSize(viewport);
+    await expect
+      .poll(async () => (await stageMetrics())?.overflow ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await stageMetrics())?.overflowY ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await pageMetrics())?.pageOverflowY ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await pageMetrics())?.pageOverflowX ?? Number.POSITIVE_INFINITY)
+      .toBeLessThanOrEqual(1);
+    const responsiveMetrics = await stageMetrics();
+    expect(responsiveMetrics!.canvasRight).toBeLessThanOrEqual(responsiveMetrics!.stageRight + 1);
+    expect(responsiveMetrics!.canvasBottom).toBeLessThanOrEqual(responsiveMetrics!.stageBottom + 1);
+
+    if (viewport.width < 480) {
+      // Téléphone : barre d'outils mobile, page ajustée avec 16 px de marge par côté.
+      await expect(editorPage.getByRole('button', { name: 'Télécharger' })).toBeInViewport();
+      await expect(editorPage.getByRole('button', { name: 'Fichier' })).toBeInViewport();
+      await expect
+        .poll(async () => (await stageMetrics())?.canvasWidth ?? 0)
+        .toBeGreaterThanOrEqual(viewport.width - 34);
+      await expect
+        .poll(async () => (await stageMetrics())?.canvasWidth ?? Number.POSITIVE_INFINITY)
+        .toBeLessThanOrEqual(viewport.width - 30);
+      await expect
+        .poll(async () => (await stageMetrics())?.canvasHeight ?? 0)
+        .toBeGreaterThanOrEqual(viewport.width - 34);
+    }
+  }
+
+  await editorPage.setViewportSize({ width: 1440, height: 900 });
+  await expect
+    .poll(async () => (await stageMetrics())?.width ?? 0)
+    .toBeGreaterThanOrEqual(initialMetrics!.width);
+  await expect
+    .poll(async () => (await stageMetrics())?.canvasWidth ?? 0)
+    .toBeGreaterThan(400);
 });
 
 test('3 — création d’un meme', async () => {
   if (!editorPage) throw new Error('Éditeur non ouvert.');
 
+  await editorPage.getByRole('button', { name: 'Redimensionner' }).first().click();
   await editorPage.getByRole('button', { name: /Portrait/ }).click();
+  await editorPage.keyboard.press('Escape');
   await expect(editorPage.getByText(/1080 × 1350 px —/)).toBeVisible();
 
+  await editorPage.getByRole('tab', { name: 'Texte et emojis' }).click();
+  await expect(editorPage.getByLabel('Nouveau texte')).toBeVisible();
   await editorPage.getByLabel('Nouveau texte').fill('E2E meme');
   await editorPage.getByRole('button', { name: 'Ajouter le texte' }).click();
-  await expect(editorPage.getByText('1 / 80 éléments')).toBeVisible();
+  await expect(editorPage.locator('[data-testid="canvas-stage"]')).toHaveAttribute(
+    'data-object-count',
+    '1'
+  );
 });
 
 test('4 — sauvegarde du projet', async () => {
   if (!editorPage) throw new Error('Éditeur non ouvert.');
   projectTitle = `Projet ${id}`;
 
-  await editorPage.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await editorPage.getByRole('button', { name: 'Fichier' }).click();
+  await editorPage.getByRole('menuitem', { name: /Enregistrer le projet/ }).click();
   const dialog = editorPage.getByRole('dialog', { name: 'Enregistrer le projet' });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Titre du projet').fill(projectTitle);
@@ -139,13 +263,16 @@ test('5 — rechargement du projet', async () => {
   if (!editorPage || !projectId) throw new Error('Projet non disponible.');
 
   await editorPage.reload();
-  await expect(editorPage.getByText('1 / 80 éléments')).toBeVisible();
+  await expect(editorPage.locator('[data-testid="canvas-stage"]')).toHaveAttribute(
+    'data-object-count',
+    '1'
+  );
 
-  await editorPage.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await editorPage.getByRole('button', { name: 'Fichier' }).click();
+  await editorPage.getByRole('menuitem', { name: /Enregistrer le projet/ }).click();
   const dialog = editorPage.getByRole('dialog', { name: 'Mettre à jour le projet' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Titre du projet')).toHaveValue(projectTitle as string);
-  await expect(dialog.getByText('Projet chargé.')).toBeVisible();
   await editorPage.keyboard.press('Escape');
 
   const response = await editorPage.request.get(`/api/projects/${projectId}`);
@@ -162,7 +289,8 @@ test('5 — rechargement du projet', async () => {
 test('6 — export image et JSON', async () => {
   if (!editorPage) throw new Error('Éditeur non ouvert.');
 
-  await editorPage.getByRole('button', { name: 'Exporter' }).click();
+  await editorPage.getByRole('button', { name: 'Fichier' }).click();
+  await editorPage.getByRole('menuitem', { name: /Exporter le projet/ }).click();
   const dialog = editorPage.getByRole('dialog', { name: 'Exporter le projet' });
   await expect(dialog).toBeVisible();
 
@@ -190,7 +318,8 @@ test('7 — publication depuis l’éditeur', async () => {
   if (!editorPage) throw new Error('Éditeur non ouvert.');
   creationTitle = `Création ${id}`;
 
-  await editorPage.getByRole('button', { name: 'Publier' }).first().click();
+  await editorPage.getByRole('button', { name: 'Fichier' }).click();
+  await editorPage.getByRole('menuitem', { name: /Publier/ }).click();
   const dialog = editorPage.getByRole('dialog', { name: 'Publier la création' });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Titre public').fill(creationTitle as string);

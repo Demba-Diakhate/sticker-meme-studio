@@ -1,46 +1,109 @@
+'use client';
+
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+import { Menu, Sparkles, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CreateDesignMenu } from './CreateDesignMenu';
+import { IconButton } from '@/components/ui/IconButton';
+import { messages } from '@/config/messages.fr.ts';
+import { cn } from '@/lib/utils/cn';
 
 const LINKS = [
-  { href: '/explore', label: 'Explorer' },
-  { href: '/memes', label: 'Memes' },
-  { href: '/stickers', label: 'Stickers' },
-];
+  { href: '/modeles', label: messages['nav.models'] },
+  { href: '/stickers', label: messages['nav.stickers'] },
+  { href: '/editeur?format=meme-carre', label: messages['nav.createMeme'] },
+] as const;
+
+const ACCOUNT_LINKS = [
+  { href: '/login', label: messages['nav.login'] },
+  { href: '/register', label: messages['nav.register'] },
+] as const;
 
 export function SiteHeader() {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-bold text-white">
-          <span className="grid size-9 place-items-center rounded-xl bg-violet-600">
-            <Sparkles aria-hidden className="size-5" />
+    <header
+      className={cn(
+        'sticky top-0 z-[var(--z-header)] bg-surface transition-shadow',
+        scrolled ? 'border-b border-line shadow-e1' : 'border-b border-transparent'
+      )}
+    >
+      <div className="mx-auto flex h-[var(--site-header-h)] max-w-[1200px] items-center gap-3 px-4 sm:px-6">
+        <Link
+          href="/"
+          aria-label={messages['site.logo']}
+          className="flex min-h-11 min-w-0 items-center gap-2 font-bold text-ink"
+        >
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-on-brand">
+            <Sparkles aria-hidden="true" className="size-5" />
           </span>
-          <span className="text-sm sm:text-base">Meme &amp; Sticker Studio</span>
+          <span className="min-w-0 truncate text-sm sm:text-md">{messages['site.name']}</span>
         </Link>
 
-        <nav aria-label="Navigation principale" className="flex items-center gap-1 sm:gap-3">
+        <nav
+          aria-label={messages['nav.main']}
+          className="mx-auto hidden items-center gap-1 lg:flex"
+        >
           {LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="hidden rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white sm:block"
+              className="rounded-md px-3 py-2 text-base font-medium text-ink hover:text-primary hover:underline hover:decoration-primary"
             >
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/login"
-            className="rounded-lg px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
-          >
-            Connexion
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
-          >
-            Créer un compte
-          </Link>
         </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <CreateDesignMenu />
+          <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
+            <DialogPrimitive.Trigger asChild>
+              <IconButton label={messages['nav.menu']} className="lg:hidden">
+                <Menu aria-hidden="true" className="size-5" />
+              </IconButton>
+            </DialogPrimitive.Trigger>
+            <DialogPrimitive.Portal>
+              <DialogPrimitive.Overlay
+                className="fixed inset-0 z-[var(--z-modal)] bg-overlay lg:hidden"
+                onClick={() => setMenuOpen(false)}
+              />
+              <DialogPrimitive.Content
+                aria-label={messages['nav.mobile']}
+                className="fixed inset-y-0 right-0 z-[var(--z-modal)] flex w-[88vw] max-w-sm flex-col gap-1 bg-surface p-4 text-ink shadow-e4 lg:hidden"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-lg font-semibold">{messages['nav.menu']}</span>
+                  <DialogPrimitive.Close asChild>
+                    <IconButton label={messages['common.close']}>
+                      <X aria-hidden="true" className="size-5" />
+                    </IconButton>
+                  </DialogPrimitive.Close>
+                </div>
+                {[...LINKS, ...ACCOUNT_LINKS].map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-14 items-center rounded-md px-3 text-md font-medium hover:bg-surface-hover"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+          </DialogPrimitive.Root>
+        </div>
       </div>
     </header>
   );

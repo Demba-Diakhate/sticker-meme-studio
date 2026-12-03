@@ -2,7 +2,7 @@
 
 > Document directif pour éviter la dispersion : **une seule phase active à la fois**.
 > Source : `C:\Users\DELL\Downloads\MEME & STICKER STUDIO.md` §19, §20 et §21.
-> Dernière mise à jour : 2026-11-28 — branche `dev`.
+> Dernière mise à jour : 2026-12-03 — branche `dev`.
 
 ## Règle de séquencement
 
@@ -28,7 +28,8 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 5 | Bibliothèque | Catégories, modèles, découverte, filtres | ✅ terminé | Phase 1 + 4 | Bibliothèque publique | `docs/PHASE-5.md` |
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
-| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local) | Phase 7 | MVP validé en local, déploiement documenté | `docs/PHASE-8.md` |
+| 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local, Preview et production) | Phase 7 | MVP validé et déployé en production | `docs/PHASE-8.md` |
+| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6 + itération 5 de conformité stricte, P0 + P1 + P2 | ✅ terminé (local) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 contre le build de production ; Preview non demandée | `docs/UI-REFONTE.md` § Phase 9 |
 
 ## Périmètre verrouillé du MVP
 
@@ -309,9 +310,9 @@ Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `np
 
 ---
 
-## Phase 8 — Finalisation ✅ terminé (local)
+## Phase 8 — Finalisation ✅ terminé (local, Preview et production)
 
-**Objectif** : MVP validé en local, sans prétendre à des tests non exécutés.
+**Objectif** : MVP validé en local et sur l'hébergé, sans prétendre à des tests non exécutés.
 
 ### Tâches
 
@@ -327,9 +328,10 @@ Résultats observés : `npm test` 42/42, `npx tsc --noEmit`, `npm run lint`, `np
 - [x] Documentation de déploiement Vercel + Supabase.
 - [x] Rapport final avec matrice des tests réussis/échoués.
 
-L'audit de limitation de fréquence a conclu à un écart : aucune stratégie n'est
-implémentée pour upload, publication, like et signalement. Une décision explicite
-est requise avant production ; voir `docs/PHASE-8.md` et `docs/DEPLOYMENT.md` §8.
+L'audit de limitation de fréquence a conclu à un écart applicatif, comblé côté
+plateforme : une règle WAF Vercel publique limite les POST de publication, upload
+et signalement à 30 requêtes / 60 s / IP. Le dépassement de seuil n'a pas été testé
+sur l'hébergé ; voir `docs/PHASE-8.md` et `docs/DEPLOYMENT.md` §8.
 
 ### Scénarios E2E obligatoires
 
@@ -351,24 +353,58 @@ dans le projet Playwright `flow-chromium` : 11/11 réussis lors de la dernière 
 ### Critères de sortie
 
 Tous les critères de validation finale du cahier des charges (§20) sont observés
-en local et documentés ; le déploiement est documenté mais non exécuté sur un
-projet hébergé.
+en local, sur Preview et sur la production hébergée.
 
-Résultats observés : `npm test` 42/42, `npm run e2e` 31/31 (11 flow, 5 sécurité/API,
-15 smoke sur Chromium/Firefox/WebKit), `npx tsc --noEmit`, `npm run lint` et
-`npm run build` réussis ; `npx supabase db reset` applique les cinq migrations en
-local. Une migration corrigée en Phase 8 rend le trigger du compteur de likes
-`SECURITY DEFINER`. Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
+Résultats observés : `npm test` 42/42, `npm run e2e` 31/31 en local, 31/31 sur la
+Preview et 31/31 deux fois sur la production (11 flow, 5 sécurité/API, 15 smoke
+sur Chromium/Firefox/WebKit), `npx tsc --noEmit`, `npm run lint` et `npm run build`
+réussis ; `npx supabase db reset` applique les cinq migrations en local et
+`npx supabase db push --remote --yes` sur l'hébergé. Une migration corrigée en
+Phase 8 rend le trigger du compteur de likes `SECURITY DEFINER`, un correctif du
+proxy renvoie un vrai `404` avant le rendu sous Cache Components et un fallback
+de `/login` non interactif supprime la course avec le formulaire streamé.
+Détails, échecs corrigés et limites dans `docs/PHASE-8.md`.
 
-**Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé en local ;
-conditions avant production documentées.
+**Livrable** : `docs/PHASE-8.md` + `docs/DEPLOYMENT.md` + MVP validé et déployé en
+production ; contrôles non exécutés explicitement documentés.
+
+---
+
+## Phase 9 — Refonte UI complète ✅ terminé (local)
+
+**Objectif** : reprendre toute l’interface avec `C:\Users\DELL\Downloads\UI_SPEC.md` comme référence visuelle unique, sur le périmètre P0 + P1 + P2 validé par l’utilisateur. La Phase 8 n’est pas rouverte : ses tests et son déploiement restent acquis. Les arbitrages sont consignés dans `DECISIONS.md`.
+
+### Lots
+
+- [x] **UI-0 — Fondations** : `src/styles/tokens.css`, `@theme` Tailwind, Inter via `next/font`, `src/config/messages.fr.ts`, `useBreakpoint`, primitives Radix dans `src/components/ui/`. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
+- [x] **UI-1 — Coquille bureau** : grille 72/360, barre supérieure 56, rail à sept onglets, panneau repliable, espace de travail, barre du bas 44, zoom et panoramique. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
+- [x] **UI-2 — Canvas et sélection** : poignées Fabric, guides magnétiques, barre contextuelle, mini-barre, popovers couleur/police/espacement/effets/position/transparence. ✅ local (tsc/lint/test 44/44/build/E2E 31/31).
+- [x] **UI-3 — Panneaux** : Modèles, Éléments, Texte (12 styles de meme), Importer, Arrière-plan, Outils, Projets, Redimensionner, Télécharger. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
+- [x] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
+- [x] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés. ✅ local (tsc/lint/test 52/52/build/E2E 31/31 : flow 11/11 relancé après correctif SaveDialog, security 5/5 + smoke 15/15 verts sur le run complet précédent).
+- [x] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction. ✅ local (tsc/lint/test 52/52/build OK, E2E 71/71 : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7).
+- [x] **Itération 5 — conformité stricte à `UI_SPEC.md`** : canvas réel et page blanche (§9), barre supérieure 56 / contextuelle 48 / inférieure 44 (§6, §11.1) sans doublons, éléments hors spec retirés et autosave locale (§28.2/§19.5), panneau latéral à côté du rail (§8), route `/editeur?format=meme-carre` (§24.3) et nom unique via `src/config/site.ts`. ✅ local (test 52/52, tsc/lint/build OK, E2E **71/71** contre le build de production : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7 ; budgets 16,5 ms et 1 044–1 180 ms).
+
+### Règles spécifiques à la phase
+
+- Routes canoniques : `/modeles`, `/modeles/[slug]`, `/editeur`. Alias fonctionnels : `/memes`, `/stickers`, `/explore`, `/meme/[slug]`, `/sticker/[slug]`, `/editor/meme`, `/editor/sticker`.
+- `/editeur` doit lire `searchParams` dans un Client Component placé derrière `<Suspense>` ; le fallback reste non interactif.
+- `/editeur` est ajouté aux préfixes protégés et à `robots.ts` ; `/modeles/[slug]` reçoit la même vérification d’existence dans le proxy que `/meme/[slug]`.
+- Les sélecteurs E2E historiques restent prioritaires jusqu'aux lots UI-5/UI-6, où ils seront alignés sur `UI_SPEC.md` (décision corrigée dans `DECISIONS.md`) ; les textes viennent exclusivement de `src/config/messages.fr.ts`.
+- Aucune promotion en production sans accord explicite ; une Preview doit être validée avant toute promotion.
+
+### Critères de sortie
+
+- `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run e2e` verts.
+- Aucun défilement horizontal de 320 à 2560 px, cibles tactiles ≥ 44 px, aucun `pageerror`.
+- Rapport court dans `docs/UI-REFONTE.md` à chaque lot, avec les commandes réellement exécutées.
 
 ---
 
 ## Critères de validation finale (§20)
 
-Les points ci-dessous ont été vérifiés en local au cours des phases 1 à 8.
-Le déploiement est documenté, pas exécuté sur un projet hébergé.
+Les points ci-dessous ont été vérifiés en local au cours des phases 1 à 8, puis
+rejoués sur une Preview hébergée et sur la production.
 
 - [x] Comptes fonctionnels.
 - [x] Éditeurs fonctionnels.
@@ -393,10 +429,10 @@ Preuve détaillée et limites dans `docs/PHASE-8.md` (matrice des critères §20
 
 ## Décisions à valider avant de les prendre
 
-- Liaison d'un projet Supabase hébergé pour le déploiement : le Gate G1 est validé en local, pas sur un projet distant.
-- Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription.
-- Activation de Google OAuth : optionnelle, seulement si la configuration Supabase le permet.
-- Stratégie de limitation de fréquence pour publication, upload, like et signalement : audit réalisé en Phase 8, **aucune stratégie retenue ni implémentée** ; décision requise avant production (`docs/DEPLOYMENT.md` §8).
+- Liaison d'un projet Supabase hébergé : décision prise le 2026-11-29, `gafixstkyhkbfqbspudc` lié et 5 migrations appliquées ; le Gate G1 reste validé en local et la checklist hébergée a été rejouée sur l'alias de production.
+- Attribution du premier compte admin : procédure manuelle côté serveur/SQL, jamais via l'inscription ; `diakhatep783@gmail.com` créé puis promu le 2026-11-29.
+- Activation de Google OAuth : demandée le 2026-11-29 après la Phase 8, puis mise en attente par l'utilisateur le même jour. Le code du bouton et du callback PKCE est livré sur `dev` ; l'activation du provider Supabase et le test du flux réel sont reportés (`docs/DEPLOYMENT.md` §3).
+- Stratégie de limitation de fréquence : **Vercel WAF retenu et publié le 2026-11-29** (30 req/60 s/IP sur les POST de publication, upload et signalement) ; aucune limitation applicative ajoutée (`docs/DEPLOYMENT.md` §8).
 - Aucune nouvelle dépendance sans examen des versions et des raisons documentées dans le rapport de phase : `@playwright/test` `1.65.1` ajouté en Phase 8 pour les 11 scénarios E2E persistés ; aucune dépendance d'exécution ajoutée.
 
 ## Commandes de vérification récurrentes
@@ -410,6 +446,14 @@ npm run build
 Commandes Supabase dès qu'un environnement est disponible :
 
 ```bash
-npx supabase link --project-ref <ref>   # ou npx supabase start
-npx supabase db push                    # ou npx supabase db reset
+# Projet hébergé lié (CLI Supabase 3.4.x) : --remote est obligatoire
+npx supabase link --project-ref <ref>
+npx supabase db push --remote
+npx supabase migration list --remote
+
+# Environnement local (Docker requis)
+npx supabase start
+npx supabase db reset
 ```
+
+Sans `--remote`, `db push` cible la base locale avec le CLI `3.4.x`.

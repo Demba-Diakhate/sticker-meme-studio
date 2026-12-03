@@ -4,7 +4,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+    <div className="flex min-h-screen flex-col bg-app text-ink">
       <SiteHeader />
       <div className="flex-1">{children}</div>
       <SiteFooter />

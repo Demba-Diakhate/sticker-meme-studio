@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildLibraryQuery,
+  buildTemplateQuery,
   isSlug,
   parseCreationQuery,
   parseTemplateQuery,
@@ -51,13 +52,43 @@ test('parseCreationQuery refuse les valeurs non autorisées', () => {
   assert.equal(parseCreationQuery({ pageSize: '25' }).ok, false);
 });
 
-test('parseTemplateQuery valide le type et la catégorie', () => {
-  const valid = parseTemplateQuery({ type: 'meme', category: 'humour' });
+test('parseTemplateQuery valide le type, la catégorie, la recherche et le tri', () => {
+  const valid = parseTemplateQuery({
+    type: 'meme',
+    category: 'humour',
+    q: '  bonjour  ',
+    sort: 'alpha',
+    page: '2',
+  });
   assert.equal(valid.ok, true);
-  assert.equal(valid.ok && valid.value.type, 'meme');
+  assert.deepEqual(valid.ok && valid.value, {
+    type: 'meme',
+    category: 'humour',
+    q: 'bonjour',
+    sort: 'alpha',
+    page: 2,
+    pageSize: 36,
+  });
   assert.equal(parseTemplateQuery({ type: 'all', category: 'Humour' }).ok, false);
+  assert.equal(parseTemplateQuery({ sort: 'popular' }).ok, false);
+  assert.equal(parseTemplateQuery({ page: '0' }).ok, false);
   assert.equal(isSlug('reactions'), true);
   assert.equal(isSlug('réactions'), false);
+});
+
+test('buildTemplateQuery n’émet que les paramètres nécessaires', () => {
+  assert.equal(buildTemplateQuery({}), '');
+  assert.equal(
+    buildTemplateQuery({
+      q: 'chat',
+      category: 'humour',
+      type: 'meme',
+      sort: 'alpha',
+      page: 2,
+      pageSize: 36,
+    }),
+    '?q=chat&category=humour&type=meme&sort=alpha&page=2'
+  );
 });
 
 test('buildLibraryQuery n’émet que les paramètres nécessaires', () => {
