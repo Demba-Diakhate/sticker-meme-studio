@@ -2,6 +2,8 @@
  * Source unique des textes de l'interface (UI_SPEC.md §26).
  * Aucune chaîne visible n'est dupliquée dans les composants.
  */
+import { SITE_NAME } from './site.ts';
+
 export const messages = {
   // Navigation et barre supérieure
   'nav.templates': 'Modèles',
@@ -45,6 +47,9 @@ export const messages = {
   'file.duplicate': 'Dupliquer ce projet',
   'file.import': 'Importer une image…',
   'file.download': 'Télécharger…',
+  'file.save': 'Enregistrer le projet…',
+  'file.export': 'Exporter le projet…',
+  'file.publish': 'Publier…',
   'file.appearance': 'Apparence',
   'file.report': 'Signaler un problème',
   'zoom.title': 'Zoom',
@@ -327,8 +332,8 @@ export const messages = {
   'resume.new': 'Nouveau design',
 
   // Navigation et pages publiques (UI_SPEC.md §21 à §24)
-  'site.name': 'Meme & Sticker Studio',
-  'site.logo': 'Accueil Meme & Sticker Studio',
+  'site.name': SITE_NAME,
+  'site.logo': `Accueil ${SITE_NAME}`,
   'nav.models': 'Modèles',
   'nav.stickers': 'Stickers',
   'nav.createMeme': 'Créer un meme',
@@ -425,7 +430,7 @@ export const messages = {
   'footer.product': 'Produit',
   'footer.resources': 'Ressources',
   'footer.legal': 'Légal',
-  'footer.copyright': '© {year} Meme & Sticker Studio',
+  'footer.copyright': `© {year} ${SITE_NAME}`,
   'footer.modelsLink': 'Modèles',
   'footer.stickersLink': 'Stickers',
   'footer.createLink': 'Créer un design',

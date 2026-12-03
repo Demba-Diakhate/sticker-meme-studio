@@ -55,8 +55,7 @@ test.beforeAll(async ({ browser }) => {
 
   editorContext = await browser.newContext({ baseURL: baseUrl() });
   editorPage = await editorContext.newPage();
-  await login(editorPage, owner.email, owner.password, '/editor/meme');
-  await expect(editorPage.getByRole('heading', { name: 'Meme Maker' })).toBeVisible();
+  await login(editorPage, owner.email, owner.password, '/editeur?format=meme-carre');
   await expect(editorPage.getByLabel('Zone de dessin')).toBeVisible();
   ownerStorageState = await editorContext.storageState();
 });
@@ -115,13 +114,17 @@ test.describe('raccourcis clavier et budget d’interaction', () => {
   test('Ctrl+D duplique la sélection', async () => {
     if (!editorPage) throw new Error('Éditeur non ouvert.');
 
-    await editorPage.getByRole('button', { name: 'Texte et emojis' }).click();
+    await editorPage.getByRole('tab', { name: 'Texte et emojis' }).click();
     await editorPage.getByLabel('Nouveau texte').fill('Raccourci');
     await editorPage.getByRole('button', { name: 'Ajouter le texte' }).click();
-    await expect(editorPage.getByText('1 / 80 éléments')).toBeVisible();
+    await expect(
+      editorPage.locator('[data-testid="canvas-stage"]')
+    ).toHaveAttribute('data-object-count', '1');
 
     await editorPage.keyboard.press('Control+d');
-    await expect(editorPage.getByText('2 / 80 éléments')).toBeVisible();
+    await expect(
+      editorPage.locator('[data-testid="canvas-stage"]')
+    ).toHaveAttribute('data-object-count', '2');
   });
 
   test('les raccourcis restent inactifs dans un champ de saisie', async () => {
@@ -136,7 +139,9 @@ test.describe('raccourcis clavier et budget d’interaction', () => {
 
     await editorPage.keyboard.press('Control+d');
     await editorPage.keyboard.press('Control+s');
-    await expect(editorPage.getByText('2 / 80 éléments')).toBeVisible();
+    await expect(
+      editorPage.locator('[data-testid="canvas-stage"]')
+    ).toHaveAttribute('data-object-count', '2');
     await expect(editorPage.getByRole('dialog')).toBeHidden();
     await input.fill('');
   });
@@ -192,7 +197,7 @@ test.describe('raccourcis clavier et budget d’interaction', () => {
           requestAnimationFrame(tick);
         });
 
-        await page.goto('/editor/meme');
+        await page.goto('/editeur?format=meme-carre');
         await expect(page.getByLabel('Zone de dessin')).toBeVisible();
         await page.waitForFunction(
           () =>

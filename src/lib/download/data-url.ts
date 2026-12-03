@@ -1,4 +1,6 @@
-const WATERMARK_TEXT = 'Meme & Sticker Studio';
+import { SITE_NAME } from '@/config/site.ts';
+
+const WATERMARK_TEXT = SITE_NAME;
 
 /** Télécharge une data URL sans laisser de lien dans le DOM. */
 export function downloadDataUrl(dataUrl: string, filename: string): void {

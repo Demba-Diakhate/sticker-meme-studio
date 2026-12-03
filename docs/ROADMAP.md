@@ -2,7 +2,7 @@
 
 > Document directif pour éviter la dispersion : **une seule phase active à la fois**.
 > Source : `C:\Users\DELL\Downloads\MEME & STICKER STUDIO.md` §19, §20 et §21.
-> Dernière mise à jour : 2026-11-30 — branche `dev`.
+> Dernière mise à jour : 2026-12-03 — branche `dev`.
 
 ## Règle de séquencement
 
@@ -29,7 +29,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local, Preview et production) | Phase 7 | MVP validé et déployé en production | `docs/PHASE-8.md` |
-| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6, P0 + P1 + P2 | ✅ terminé (local) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 en local ; Preview non demandée | `docs/UI-REFONTE.md` § Phase 9 |
+| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6 + itération 5 de conformité stricte, P0 + P1 + P2 | ✅ terminé (local) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 contre le build de production ; Preview non demandée | `docs/UI-REFONTE.md` § Phase 9 |
 
 ## Périmètre verrouillé du MVP
 
@@ -383,6 +383,7 @@ production ; contrôles non exécutés explicitement documentés.
 - [x] **UI-4 — Mobile et tablette** : barre d’outils à trois états, feuilles du bas, gestes, édition de texte au clavier, tablette et paysage compact. ✅ local (tsc/lint/test 46/46/build/E2E 31/31).
 - [x] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés. ✅ local (tsc/lint/test 52/52/build/E2E 31/31 : flow 11/11 relancé après correctif SaveDialog, security 5/5 + smoke 15/15 verts sur le run complet précédent).
 - [x] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction. ✅ local (tsc/lint/test 52/52/build OK, E2E 71/71 : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7).
+- [x] **Itération 5 — conformité stricte à `UI_SPEC.md`** : canvas réel et page blanche (§9), barre supérieure 56 / contextuelle 48 / inférieure 44 (§6, §11.1) sans doublons, éléments hors spec retirés et autosave locale (§28.2/§19.5), panneau latéral à côté du rail (§8), route `/editeur?format=meme-carre` (§24.3) et nom unique via `src/config/site.ts`. ✅ local (test 52/52, tsc/lint/build OK, E2E **71/71** contre le build de production : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7 ; budgets 16,5 ms et 1 044–1 180 ms).
 
 ### Règles spécifiques à la phase
 

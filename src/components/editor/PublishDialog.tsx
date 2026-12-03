@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Share2, X } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import type { EditorApi } from '@/hooks/use-editor';
 import type { EditorMode } from '@/types/editor';
@@ -25,6 +26,9 @@ function mimeType(format: ImageFormat): string {
   return `image/${format}`;
 }
 
+const SELECT_CLASS =
+  'h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-focus/30 disabled:opacity-60';
+
 export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: EditorMode }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(mode === 'meme' ? 'Mon meme publié' : 'Mon sticker publié');
@@ -38,12 +42,13 @@ export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: Edito
   const { exportImage, snapshot } = editor;
 
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
+    const openPublish = () => setOpen(true);
+    window.addEventListener('editor:publish', openPublish);
+    return () => window.removeEventListener('editor:publish', openPublish);
+  }, []);
 
+  useEffect(() => {
+    if (!open) return;
     void (async () => {
       try {
         const response = await fetch(`/api/categories?type=${mode}`);
@@ -55,8 +60,6 @@ export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: Edito
         setCategories([]);
       }
     })();
-
-    return () => window.removeEventListener('keydown', onKeyDown);
   }, [mode, open]);
 
   async function handlePublish() {
@@ -144,132 +147,96 @@ export function PublishDialog({ editor, mode }: { editor: EditorApi; mode: Edito
   }
 
   return (
-    <>
-      <Button aria-label="Publier" title="Publier" onClick={() => setOpen(true)}>
-        <Share2 className="size-4" /> <span className="hidden sm:inline">Publier</span>
-      </Button>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Publier la création"
+      description="L’image est validée sur le serveur avant d’être rendue publique."
+      footer={
+        <Button onClick={() => void handlePublish()} disabled={busy || !title.trim()} loading={busy}>
+          <Share2 className="size-4" /> Publier
+        </Button>
+      }
+    >
+      <div className="space-y-4">
+        <Field
+          label="Titre public"
+          name="publish-title"
+          value={title}
+          maxLength={150}
+          onChange={(event) => setTitle(event.target.value)}
+          hint="150 caractères maximum."
+        />
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="publish-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="publish-dialog-title" className="text-lg font-semibold text-white">
-                  Publier la création
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  L’image est validée sur le serveur avant d’être rendue publique.
-                </p>
-              </div>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setOpen(false)}
-                aria-label="Fermer la fenêtre de publication"
-                className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
+        <label className="block space-y-2">
+          <span className="block text-sm font-medium text-ink">Description</span>
+          <textarea
+            value={description}
+            maxLength={500}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={3}
+            className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-focus/30"
+          />
+        </label>
 
-            <div className="mt-5 space-y-4">
-              <Field
-                label="Titre public"
-                name="publish-title"
-                value={title}
-                maxLength={150}
-                onChange={(event) => setTitle(event.target.value)}
-                hint="150 caractères maximum."
-              />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-2 text-sm font-medium text-ink">
+            <span>Catégorie</span>
+            <select
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="">Aucune catégorie</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
 
-              <label className="block space-y-2">
-                <span className="block text-sm font-medium text-slate-200">Description</span>
-                <textarea
-                  value={description}
-                  maxLength={500}
-                  onChange={(event) => setDescription(event.target.value)}
-                  rows={3}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
-                />
-              </label>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-2 text-sm text-slate-200">
-                  <span>Catégorie</span>
-                  <select
-                    value={categoryId}
-                    onChange={(event) => setCategoryId(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white focus:border-violet-400 focus:outline-none"
-                  >
-                    <option value="">Aucune catégorie</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="space-y-2 text-sm text-slate-200">
-                  <span>Format</span>
-                  <select
-                    value={mode === 'sticker' ? 'png' : format}
-                    disabled={mode === 'sticker'}
-                    onChange={(event) => setFormat(event.target.value as ImageFormat)}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-white focus:border-violet-400 focus:outline-none disabled:opacity-60"
-                  >
-                    <option value="png">PNG</option>
-                    <option value="webp" disabled={mode === 'sticker'}>
-                      WEBP
-                    </option>
-                    <option value="jpeg" disabled={mode === 'sticker'}>
-                      JPEG
-                    </option>
-                  </select>
-                </label>
-              </div>
-
-              {mode === 'sticker' ? (
-                <p className="text-xs text-slate-400">
-                  Le sticker est publié en PNG carré transparent pour préserver la transparence.
-                </p>
-              ) : null}
-
-              <Button onClick={() => void handlePublish()} disabled={busy || !title.trim()}>
-                <Share2 className="size-4" /> {busy ? 'Publication…' : 'Publier'}
-              </Button>
-
-              {message ? (
-                <p role="status" aria-live="polite" className="text-sm text-violet-200">
-                  {message}
-                </p>
-              ) : null}
-              {publishedId ? (
-                <Link
-                  href={`/share/${publishedId}`}
-                  className="inline-flex text-sm font-semibold text-violet-300 hover:text-violet-200"
-                >
-                  Voir la page de partage
-                </Link>
-              ) : null}
-              {snapshot.error ? (
-                <p role="alert" className="text-sm text-rose-300">
-                  {snapshot.error}
-                </p>
-              ) : null}
-            </div>
-          </div>
+          <label className="space-y-2 text-sm font-medium text-ink">
+            <span>Format</span>
+            <select
+              value={mode === 'sticker' ? 'png' : format}
+              disabled={mode === 'sticker'}
+              onChange={(event) => setFormat(event.target.value as ImageFormat)}
+              className={SELECT_CLASS}
+            >
+              <option value="png">PNG</option>
+              <option value="webp" disabled={mode === 'sticker'}>
+                WEBP
+              </option>
+              <option value="jpeg" disabled={mode === 'sticker'}>
+                JPEG
+              </option>
+            </select>
+          </label>
         </div>
-      ) : null}
-    </>
+
+        {mode === 'sticker' ? (
+          <p className="text-xs text-muted">
+            Le sticker est publié en PNG carré transparent pour préserver la transparence.
+          </p>
+        ) : null}
+
+        {message ? (
+          <p role="status" aria-live="polite" className="text-sm text-muted">
+            {message}
+          </p>
+        ) : null}
+        {publishedId ? (
+          <Link href={`/share/${publishedId}`} className="inline-flex text-sm font-semibold text-brand-700 hover:text-brand-600">
+            Voir la page de partage
+          </Link>
+        ) : null}
+        {snapshot.error ? (
+          <p role="alert" className="text-sm text-danger">
+            {snapshot.error}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
   );
 }

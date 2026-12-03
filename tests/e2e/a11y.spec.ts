@@ -68,9 +68,11 @@ test.beforeAll(async ({ browser }) => {
 
   editorContext = await browser.newContext({ baseURL: baseUrl() });
   editorPage = await editorContext.newPage();
-  await login(editorPage, owner.email, owner.password, '/editor/meme');
-  await expect(editorPage.getByRole('heading', { name: 'Meme Maker' })).toBeVisible();
+  await login(editorPage, owner.email, owner.password, '/editeur?format=meme-carre');
   await expect(editorPage.getByLabel('Zone de dessin')).toBeVisible();
+  await expect(
+    editorPage.locator('[data-testid="canvas-stage"]')
+  ).toHaveAttribute('data-canvas-width', '1080');
 });
 
 test.afterAll(async () => {
@@ -104,40 +106,47 @@ test.describe('a11y — éditeur (connecté)', () => {
 
   test('éditeur vide', async () => {
     if (!editorPage) throw new Error('Éditeur non ouvert.');
-    await expect(editorPage.getByText('0 / 80 éléments')).toBeVisible();
+    await expect(
+      editorPage.getByText('Commencez votre création')
+    ).toBeVisible();
+    await expect(
+      editorPage.locator('[data-testid="canvas-stage"]')
+    ).toHaveAttribute('data-object-count', '0');
     await prepareForQa(editorPage);
-    await expectNoSeriousA11yViolations(editorPage, '/editor/meme vide');
+    await expectNoSeriousA11yViolations(editorPage, '/editeur vide');
   });
 
   test('texte sélectionné et barre contextuelle', async () => {
     if (!editorPage) throw new Error('Éditeur non ouvert.');
 
-    await editorPage.getByRole('button', { name: 'Texte et emojis' }).click();
+    await editorPage.getByRole('tab', { name: 'Texte et emojis' }).click();
     await expect(editorPage.getByLabel('Nouveau texte')).toBeVisible();
     await editorPage.getByLabel('Nouveau texte').fill('Accessibilité');
     await editorPage.getByRole('button', { name: 'Ajouter le texte' }).click();
-    await expect(editorPage.getByText('1 / 80 éléments')).toBeVisible();
+    await expect(
+      editorPage.locator('[data-testid="canvas-stage"]')
+    ).toHaveAttribute('data-object-count', '1');
     // `addText` sélectionne l'objet : la barre contextuelle est rendue.
     await expect(editorPage.getByRole('button', { name: 'Gras' })).toBeVisible();
 
     await prepareForQa(editorPage);
-    await expectNoSeriousA11yViolations(editorPage, '/editor/meme texte sélectionné');
+    await expectNoSeriousA11yViolations(editorPage, '/editeur texte sélectionné');
   });
 
   test('panneau et feuille de téléchargement', async () => {
     if (!editorPage) throw new Error('Éditeur non ouvert.');
 
-    await editorPage.getByRole('button', { name: 'Bibliothèque' }).click();
+    await editorPage.getByRole('tab', { name: 'Bibliothèque' }).click();
     await expect(
       editorPage.getByRole('complementary', { name: 'Panneau de création' })
     ).toBeVisible();
     await prepareForQa(editorPage);
-    await expectNoSeriousA11yViolations(editorPage, '/editor/meme panneau ouvert');
+    await expectNoSeriousA11yViolations(editorPage, '/editeur panneau ouvert');
 
     await editorPage.getByRole('button', { name: 'Télécharger' }).first().click();
     await expect(editorPage.getByRole('dialog').first()).toBeVisible();
     await prepareForQa(editorPage);
-    await expectNoSeriousA11yViolations(editorPage, '/editor/meme téléchargement');
+    await expectNoSeriousA11yViolations(editorPage, '/editeur téléchargement');
     await editorPage.keyboard.press('Escape');
   });
 });

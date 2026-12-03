@@ -67,6 +67,7 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   selectedIndex: null,
   historyCount: 0,
   futureCount: 0,
+  revision: 0,
   imageCount: 0,
   transparent: false,
   eraserActive: false,
@@ -477,6 +478,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const undoRef = useRef<string[]>([]);
   const redoRef = useRef<string[]>([]);
   const restoringRef = useRef(false);
+  const revisionRef = useRef(0);
   const eraserSettingsRef = useRef({ active: false, size: 32 });
   const eraserSurfaceRef = useRef<HTMLCanvasElement | null>(null);
   const eraserTargetRef = useRef<FabricObject | null>(null);
@@ -593,6 +595,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       selectedIndex: selected ? objects.indexOf(selected) : null,
       historyCount: undoRef.current.length,
       futureCount: redoRef.current.length,
+      revision: revisionRef.current,
       imageCount: objects.filter(isImageObject).length,
       transparent: !canvas.backgroundColor,
       eraserActive: eraserSettingsRef.current.active,
@@ -639,6 +642,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     undoRef.current.push(JSON.stringify(document));
     if (undoRef.current.length > 50) undoRef.current.shift();
     redoRef.current = [];
+    revisionRef.current += 1;
     sync();
   }, [serialize, sync]);
 
@@ -818,7 +822,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         await canvas.loadFromJSON({
           version: fabricRef.current?.version ?? '',
           objects: document.objects,
-          background: document.background ?? '',
+          background: document.background ?? (mode === 'sticker' ? '' : '#ffffff'),
         });
         canvas.requestRenderAll();
       } finally {
@@ -826,7 +830,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       }
       sync();
     },
-    [applyDisplaySize, resetEraserTarget, sync]
+    [applyDisplaySize, mode, resetEraserTarget, sync]
   );
 
   useEffect(() => {
@@ -853,7 +857,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       const canvas = new fabric.Canvas(element, {
         width: initialFormat.width,
         height: initialFormat.height,
-        backgroundColor: mode === 'sticker' ? '' : '#0f172a',
+        backgroundColor: mode === 'sticker' ? '' : '#ffffff',
         preserveObjectStacking: true,
         selection: true,
       });
@@ -1927,7 +1931,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     (transparent: boolean) => {
       const canvas = requireCanvas();
       if (!canvas) return;
-      canvas.backgroundColor = transparent ? '' : '#0f172a';
+      canvas.backgroundColor = transparent ? '' : '#ffffff';
       canvas.requestRenderAll();
       commit();
     },
@@ -1960,10 +1964,11 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     if (!canvas) return;
     canvas.discardActiveObject();
     canvas.clear();
+    canvas.backgroundColor = mode === 'sticker' ? '' : '#ffffff';
     resetEraserTarget();
     canvas.requestRenderAll();
     commit();
-  }, [commit, requireCanvas, resetEraserTarget]);
+  }, [commit, mode, requireCanvas, resetEraserTarget]);
 
   const setEraserActive = useCallback(
     (active: boolean) => {

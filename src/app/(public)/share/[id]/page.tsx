@@ -10,6 +10,7 @@ import { isUuid } from '@/features/creations/validation';
 import { getViewerInteractions } from '@/features/interactions/service';
 import type { ViewerInteractions } from '@/features/interactions/types';
 import { getServerAuth } from '@/features/projects/server-auth';
+import { SITE_NAME } from '@/config/site.ts';
 import { getSiteUrl } from '@/lib/supabase/config';
 
 type SharePageProps = { params: Promise<{ id: string }> };
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     alternates: { canonical: `/share/${id}` },
     openGraph: {
       type: 'article',
-      siteName: 'Meme & Sticker Studio',
+      siteName: SITE_NAME,
       title: creation.title,
       description,
       url,

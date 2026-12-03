@@ -14,6 +14,8 @@ type AdaptiveOverlayProps = {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   className?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -38,8 +40,12 @@ function Overlay({
   side = 'bottom',
   align = 'start',
   className,
+  open: controlledOpen,
+  onOpenChange,
 }: AdaptiveOverlayProps & { mode: EditorLayoutMode }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
 
   if (mode === 'mobile') {
     return (

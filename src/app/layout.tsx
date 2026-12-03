@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { SITE_NAME } from '@/config/site.ts';
 import { getSiteUrl } from '@/lib/supabase/config';
 import './globals.css';
 
@@ -21,12 +22,12 @@ export const viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'Meme & Sticker Studio',
-    template: '%s — Meme & Sticker Studio',
+    default: SITE_NAME,
+    template: `%s — ${SITE_NAME}`,
   },
   description:
     'Créez, sauvegardez et partagez vos memes et stickers depuis le navigateur.',
-  applicationName: 'Meme & Sticker Studio',
+  applicationName: SITE_NAME,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

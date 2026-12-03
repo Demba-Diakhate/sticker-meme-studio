@@ -563,6 +563,66 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
 - Aucune Preview ni promotion demandée pour UI-6 ; la production reste
   `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`.
 
+### Itération 5 — conformité stricte à `UI_SPEC.md` ✅ (local)
+
+Correction demandée après UI-6 : l’éditeur devait suivre la spécification « à la
+lettre » (canvas réel, page blanche, barres uniques, éléments hors spec retirés,
+panneau latéral à côté du rail, route et nom uniques).
+
+- **P1 — canvas réel** : suppression de l’aperçu factice et du message
+  « Le canvas n’est pas prêt. » ; `fitToViewport()` applique `Math.min(1, …)` et
+  `applyDisplaySize` borne l’échelle entre 0,1 et 1 (UI_SPEC §9.2). Ajout de
+  texte, déplacement et export PNG sont vérifiés par le scénario 3 et le
+  scénario 6 des E2E ; aucun `pageerror` ni erreur console.
+- **P2 — page blanche** : fond `--bg-workspace`, page blanche aux dimensions du
+  document, ombre `--shadow-page`, damier 8 px pour les stickers ; le cadre
+  sombre arrondi et le badge sont supprimés (UI_SPEC §9.1).
+- **P3 — barres** : une seule barre contextuelle de 48 px (UI_SPEC §11.1) et une
+  barre supérieure de 56 px conforme au §6, avec « Télécharger » comme action
+  principale à droite. Les anciennes barres empilées et les doublons
+  (annuler/rétablir, zoom, « Redimensionner », état d’enregistrement) sont
+  retirés ; les actions passent par le menu « Fichier » et les événements
+  `editor:save|export|publish`.
+- **P4 — éléments hors spec** : compte utilisateur, compteur « 0 / 80 éléments »,
+  inspecteur « Édition » à droite et mention « Pages 1/1 » supprimés. La
+  sauvegarde locale automatique remplace l’indicateur permanent : un seul
+  brouillon par navigateur (`meme-studio:draft.v1`), écrit au plus une fois par
+  seconde sur changement de `snapshot.revision` (UI_SPEC §28.2/§19.5).
+- **P5 — structure et routes** : panneau latéral à côté du rail (360 px ≥ 1280,
+  320 px de 1024 à 1279, 300 px en tablette) selon §8 ; route canonique
+  `/editeur?format=meme-carre` (§24.3) ; nom unique « Meme & Sticker Studio »
+  centralisé dans `src/config/site.ts`.
+- **Correctif de robustesse découvert par les E2E** : `EditorEntry` ne remonte
+  plus l’éditeur à chaque changement de `searchParams`. La sauvegarde écrivait
+  `?project=…` via `history.replaceState`, ce qui déclenchait un remontage et
+  vidait visuellement le canvas. Les paramètres initiaux sont désormais capturés
+  une fois et les changements explicites de projet/taille utilisent une
+  génération dédiée.
+- **Instrumentation de test** : `data-object-count`, `data-canvas-width` et
+  `data-canvas-height` exposés sur `[data-testid="canvas-stage"]` pour remplacer
+  les assertions sur le compteur d’éléments supprimé. Les E2E utilisent la route
+  `/editeur?format=meme-carre`, le menu « Fichier », la poignée
+  « Replier/Déplier le panneau » et les onglets `role="tab"`.
+- **Vérifications réellement exécutées** : `npm test` **52/52**,
+  `npx tsc --noEmit`, `npm run lint` (aucun avertissement) et `npm run build`
+  réussis. Suite E2E complète rejouée contre le build de production
+  (`next start` sur le port 3001, `E2E_BASE_URL`) : **71/71** (flow 11/11,
+  security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6,
+  visual 7/7). Budgets UI_SPEC §19.5 observés sur ce build : interaction
+  **16,5 ms** < 100 ms, éditeur prêt **1 044–1 180 ms** < 3 s. En dev, le budget
+  de chargement dépasse 3 s à cause des 1,17 Mo de bundles propres à Next dev
+  (devtools, client, React DOM de développement) : la mesure de référence est
+  donc celle du build de production.
+- Captures et mesures aux quatre viewports demandés : 1920×1080 (canvas 868 px,
+  panneau 360, rail 72), 1280×800 (canvas 588 px, panneau 360, rail 72),
+  768×1024 (canvas 356 px, panneau 300, rail 64), 390×844 (canvas 358 px,
+  panneau/rail 0, barre mobile). Aucun défilement horizontal ou vertical de page,
+  état vide visible, aucun `pageerror`. Captures dans
+  `C:/Users/DELL/AppData/Local/Temp/opencode/ui-shots/`.
+- Les baselines `visual-editeur-1440.png` et `visual-editeur-390.png` sont
+  régénérées ; les cinq autres captures restent inchangées. Aucune Preview ni
+  promotion en production.
+
 ## Limites
 
 - Audit axe-core automatisé livré en UI-6 (`tests/e2e/a11y.spec.ts`) : 12 scénarios

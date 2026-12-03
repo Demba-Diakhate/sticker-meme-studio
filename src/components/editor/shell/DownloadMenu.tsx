@@ -58,12 +58,16 @@ export function DownloadMenu({
   title,
   onNotice,
   detailed = false,
+  open,
+  onOpenChange,
 }: {
   editor: EditorApi;
   mode: EditorMode;
   title: string;
   onNotice: (message: string) => void;
   detailed?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [kind, setKind] = useState<DownloadKind>(mode === 'sticker' ? 'whatsapp' : 'png');
   const [scale, setScale] = useState('1');
@@ -207,6 +211,8 @@ export function DownloadMenu({
 
   return (
     <AdaptiveOverlay
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
         <button
           type="button"
@@ -214,12 +220,14 @@ export function DownloadMenu({
           title={messages['export.title']}
           className={
             detailed
-              ? 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-on-brand shadow-e1 hover:bg-primary-hover'
+              ? 'inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-semibold text-on-brand shadow-e1 hover:bg-primary-hover'
               : 'inline-flex h-9 items-center gap-2 rounded-md px-3 text-base font-medium text-ink hover:bg-surface-hover'
           }
         >
           <Download aria-hidden="true" className="h-4 w-4" />
-          <span className={detailed ? '' : 'hidden xl:inline'}>{messages['export.title']}</span>
+          <span className={detailed ? 'hidden sm:inline' : 'hidden xl:inline'}>
+            {messages['export.title']}
+          </span>
         </button>
       }
       title={messages['export.title']}

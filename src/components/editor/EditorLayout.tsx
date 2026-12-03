@@ -1,31 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
-  History as HistoryIcon,
-  Layers3,
   LayoutTemplate,
   PaintBucket,
-  Settings2,
   Shapes,
-  SlidersHorizontal,
   Type,
   Upload,
   WandSparkles,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { EditorCanvas } from './EditorCanvas';
 import { ExportDialog } from './ExportDialog';
-import { FormatMenu } from './FormatMenu';
-import { History } from './History';
-import { PublishDialog } from './PublishDialog';
-import { Layers } from './Layers';
 import { Properties } from './Properties';
-import { Toolbar } from './Toolbar';
+import { PublishDialog } from './PublishDialog';
 import { BackgroundPanel } from './panels/BackgroundPanel';
 import { ElementsPanel } from './panels/ElementsPanel';
 import { ProjectsPanel } from './panels/ProjectsPanel';
@@ -41,6 +33,7 @@ import { ResizeMenu } from './shell/ResizeMenu';
 import { SelectionOverlay } from './shell/SelectionOverlay';
 import { TopBar } from './shell/TopBar';
 import { SaveDialog } from '@/components/projects/SaveDialog';
+import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { messages } from '@/config/messages.fr.ts';
@@ -48,25 +41,16 @@ import { useEditorUi, type EditorTab } from '@/features/editor/ui-store.ts';
 import { useBreakpoint } from '@/hooks/use-breakpoint.ts';
 import { useCanvasGestures } from '@/hooks/use-canvas-gestures.ts';
 import { useEditor } from '@/hooks/use-editor';
-import { downloadDataUrl } from '@/lib/download/data-url.ts';
+import { useLocalAutosave } from '@/hooks/use-local-autosave.ts';
 import { cn } from '@/lib/utils/cn';
 import type { EditorDocument, EditorFormat, EditorMode } from '@/types/editor';
 
-type InspectorTab = 'properties' | 'layers' | 'history';
-type MobilePanel = 'create' | InspectorTab | null;
 type RailTab = 'templates' | 'elements' | 'text' | 'uploads' | 'background' | 'tools' | 'projects';
 
 type RailItem = {
   id: RailTab;
   label: string;
   legacyLabel?: string;
-  target: string;
-  icon: LucideIcon;
-};
-
-type InspectorItem = {
-  id: InspectorTab;
-  label: string;
   target: string;
   icon: LucideIcon;
 };
@@ -98,15 +82,10 @@ const RAIL_ITEMS: RailItem[] = [
   {
     id: 'projects',
     label: messages['nav.projects'],
+    legacyLabel: 'Projets',
     target: 'panel-projects',
     icon: FolderOpen,
   },
-];
-
-const INSPECTOR_ITEMS: InspectorItem[] = [
-  { id: 'properties', label: 'Propriétés', target: 'section-properties', icon: SlidersHorizontal },
-  { id: 'layers', label: messages['nav.layers'], target: 'section-layers', icon: Layers3 },
-  { id: 'history', label: messages['nav.history'], target: 'section-history', icon: HistoryIcon },
 ];
 
 const SETTING_SHEETS = new Set([
@@ -137,10 +116,8 @@ function sheetTitle(kind: string | null): string {
   if (!kind) return messages['common.edit'];
   const rail = RAIL_ITEMS.find((item) => item.id === kind);
   if (rail) return rail.label;
-  if (kind === 'properties') return messages['common.edit'];
-  if (kind === 'layers') return messages['nav.layers'];
-  if (kind === 'history') return messages['nav.history'];
   if (kind === 'file') return messages['top.file'];
+  if (kind === 'selection') return messages['common.more'];
   if (kind === 'color' || kind === 'stroke') return messages['context.color'];
   if (kind === 'font') return messages['context.font'];
   if (kind === 'font-size') return messages['context.fontSize'];
@@ -149,20 +126,11 @@ function sheetTitle(kind: string | null): string {
   if (kind === 'effects') return messages['context.effects'];
   if (kind === 'position') return messages['context.position'];
   if (kind === 'opacity') return messages['context.opacity'];
-  if (kind === 'selection') return messages['common.more'];
   return messages['common.edit'];
 }
 
-const LEFT_PANEL =
-  'fixed inset-x-0 bottom-[var(--bottombar-h)] z-[var(--z-sheet)] max-h-[78vh] overflow-y-auto rounded-t-xl border-t border-line bg-surface p-4 text-ink shadow-e3 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-[var(--panel-w)] lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-r lg:border-t-0 lg:p-4';
-const RIGHT_PANEL =
-  'fixed inset-x-0 bottom-[var(--bottombar-h)] z-[var(--z-sheet)] max-h-[78vh] overflow-y-auto rounded-t-xl border-t border-line bg-surface p-4 text-ink shadow-e3 overscroll-contain lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:p-4';
-const SECTION = 'scroll-mt-4 border-b border-line pb-4 last:border-b-0 last:pb-0';
-
 type EditorLayoutProps = {
   mode: EditorMode;
-  title: string;
-  account: ReactNode;
   initialFormat?: EditorFormat | null;
   initialDocument?: EditorDocument | null;
   initialProjectId?: string | null;
@@ -172,14 +140,12 @@ type EditorLayoutProps = {
 };
 
 /**
- * Coque studio : barre supérieure, rail à sept onglets, panneau repliable,
- * espace de travail et barre du bas. Toutes les commandes viennent de
- * `useEditor` : aucun panneau n'importe Fabric.js directement.
+ * Coquille studio conforme à UI_SPEC.md §5 : barre supérieure, rail à sept
+ * onglets, panneau latéral repliable, espace de travail (barre contextuelle,
+ * page, barre du bas). Toutes les commandes viennent de `useEditor`.
  */
 export function EditorLayout({
   mode,
-  title,
-  account,
   initialFormat = null,
   initialDocument = null,
   initialProjectId = null,
@@ -189,22 +155,22 @@ export function EditorLayout({
 }: EditorLayoutProps) {
   const editor = useEditor({ mode });
   const { fitToViewport } = editor;
+  const router = useRouter();
   const breakpoint = useBreakpoint();
   const isMobile = breakpoint.mode === 'mobile';
-  const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [libraryTarget, setLibraryTarget] = useState('panel-templates');
+  const margin = breakpoint.mode === 'mobile' ? 16 : breakpoint.mode === 'tablet' ? 24 : 32;
+
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialProjectId);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('properties');
   const [projectTitle, setProjectTitle] = useState(initialTitle ?? '');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(initialNotice);
-  const initialApplied = useRef(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const effectiveKeyboardInset = isMobile ? keyboardInset : 0;
-  const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const initialApplied = useRef(false);
+
+  const { saveState, retry: retrySave } = useLocalAutosave(editor, projectTitle);
 
   const panelCollapsed = useEditorUi((state) => state.panelCollapsed);
   const toggleCollapsed = useEditorUi((state) => state.togglePanel);
@@ -218,19 +184,17 @@ export function EditorLayout({
   const setZoomUi = useEditorUi((state) => state.setZoom);
   const setFitModeUi = useEditorUi((state) => state.setFitMode);
   const setTextEditingUi = useEditorUi((state) => state.setTextEditing);
-  const leftTab: EditorTab = activeTab ?? 'templates';
+  const fitMode = useEditorUi((state) => state.fitMode);
+  const fitModeRef = useRef(fitMode);
+  const leftTab: RailTab = (activeTab ?? 'templates') as RailTab;
 
-  const leftOpen = (mobilePanel === 'create' || libraryOpen) && !panelCollapsed;
-  const rightOpen =
-    mobilePanel === 'properties' || mobilePanel === 'layers' || mobilePanel === 'history' || inspectorOpen;
-  const activeInspectorTab: InspectorTab =
-    mobilePanel === 'properties' || mobilePanel === 'layers' || mobilePanel === 'history'
-      ? mobilePanel
-      : inspectorTab;
-  const canvasDisplayWidth =
-    editor.snapshot.width * editor.snapshot.zoom * editor.snapshot.displayScale;
-  const canvasDisplayHeight =
-    editor.snapshot.height * editor.snapshot.zoom * editor.snapshot.displayScale;
+  const canvasDisplayWidth = editor.snapshot.width * editor.snapshot.zoom * editor.snapshot.displayScale;
+  const canvasDisplayHeight = editor.snapshot.height * editor.snapshot.zoom * editor.snapshot.displayScale;
+  const isEmpty = editor.snapshot.ready && editor.snapshot.objectCount === 0;
+
+  useEffect(() => {
+    fitModeRef.current = fitMode;
+  }, [fitMode]);
 
   useEffect(() => setModeUi(breakpoint.mode), [breakpoint.mode, setModeUi]);
 
@@ -245,26 +209,12 @@ export function EditorLayout({
         } else if (initialFormat) {
           editor.setFormat(initialFormat);
         }
-        if (initialTab) {
-          setLibraryTarget(`panel-${initialTab}`);
-          setLibraryOpen(true);
-          setMobilePanel('create');
-          openTab(initialTab);
-        }
+        if (initialTab) openTab(initialTab);
       } catch {
         setNotice(messages['error.projectLoad']);
       }
     })();
-  }, [
-    editor,
-    editor.loadDocument,
-    editor.setFormat,
-    editor.snapshot.ready,
-    initialDocument,
-    initialFormat,
-    initialTab,
-    openTab,
-  ]);
+  }, [editor, editor.loadDocument, editor.setFormat, editor.snapshot.ready, initialDocument, initialFormat, initialTab, openTab]);
 
   useEffect(() => {
     setSelectionUi({
@@ -272,12 +222,7 @@ export function EditorLayout({
       ids: [],
       locked: editor.snapshot.selectedLocked,
     });
-  }, [
-    editor.snapshot.selectedType,
-    editor.snapshot.selectedCount,
-    editor.snapshot.selectedLocked,
-    setSelectionUi,
-  ]);
+  }, [editor.snapshot.selectedType, editor.snapshot.selectedCount, editor.snapshot.selectedLocked, setSelectionUi]);
 
   useEffect(() => setTextEditingUi(editor.snapshot.textEditing), [editor.snapshot.textEditing, setTextEditingUi]);
 
@@ -301,37 +246,42 @@ export function EditorLayout({
     };
   }, [isMobile]);
 
+  /**
+   * Ajuste la page dans la zone visible en respectant la marge du mode
+   * (32 bureau, 24 tablette, 16 mobile — UI_SPEC.md §9.2). Le recadrage
+   * automatique s'arrête dès que l'utilisateur a zoomé manuellement.
+   */
+  const applyFit = useCallback(() => {
+    const viewport = document.querySelector<HTMLElement>('[data-testid="canvas-viewport"]');
+    if (!viewport) return;
+    const rect = viewport.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    fitToViewport({
+      width: Math.max(0, rect.width - margin * 2),
+      height: Math.max(0, rect.height - margin * 2 - effectiveKeyboardInset),
+    });
+    setFitModeUi(true);
+  }, [effectiveKeyboardInset, fitToViewport, margin, setFitModeUi]);
+
   useEffect(() => {
-    const viewport = viewportRef.current;
+    const viewport = document.querySelector<HTMLElement>('[data-testid="canvas-viewport"]');
     if (!viewport) return;
 
-    const applyFit = () => {
-      const rect = viewport.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const compact = rect.width < 640;
-      const horizontalInset = compact ? 64 : 24;
-      const verticalInset = compact ? 32 : 24;
-      const maxWidth = compact ? 288 : Number.POSITIVE_INFINITY;
-
-      fitToViewport({
-        width: Math.max(0, Math.min(rect.width - horizontalInset, maxWidth)),
-        height: Math.max(0, rect.height - verticalInset - effectiveKeyboardInset),
-      });
-      setFitModeUi(true);
+    const recalc = () => {
+      if (!fitModeRef.current) return;
+      applyFit();
     };
 
-    applyFit();
-    const observer = new ResizeObserver(applyFit);
+    recalc();
+    const observer = new ResizeObserver(recalc);
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [
-    fitToViewport,
+    applyFit,
     editor.snapshot.ready,
     editor.snapshot.width,
     editor.snapshot.height,
     effectiveKeyboardInset,
-    setFitModeUi,
   ]);
 
   useEffect(() => {
@@ -352,8 +302,7 @@ export function EditorLayout({
       } else {
         editor.setZoom(1);
         setZoomUi(1);
-        fitToViewport();
-        setFitModeUi(true);
+        applyFit();
       }
     },
     onLongPress: () => {
@@ -365,9 +314,7 @@ export function EditorLayout({
     function onKeyDown(event: KeyboardEvent) {
       if (shortcutsOpen || document.querySelector('[role="dialog"]')) return;
       const target = event.target as HTMLElement | null;
-      const typing = Boolean(
-        target?.closest('input, textarea, select, [contenteditable="true"]')
-      );
+      const typing = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'));
       const modifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       const inCanvas =
@@ -375,9 +322,6 @@ export function EditorLayout({
         target?.tagName === 'CANVAS' ||
         Boolean(target?.closest('[data-testid="canvas-stage"]'));
 
-      // Raccourcis navigateur neutralisés dans l'éditeur (UI-6) : enregistrer,
-      // marquer la page, rechercher et afficher le code source ne doivent pas
-      // interrompre le travail. Aucune action Fabric n'est déclenchée dans un champ.
       if (modifier && (key === 's' || key === 'd' || key === 'g' || key === 'u')) {
         event.preventDefault();
         if (typing) return;
@@ -390,9 +334,7 @@ export function EditorLayout({
           return;
         }
         if (key === 'u') {
-          if (inCanvas) {
-            editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
-          }
+          if (inCanvas) editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
           return;
         }
         return;
@@ -400,7 +342,6 @@ export function EditorLayout({
 
       if (typing) return;
 
-      // « ? » ouvre l'aide des raccourcis depuis n'importe où dans l'éditeur.
       if (event.key === '?') {
         event.preventDefault();
         setShortcutsOpen(true);
@@ -418,7 +359,7 @@ export function EditorLayout({
       }
       if (modifier && key === '0') {
         event.preventDefault();
-        editor.fitToViewport();
+        applyFit();
         return;
       }
       if (modifier && key === '1') {
@@ -470,38 +411,15 @@ export function EditorLayout({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editor, shortcutsOpen]);
+  }, [applyFit, editor, shortcutsOpen]);
 
-  function jumpTo(target: string) {
-    requestAnimationFrame(() => {
-      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
-
-  function toggleLibrary(target: string, tab: RailTab = 'templates') {
-    if (leftOpen && libraryTarget === target) {
-      setLibraryOpen(false);
-      setMobilePanel(null);
-      openTab(null);
+  function openRail(item: RailItem) {
+    if (!panelCollapsed && activeTab === item.id) {
+      toggleCollapsed();
       return;
     }
-    setLibraryTarget(target);
-    setLibraryOpen(true);
-    setMobilePanel('create');
-    openTab(tab);
-    jumpTo(target);
-  }
-
-  function toggleInspector(tab: InspectorTab, target = `section-${tab}`) {
-    if (rightOpen && inspectorTab === tab) {
-      setInspectorOpen(false);
-      setMobilePanel(null);
-      return;
-    }
-    setInspectorTab(tab);
-    setInspectorOpen(true);
-    setMobilePanel(tab);
-    jumpTo(target);
+    openTab(item.id);
+    if (isMobile) openSheet(item.id, 'full');
   }
 
   function newDesign() {
@@ -510,15 +428,9 @@ export function EditorLayout({
     setActiveProjectId(null);
   }
 
-  function downloadImage() {
-    const dataUrl = editor.exportImage({
-      format: 'png',
-      multiplier: 1,
-      transparent: editor.snapshot.transparent || mode === 'sticker',
-    });
-    if (!dataUrl) return;
-    downloadDataUrl(dataUrl, `meme-studio-${Date.now()}.png`);
-    setNotice(messages['export.downloaded']);
+  function runDialogEvent(name: 'editor:save' | 'editor:export' | 'editor:publish') {
+    if (sheet.open) closeSheet();
+    window.dispatchEvent(new CustomEvent(name));
   }
 
   function openTool(kind: string) {
@@ -527,21 +439,7 @@ export function EditorLayout({
       return;
     }
     openSheet(kind, 'peek');
-    if (
-      kind === 'templates' ||
-      kind === 'elements' ||
-      kind === 'text' ||
-      kind === 'uploads' ||
-      kind === 'background' ||
-      kind === 'tools' ||
-      kind === 'projects' ||
-      kind === 'position' ||
-      kind === 'edit-image'
-    ) {
-      openTab(kind);
-    } else if (kind === 'properties' || kind === 'layers' || kind === 'history') {
-      setInspectorTab(kind);
-    }
+    if (RAIL_ITEMS.some((item) => item.id === kind)) openTab(kind as RailTab);
   }
 
   function renderSheetContent(kind: string | null) {
@@ -560,6 +458,15 @@ export function EditorLayout({
               className="h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
             />
           </label>
+          <Button variant="secondary" fullWidth onClick={() => runDialogEvent('editor:save')}>
+            {messages['file.save']}
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => runDialogEvent('editor:export')}>
+            {messages['file.export']}
+          </Button>
+          <Button variant="secondary" fullWidth onClick={() => runDialogEvent('editor:publish')}>
+            {messages['file.publish']}
+          </Button>
           <button
             type="button"
             onClick={() => {
@@ -572,23 +479,19 @@ export function EditorLayout({
           </button>
           <button
             type="button"
-            onClick={() => openTool('projects')}
+            onClick={() => {
+              closeSheet();
+              openTab('projects');
+            }}
             className="h-11 w-full rounded-md bg-surface-hover text-sm font-medium text-ink"
           >
             {messages['file.openRecent']}
           </button>
           <button
             type="button"
-            onClick={() => openTool('uploads')}
-            className="h-11 w-full rounded-md bg-surface-hover text-sm font-medium text-ink"
-          >
-            {messages['file.import']}
-          </button>
-          <button
-            type="button"
             onClick={() => {
-              downloadImage();
               closeSheet();
+              setDownloadOpen(true);
             }}
             className="h-11 w-full rounded-md bg-surface-hover text-sm font-medium text-ink"
           >
@@ -642,13 +545,7 @@ export function EditorLayout({
   function renderLeftPanel() {
     switch (leftTab) {
       case 'templates':
-        return (
-          <TemplatesPanel
-            editor={editor}
-            mode={mode}
-            onNotice={setNotice}
-          />
-        );
+        return <TemplatesPanel editor={editor} mode={mode} onNotice={setNotice} />;
       case 'elements':
         return <ElementsPanel editor={editor} />;
       case 'text':
@@ -676,19 +573,6 @@ export function EditorLayout({
   }
 
   const createPanel = renderLeftPanel();
-  const inspectorPanel = (
-    <div className="space-y-4">
-      <div id="section-properties" className={cn(SECTION, activeInspectorTab !== 'properties' && 'hidden')}>
-        <Properties editor={editor} />
-      </div>
-      <div id="section-layers" className={cn(SECTION, activeInspectorTab !== 'layers' && 'hidden')}>
-        <Layers editor={editor} />
-      </div>
-      <div id="section-history" className={cn(SECTION, activeInspectorTab !== 'history' && 'hidden')}>
-        <History editor={editor} />
-      </div>
-    </div>
-  );
 
   return (
     <div
@@ -699,10 +583,10 @@ export function EditorLayout({
     >
       <TopBar
         editor={editor}
-        pageTitle={title}
         title={projectTitle}
         onTitleChange={setProjectTitle}
-        account={account}
+        saveState={saveState}
+        onRetrySave={retrySave}
         resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />}
         downloadMenu={
           <DownloadMenu
@@ -710,145 +594,108 @@ export function EditorLayout({
             mode={mode}
             title={projectTitle}
             onNotice={setNotice}
+            detailed
+            open={downloadOpen}
+            onOpenChange={setDownloadOpen}
           />
         }
         onNewDesign={newDesign}
-        onOpenProjects={() => toggleLibrary('panel-projects', 'projects')}
-        onOpenUploads={() => toggleLibrary('panel-uploads', 'uploads')}
-        onDownload={downloadImage}
+        onOpenProjects={() => openRail(RAIL_ITEMS[6])}
+        onOpenUploads={() => openRail(RAIL_ITEMS[3])}
+        onSave={() => runDialogEvent('editor:save')}
+        onExport={() => runDialogEvent('editor:export')}
+        onPublish={() => runDialogEvent('editor:publish')}
+        onDownload={() => setDownloadOpen(true)}
         onShortcuts={() => setShortcutsOpen(true)}
+        onReport={() => router.push('/signaler')}
         onMobileMenu={() => openSheet('file', 'peek')}
       />
 
-      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row md:overflow-hidden">
+      <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[var(--rail-w)_var(--panel-w)_minmax(0,1fr)]">
         <nav
           data-editor-rail
+          role="tablist"
           aria-label="Outils de l’éditeur"
-          className="hidden w-[var(--rail-w)] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-2 md:flex [scrollbar-width:none]"
+          aria-orientation="vertical"
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            const tabs = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+            );
+            const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+            if (index === -1) return;
+            event.preventDefault();
+            const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
+            tabs[(next + tabs.length) % tabs.length]?.focus();
+          }}
+          className="hidden w-[var(--rail-w)] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-2 [scrollbar-width:none] md:flex"
         >
-          <span className="mb-2 text-2xs font-bold uppercase tracking-widest text-muted">
-            Studio
-          </span>
-          {RAIL_ITEMS.map(({ id, label, legacyLabel, target, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              title={label}
-              aria-label={legacyLabel ?? label}
-              aria-pressed={libraryOpen && libraryTarget === target}
-              onClick={() => toggleLibrary(target, id)}
-              className={cn(
-                'flex min-h-16 w-[calc(var(--rail-w)-8px)] shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-muted transition hover:bg-surface-hover hover:text-ink',
-                libraryOpen && libraryTarget === target && 'bg-primary-tint text-brand-700'
-              )}
-            >
-              <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
-              <span className="truncate">{label}</span>
-            </button>
-          ))}
+          <span className="mb-2 text-2xs font-bold uppercase tracking-widest text-muted">Studio</span>
+          {RAIL_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = !panelCollapsed && activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                title={item.label}
+                aria-label={item.legacyLabel ?? item.label}
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => openRail(item)}
+                className={cn(
+                  'flex min-h-16 w-[calc(var(--rail-w)-8px)] shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-gray-600 transition hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500',
+                  active && 'bg-primary-tint text-brand-700'
+                )}
+              >
+                <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
-        {isMobile ? null : (
-          <aside
-            aria-label="Panneau de création"
-            className={cn(LEFT_PANEL, !leftOpen && 'hidden')}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-2xs font-semibold uppercase tracking-widest text-primary">
-                  {RAIL_ITEMS.find((item) => item.id === leftTab)?.label ?? messages['nav.templates']}
-                </p>
-                <h2 className="text-base font-semibold">{messages['create.title']}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobilePanel(null);
-                  setLibraryOpen(false);
-                  openTab(null);
-                }}
-                aria-label={messages['common.close']}
-                className="rounded-md p-2 hover:bg-surface-hover lg:hidden"
-              >
-                <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            <div id={libraryTarget} className={cn(SECTION, 'min-w-0')}>
+        <aside
+          aria-label="Panneau de création"
+          className={cn(
+            'hidden min-w-0 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-[var(--dur-panel)] ease-brand md:flex md:w-[var(--panel-w)]'
+          )}
+        >
+          <div className="min-h-0 min-w-[280px] flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-4">
+            <div id={`panel-${leftTab}`} className="min-w-0">
               {createPanel}
             </div>
+          </div>
+        </aside>
 
-            <button
-              type="button"
-              aria-label={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
-              title={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
-              onClick={toggleCollapsed}
-              className="absolute -right-4 top-1/2 hidden h-18 w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover lg:flex"
-            >
-              {panelCollapsed ? (
-                <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-              ) : (
-                <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-              )}
-            </button>
-          </aside>
-        )}
-
-        {panelCollapsed ? (
-          <button
-            type="button"
-            aria-label={messages['top.expandPanel']}
-            title={messages['top.expandPanel']}
-            onClick={toggleCollapsed}
-            className="absolute left-[var(--rail-w)] top-1/2 z-[var(--z-panel)] hidden h-18 w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover lg:flex"
-          >
-            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-          </button>
-        ) : null}
-
-        <section
-          aria-label="Espace de travail"
-          className="flex min-h-0 min-w-0 flex-1 flex-col bg-workspace pb-[calc(var(--toolbar-mobile-h)+env(safe-area-inset-bottom))] md:h-full md:pb-[var(--bottombar-h)] lg:pb-0"
+        <button
+          type="button"
+          aria-label={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
+          title={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
+          onClick={toggleCollapsed}
+          style={{ left: 'calc(var(--rail-w) + var(--panel-w) - 8px)' }}
+          className="absolute top-1/2 z-[var(--z-panel)] hidden h-[72px] w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover md:flex"
         >
-          <div className="shrink-0 border-b border-line bg-surface px-2 py-2 sm:px-3">
-            <Toolbar editor={editor} mode={mode} />
-          </div>
+          {panelCollapsed ? (
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+          ) : (
+            <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+          )}
+        </button>
 
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 py-2 sm:px-3">
-            <p className="hidden text-xs text-muted xl:block">
-              {messages['save.ready']}
-            </p>
-            <div className="flex w-full items-center gap-1 overflow-x-auto lg:w-auto lg:overflow-visible [&_button]:min-h-10 [&_button]:px-2 [&_button]:text-xs sm:gap-2 sm:[&_button]:px-3 max-[379px]:[&_button]:size-11 max-[379px]:[&_button]:min-w-11 max-[379px]:[&_button]:px-0">
-              <Settings2 aria-hidden="true" className="hidden h-4 w-4 text-muted xl:block" />
-              <FormatMenu editor={editor} mode={mode} />
-              <SaveDialog
-                editor={editor}
-                mode={mode}
-                initialProjectId={initialProjectId}
-                initialTitle={initialTitle}
-                skipUrlLoad={Boolean(initialDocument || initialFormat)}
-              />
-              <ExportDialog editor={editor} mode={mode} />
-              <PublishDialog editor={editor} mode={mode} />
-            </div>
-          </div>
-
-          <div className="hidden md:block">
-            <ContextBar
-              editor={editor}
-              resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />}
-            />
+        <section aria-label="Espace de travail" className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="hidden shrink-0 md:block">
+            <ContextBar editor={editor} resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />} />
           </div>
 
           {editor.snapshot.error ? (
-            <div className="px-3 pt-3">
-              <p
-                role="alert"
-                className="rounded-md border border-danger/40 bg-surface px-4 py-3 text-sm text-danger shadow-e1"
-              >
-                {editor.snapshot.error}
-              </p>
-            </div>
+            <p
+              role="alert"
+              className="mx-3 mt-3 rounded-md border border-danger/40 bg-surface px-4 py-3 text-sm text-danger shadow-e1"
+            >
+              {editor.snapshot.error}
+            </p>
           ) : null}
 
           {notice ? (
@@ -860,109 +707,57 @@ export function EditorLayout({
           <div
             ref={stageRef}
             data-testid="canvas-stage"
-            className="min-h-0 flex-1 overflow-auto bg-workspace p-3 sm:p-6"
+            data-object-count={editor.snapshot.objectCount}
+            data-canvas-width={editor.snapshot.width}
+            data-canvas-height={editor.snapshot.height}
+            className="relative min-h-0 flex-1 overflow-hidden bg-workspace pb-[calc(var(--toolbar-mobile-h)+env(safe-area-inset-bottom))] md:pb-0"
           >
-            <div className="flex h-full min-h-full w-full flex-col">
-              <EditorCanvas
-                canvasRef={editor.canvasElementRef}
-                viewportRef={viewportRef}
-                width={editor.snapshot.width}
-                height={editor.snapshot.height}
-                ready={editor.snapshot.ready}
-                displayScale={editor.snapshot.displayScale}
-                zoom={editor.snapshot.zoom}
-                transparent={editor.snapshot.transparent || mode === 'sticker'}
-                guides={editor.snapshot.guides}
-                overlay={
+            <EditorCanvas
+              canvasRef={editor.canvasElementRef}
+              width={editor.snapshot.width}
+              height={editor.snapshot.height}
+              ready={editor.snapshot.ready}
+              displayScale={editor.snapshot.displayScale}
+              zoom={editor.snapshot.zoom}
+              transparent={editor.snapshot.transparent || mode === 'sticker'}
+              guides={editor.snapshot.guides}
+              overlay={
+                <>
+                  {isEmpty ? (
+                    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 px-6 text-center text-muted">
+                      <p className="text-lg font-semibold text-ink">{messages['empty.title']}</p>
+                      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+                        <Button variant="secondary" className="h-9 px-3 text-sm" onClick={() => openRail(RAIL_ITEMS[0])}>
+                          {messages['empty.pickTemplate']}
+                        </Button>
+                        <Button variant="secondary" className="h-9 px-3 text-sm" onClick={() => editor.addText()}>
+                          {messages['empty.addText']}
+                        </Button>
+                        <Button variant="secondary" className="h-9 px-3 text-sm" onClick={() => openRail(RAIL_ITEMS[3])}>
+                          {messages['empty.importImage']}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                   <SelectionOverlay
                     editor={editor}
                     containerWidth={canvasDisplayWidth}
                     containerHeight={canvasDisplayHeight}
                   />
-                }
-              />
-            </div>
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 hidden md:static md:block">
-            <BottomBar
-              editor={editor}
-              onShortcuts={() => setShortcutsOpen(true)}
-              onTogglePanel={() => toggleLibrary('panel-templates', 'templates')}
+                </>
+              }
             />
           </div>
+
+          <div className="hidden shrink-0 md:block">
+            <BottomBar editor={editor} onShortcuts={() => setShortcutsOpen(true)} onFit={applyFit} />
+          </div>
         </section>
-
-        <nav
-          data-editor-rail
-          aria-label="Réglages de l’éditeur"
-          className="hidden w-12 shrink-0 flex-col items-center gap-1 border-l border-line bg-surface py-3 md:flex"
-        >
-          <span className="mb-1 text-2xs font-bold uppercase tracking-widest text-muted">
-            Édition
-          </span>
-          {INSPECTOR_ITEMS.map(({ id, label, target, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              title={label}
-              aria-label={label}
-              aria-pressed={inspectorOpen && inspectorTab === id}
-              onClick={() => toggleInspector(id, target)}
-              className={cn(
-                'grid size-10 place-items-center rounded-md text-muted transition hover:bg-surface-hover hover:text-ink',
-                inspectorOpen && inspectorTab === id && 'bg-primary-tint text-primary'
-              )}
-            >
-              <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          ))}
-        </nav>
-
-        {isMobile ? null : (
-          <aside
-            aria-label="Inspecteur"
-            className={cn(RIGHT_PANEL, !rightOpen && 'hidden')}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-2xs font-semibold uppercase tracking-widest text-primary">
-                  {messages['common.edit']}
-                </p>
-                <h2 className="text-base font-semibold">
-                  {activeInspectorTab === 'layers'
-                    ? messages['nav.layers']
-                    : activeInspectorTab === 'history'
-                      ? messages['nav.history']
-                      : messages['common.edit']}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobilePanel(null);
-                  setInspectorOpen(false);
-                }}
-                aria-label={messages['common.close']}
-                className="rounded-md p-2 hover:bg-surface-hover lg:hidden"
-              >
-                <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {inspectorPanel}
-          </aside>
-        )}
       </div>
 
       {isMobile ? (
         <>
-          <MobileToolbar
-            editor={editor}
-            activeSheet={sheet.kind}
-            onOpenTool={openTool}
-            onNotice={setNotice}
-          />
+          <MobileToolbar editor={editor} activeSheet={sheet.kind} onOpenTool={openTool} onNotice={setNotice} />
           {sheet.open && sheet.kind ? (
             <BottomSheet
               open
@@ -977,7 +772,7 @@ export function EditorLayout({
               {SETTING_SHEETS.has(sheet.kind) ? (
                 renderSheetContent(sheet.kind)
               ) : (
-                <div id={libraryTarget} className="min-w-0">
+                <div id={`panel-${leftTab}`} className="min-w-0">
                   {createPanel}
                 </div>
               )}
@@ -986,11 +781,17 @@ export function EditorLayout({
         </>
       ) : null}
 
-      <Dialog
-        open={shortcutsOpen}
-        onOpenChange={setShortcutsOpen}
-        title={messages['shortcuts.title']}
-      >
+      <SaveDialog
+        editor={editor}
+        mode={mode}
+        initialProjectId={initialProjectId}
+        initialTitle={initialTitle}
+        skipUrlLoad={Boolean(initialDocument || initialFormat)}
+      />
+      <ExportDialog editor={editor} mode={mode} />
+      <PublishDialog editor={editor} mode={mode} />
+
+      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} title={messages['shortcuts.title']}>
         <ul className="space-y-2 text-sm">
           <li>{messages['shortcuts.undo']} — Ctrl+Z / Ctrl+⇧+Z</li>
           <li>{messages['shortcuts.zoom']} — Ctrl + molette</li>

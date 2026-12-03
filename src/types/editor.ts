@@ -62,6 +62,8 @@ export type EditorSnapshot = {
   selectedIndex: number | null;
   historyCount: number;
   futureCount: number;
+  /** Incrémenté à chaque action validée : sert de signal de sauvegarde automatique. */
+  revision: number;
   imageCount: number;
   transparent: boolean;
   eraserActive: boolean;

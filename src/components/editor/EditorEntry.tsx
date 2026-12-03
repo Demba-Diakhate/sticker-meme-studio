@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { EditorLayout } from '@/components/editor/EditorLayout';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -10,6 +10,7 @@ import { messages } from '@/config/messages.fr.ts';
 import type { EditorTab } from '@/features/editor/ui-store.ts';
 import type { ProjectSummary } from '@/features/projects/types';
 import type { TemplateItem } from '@/features/library/types';
+import { readDraft } from '@/hooks/use-local-autosave.ts';
 import {
   DEFAULT_CREATION_FORMAT,
   customCreationFormat,
@@ -61,6 +62,12 @@ function defaultFormatFor(mode: EditorMode): EditorFormat {
   return toEditorFormat(findCreationFormat(id) ?? DEFAULT_CREATION_FORMAT);
 }
 
+function formatForDocument(document: EditorDocument): EditorFormat {
+  const custom = customCreationFormat(document.width, document.height);
+  if (custom) return toEditorFormat(custom);
+  return defaultFormatFor(document.mode);
+}
+
 async function loadTemplate(slug: string): Promise<EditorConfig> {
   try {
     const response = await fetch(`/api/templates/${encodeURIComponent(slug)}`);
@@ -108,10 +115,13 @@ async function loadProject(id: string): Promise<EditorConfig> {
 }
 
 /** Point d'entrée client de `/editeur` : les paramètres restent hors du prerender. */
-export function EditorEntry({ account }: { account: ReactNode }) {
+export function EditorEntry() {
   const params = useSearchParams();
-  const router = useRouter();
-  const search = params.toString();
+  // Les paramètres ne sont lus qu'une fois : la sauvegarde met à jour l'URL
+  // (`?project=…`) sans remonter l'éditeur et sans perdre le travail en cours.
+  const [initialSearch] = useState(() => params.toString());
+  const [generation, setGeneration] = useState(0);
+  const tab = readTab(new URLSearchParams(initialSearch).get('tab'));
   const [config, setConfig] = useState<EditorConfig | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [lastProject, setLastProject] = useState<ProjectSummary | null>(null);
@@ -124,6 +134,7 @@ export function EditorEntry({ account }: { account: ReactNode }) {
     void (async () => {
       // Défère toute mutation d'état hors de la phase synchrone de l'effet.
       await Promise.resolve();
+      const search = initialSearch;
       const query = new URLSearchParams(search);
       const tab = readTab(query.get('tab'));
       const projectId = query.get('p') ?? query.get('project');
@@ -172,6 +183,26 @@ export function EditorEntry({ account }: { account: ReactNode }) {
         return;
       }
 
+      // Reprend le brouillon local avant de proposer un projet du compte.
+      const draft = readDraft();
+      if (draft) {
+        const validated = validateCanvasDocument(draft.document);
+        if (validated.ok && (validated.value.mode === 'meme' || validated.value.mode === 'sticker')) {
+          if (!cancelled) {
+            setConfig({
+              mode: validated.value.mode,
+              format: formatForDocument(validated.value),
+              document: validated.value,
+              projectId: null,
+              title: draft.title,
+              notice: null,
+              tab,
+            });
+          }
+          return;
+        }
+      }
+
       try {
         const response = await fetch('/api/projects');
         const data = (await response.json().catch(() => null)) as
@@ -192,11 +223,39 @@ export function EditorEntry({ account }: { account: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [search]);
+  }, [initialSearch]);
 
   const parsedWidth = parsePositiveDimension(width);
   const parsedHeight = parsePositiveDimension(height);
   const customValid = parsedWidth !== null && parsedHeight !== null;
+
+  async function openResumedProject() {
+    if (!lastProject) return;
+    const loaded = await loadProject(lastProject.id);
+    setConfig({ ...loaded, tab });
+    setGeneration((value) => value + 1);
+    window.history.replaceState(null, '', `/editeur?p=${encodeURIComponent(lastProject.id)}`);
+  }
+
+  function startNewDesign() {
+    setConfig(blankConfig(null, tab));
+    setGeneration((value) => value + 1);
+    window.history.replaceState(null, '', '/editeur?format=meme-carre');
+  }
+
+  function applyCustomSize() {
+    if (parsedWidth === null || parsedHeight === null) return;
+    const custom = customCreationFormat(parsedWidth, parsedHeight);
+    if (!custom) return;
+    setCustomOpen(false);
+    setConfig({ ...blankConfig(null, tab), mode: custom.mode, format: toEditorFormat(custom) });
+    setGeneration((value) => value + 1);
+    window.history.replaceState(
+      null,
+      '',
+      `/editeur?format=custom&w=${parsedWidth}&h=${parsedHeight}`
+    );
+  }
 
   if (!config) {
     return (
@@ -209,10 +268,8 @@ export function EditorEntry({ account }: { account: ReactNode }) {
   return (
     <>
       <EditorLayout
-        key={search || 'default'}
+        key={generation}
         mode={config.mode}
-        title={messages['top.untitled']}
-        account={account}
         initialFormat={config.format}
         initialDocument={config.document}
         initialProjectId={config.projectId}
@@ -232,7 +289,7 @@ export function EditorEntry({ account }: { account: ReactNode }) {
                 fullWidth
                 onClick={() => {
                   setResumeOpen(false);
-                  router.replace(`/editeur?p=${encodeURIComponent(lastProject.id)}`);
+                  void openResumedProject();
                 }}
               >
                 {messages['resume.continue']}
@@ -243,7 +300,7 @@ export function EditorEntry({ account }: { account: ReactNode }) {
               fullWidth
               onClick={() => {
                 setResumeOpen(false);
-                router.replace('/editeur?format=meme-carre');
+                startNewDesign();
               }}
             >
               {messages['resume.new']}
@@ -267,10 +324,7 @@ export function EditorEntry({ account }: { account: ReactNode }) {
             disabled={!customValid}
             onClick={() => {
               if (!customValid) return;
-              setCustomOpen(false);
-              router.replace(
-                `/editeur?format=custom&w=${parsedWidth}&h=${parsedHeight}`
-              );
+              applyCustomSize();
             }}
           >
             {messages['nav.createDesign']}

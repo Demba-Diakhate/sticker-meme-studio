@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { EditorEntry } from '@/components/editor/EditorEntry';
-import { EditorAccount } from '@/components/layout/EditorAccount';
 import { EditorShell } from '@/components/layout/EditorShell';
 import { messages } from '@/config/messages.fr.ts';
 
@@ -18,7 +17,7 @@ export default function EditeurPage() {
   return (
     <EditorShell description="Créez et personnalisez vos designs dans l’éditeur.">
       <Suspense fallback={<EditorLoading />}>
-        <EditorEntry account={<EditorAccount activeHref="/dashboard" />} />
+        <EditorEntry />
       </Suspense>
     </EditorShell>
   );

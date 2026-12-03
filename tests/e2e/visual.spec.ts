@@ -40,9 +40,11 @@ test.beforeAll(async ({ browser }) => {
     viewport: { width: 1440, height: 900 },
   });
   editorPage = await editorContext.newPage();
-  await login(editorPage, owner.email, owner.password, '/editor/meme');
-  await expect(editorPage.getByRole('heading', { name: 'Meme Maker' })).toBeVisible();
+  await login(editorPage, owner.email, owner.password, '/editeur?format=meme-carre');
   await expect(editorPage.getByLabel('Zone de dessin')).toBeVisible();
+  await expect(
+    editorPage.locator('[data-testid="canvas-stage"]')
+  ).toHaveAttribute('data-canvas-width', '1080');
 });
 
 test.afterAll(async () => {
@@ -57,7 +59,7 @@ test.afterAll(async () => {
  */
 async function openHealthyEditor(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    await page.goto('/editor/meme');
+    await page.goto('/editeur?format=meme-carre');
     await expect(page.getByLabel('Zone de dessin')).toBeVisible();
     await expect(
       page.locator('[data-testid="canvas-stage"] canvas').first()
@@ -99,7 +101,10 @@ test.describe('captures visuelles', () => {
     await editorPage.setViewportSize({ width: 390, height: 844 });
     await openHealthyEditor(editorPage);
     await expect(
-      editorPage.getByRole('button', { name: 'Ajuster à l’écran' })
+      editorPage.getByRole('button', { name: 'Modèles' })
+    ).toBeVisible();
+    await expect(
+      editorPage.getByRole('button', { name: 'Télécharger' })
     ).toBeVisible();
     await prepareForQa(editorPage);
     await expect(editorPage).toHaveScreenshot('visual-editeur-390.png', {

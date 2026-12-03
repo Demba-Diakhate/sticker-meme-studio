@@ -8,6 +8,7 @@ import { getServerAuth } from '@/features/projects/server-auth';
 import type { ViewerInteractions } from '@/features/interactions/types';
 import type { CreationItem } from '@/features/library/types';
 import { isSlug } from '@/features/library/validation';
+import { SITE_NAME } from '@/config/site.ts';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: creation.title,
     description:
-      creation.description ?? `Sticker publié : ${creation.title} sur Meme & Sticker Studio.`,
+      creation.description ?? `Sticker publié : ${creation.title} sur ${SITE_NAME}.`,
   };
 }
 

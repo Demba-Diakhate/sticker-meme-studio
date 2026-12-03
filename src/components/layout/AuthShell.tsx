@@ -1,3 +1,4 @@
+import { SITE_NAME } from '@/config/site.ts';
 import type { ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 
@@ -18,7 +19,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
           </span>
           <div>
             <p className="text-xs uppercase tracking-widest text-violet-300">
-              Meme &amp; Sticker Studio
+              {SITE_NAME}
             </p>
             <h1 className="text-xl font-bold text-white">{title}</h1>
           </div>
