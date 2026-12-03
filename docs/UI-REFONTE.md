@@ -563,7 +563,7 @@ Source visuelle : `C:\Users\DELL\Downloads\UI_SPEC.md`. Périmètre et arbitrage
 - Aucune Preview ni promotion demandée pour UI-6 ; la production reste
   `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7`.
 
-### Itération 5 — conformité stricte à `UI_SPEC.md` ✅ (local)
+### Itération 5 — conformité stricte à `UI_SPEC.md` ✅ (local et production)
 
 Correction demandée après UI-6 : l’éditeur devait suivre la spécification « à la
 lettre » (canvas réel, page blanche, barres uniques, éléments hors spec retirés,
@@ -620,8 +620,12 @@ panneau latéral à côté du rail, route et nom uniques).
   état vide visible, aucun `pageerror`. Captures dans
   `C:/Users/DELL/AppData/Local/Temp/opencode/ui-shots/`.
 - Les baselines `visual-editeur-1440.png` et `visual-editeur-390.png` sont
-  régénérées ; les cinq autres captures restent inchangées. Aucune Preview ni
-  promotion en production.
+  régénérées ; les cinq autres captures restent inchangées. Aucune Preview Vercel
+  dédiée : le 2026-12-03, la PR #1 `dev → main` a été mergée sur accord explicite
+  de l'utilisateur et la production `dpl_B5phNPgjcVGb34HcfXnZD56wb9XR` (`Ready`
+  35 s, alias `https://sticker-meme-studio.vercel.app`) sert cette itération ;
+  contrôles HTTP verts (200 `/`, `/modeles`, `/login` ; 307 `/editeur` ; 404 slug
+  absent). Les E2E distants n'ont pas été rejoués sur l'alias après le merge.
 
 ## Limites
 

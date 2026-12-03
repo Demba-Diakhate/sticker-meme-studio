@@ -29,7 +29,7 @@ Statuts utilisés : ✅ terminé · 🟡 en cours · ⛔ bloqué · ⬜ à faire
 | 6 | Publication et partage | Upload, validation, publication, SEO, download | ✅ terminé | Phases 4 et 5 | Cycle création → partage | `docs/PHASE-6.md` |
 | 7 | Interactions et administration | Likes, favoris, signalements, modération | ✅ terminé | Phase 6 | Application administrable | `docs/PHASE-7.md` |
 | 8 | Finalisation | Tests, performance, SEO, responsive, déploiement | ✅ terminé (local, Preview et production) | Phase 7 | MVP validé et déployé en production | `docs/PHASE-8.md` |
-| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6 + itération 5 de conformité stricte, P0 + P1 + P2 | ✅ terminé (local) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 contre le build de production ; Preview non demandée | `docs/UI-REFONTE.md` § Phase 9 |
+| 9 | Refonte UI complète | Interface « façon Canva » selon `UI_SPEC.md`, lots UI-0 à UI-6 + itération 5 de conformité stricte, P0 + P1 + P2 | ✅ terminé (local et production) | Phase 8 | Interface alignée sur la spécification, E2E 71/71 contre le build de production ; production `dpl_B5phNPgjcVGb34HcfXnZD56wb9XR` déployée le 2026-12-03 | `docs/UI-REFONTE.md` § Phase 9 |
 
 ## Périmètre verrouillé du MVP
 
@@ -370,7 +370,7 @@ production ; contrôles non exécutés explicitement documentés.
 
 ---
 
-## Phase 9 — Refonte UI complète ✅ terminé (local)
+## Phase 9 — Refonte UI complète ✅ terminé (local et production)
 
 **Objectif** : reprendre toute l’interface avec `C:\Users\DELL\Downloads\UI_SPEC.md` comme référence visuelle unique, sur le périmètre P0 + P1 + P2 validé par l’utilisateur. La Phase 8 n’est pas rouverte : ses tests et son déploiement restent acquis. Les arbitrages sont consignés dans `DECISIONS.md`.
 
@@ -384,6 +384,7 @@ production ; contrôles non exécutés explicitement documentés.
 - [x] **UI-5 — Pages** : `/`, `/modeles`, `/modeles/[slug]`, `/editeur`, « Créer un design », états et messages ; alias historiques conservés. ✅ local (tsc/lint/test 52/52/build/E2E 31/31 : flow 11/11 relancé après correctif SaveDialog, security 5/5 + smoke 15/15 verts sur le run complet précédent).
 - [x] **UI-6 — Accessibilité, performance, QA visuelle** : `axe-core`, raccourcis, viewports obligatoires, captures Playwright, budget d’interaction. ✅ local (tsc/lint/test 52/52/build OK, E2E 71/71 : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7).
 - [x] **Itération 5 — conformité stricte à `UI_SPEC.md`** : canvas réel et page blanche (§9), barre supérieure 56 / contextuelle 48 / inférieure 44 (§6, §11.1) sans doublons, éléments hors spec retirés et autosave locale (§28.2/§19.5), panneau latéral à côté du rail (§8), route `/editeur?format=meme-carre` (§24.3) et nom unique via `src/config/site.ts`. ✅ local (test 52/52, tsc/lint/build OK, E2E **71/71** contre le build de production : flow 11/11, security 5/5, smoke 15/15, a11y 12/12, responsive 15/15, interaction 6/6, visual 7/7 ; budgets 16,5 ms et 1 044–1 180 ms).
+- [x] **Déploiement production du 2026-12-03** : PR #1 `dev → main` mergée (`main` = `e20d541`), production Vercel `dpl_B5phNPgjcVGb34HcfXnZD56wb9XR` (`Ready` 35 s, alias `https://sticker-meme-studio.vercel.app`) ; contrôles HTTP verts (200 `/`, `/modeles`, `/login` ; 307 `/editeur` ; 404 slug absent). E2E distants non rejoués après merge (réseau Vercel instable).
 
 ### Règles spécifiques à la phase
 
@@ -391,7 +392,7 @@ production ; contrôles non exécutés explicitement documentés.
 - `/editeur` doit lire `searchParams` dans un Client Component placé derrière `<Suspense>` ; le fallback reste non interactif.
 - `/editeur` est ajouté aux préfixes protégés et à `robots.ts` ; `/modeles/[slug]` reçoit la même vérification d’existence dans le proxy que `/meme/[slug]`.
 - Les sélecteurs E2E historiques restent prioritaires jusqu'aux lots UI-5/UI-6, où ils seront alignés sur `UI_SPEC.md` (décision corrigée dans `DECISIONS.md`) ; les textes viennent exclusivement de `src/config/messages.fr.ts`.
-- Aucune promotion en production sans accord explicite ; une Preview doit être validée avant toute promotion.
+- Aucune promotion en production sans accord explicite ; une Preview doit être validée avant toute promotion. Exception itération 5 (2026-12-03) : accord explicite de l’utilisateur pour un merge direct `dev → main` ; la validation 71/71 a été faite contre un build de production local (`next start`), sans Preview Vercel dédiée.
 
 ### Critères de sortie
 
