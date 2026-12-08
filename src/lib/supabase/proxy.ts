@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isUuid } from '@/features/creations/validation';
+import { hasContentTemplate } from '@/features/library/content-templates';
 import { isSlug } from '@/features/library/validation';
 import { isProtectedPath } from '@/lib/permissions/routes';
 import { getSupabasePublicConfig } from './config';
@@ -137,6 +138,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   };
 
   const activeTemplateExists = async (slug: string): Promise<boolean> => {
+    // Le catalogue statique (content/templates.json) est servi sans base.
+    if (hasContentTemplate(slug)) return true;
     const { data: categories, error: categoryError } = await supabase
       .from('categories')
       .select('id')

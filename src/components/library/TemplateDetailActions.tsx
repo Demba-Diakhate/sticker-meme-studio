@@ -32,7 +32,7 @@ export function TemplateDetailActions({ slug }: { slug: string }) {
       data-testid="template-cta-bar"
       className="fixed inset-x-0 bottom-0 z-[var(--z-header)] border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-e2 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
     >
-      <div className="space-y-3">
+      <div className="lg:space-y-3">
         <Link href={href} data-testid="template-customize" className={PRIMARY_LINK}>
           <WandSparkles aria-hidden="true" className="size-5" />
           {messages['template.customize']}

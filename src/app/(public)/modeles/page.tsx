@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { LibraryHeader } from '@/components/library/LibraryHeader';
 import { TemplateGallery } from '@/components/library/TemplateGallery';
 import { messages } from '@/config/messages.fr.ts';
@@ -8,20 +7,14 @@ export const metadata = {
   description: messages['gallery.subtitle'],
 };
 
-function GallerySkeleton() {
-  return (
-    <div className="columns-2 gap-2 md:columns-3 md:gap-4 min-[1024px]:columns-4 min-[1440px]:columns-5">
-      {Array.from({ length: 12 }, (_, index) => (
-        <div
-          key={index}
-          className="mb-2 h-64 animate-pulse rounded-xl bg-gray-100 sm:mb-4"
-          aria-hidden="true"
-        />
-      ))}
-    </div>
-  );
-}
+// Route bloquante : la page par défaut (sans paramètres) est prérendue avec
+// les cartes du catalogue statique dans le HTML initial.
+export const instant = false;
 
+/**
+ * La galerie lit le catalogue statique côté serveur : les cartes sont dans
+ * le HTML initial, sans squelette de chargement côté navigateur.
+ */
 export default function ModelsPage({
   searchParams,
 }: {
@@ -34,9 +27,7 @@ export default function ModelsPage({
         title={messages['gallery.title']}
         description={messages['gallery.subtitle']}
       />
-      <Suspense fallback={<GallerySkeleton />}>
-        <TemplateGallery searchParams={searchParams} />
-      </Suspense>
+      <TemplateGallery searchParams={searchParams} />
     </main>
   );
 }

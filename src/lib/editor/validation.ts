@@ -159,6 +159,10 @@ export function validateImageSource(raw: string): ValidationResult<string> {
   if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
     return { ok: true, value };
   }
+  // Visuels du catalogue statique d'origine CC0 (public/templates/).
+  if (/^\/templates\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:svg|png|jpe?g|webp)$/.test(value)) {
+    return { ok: true, value };
+  }
   if (projectAssetPattern.test(value)) {
     return { ok: true, value };
   }

@@ -1,32 +1,10 @@
 # Rapport d'audit UI
 
 - Site testé : http://localhost:3000
-- Date : 2026-12-08T12:43:29.278Z
-- **Réussis : 91 · Échecs : 5 · Total : 96**
+- Date : 2026-12-08T14:50:20.972Z
+- **Réussis : 96 · Échecs : 0 · Total : 96**
 
-## ❌ Échecs (5)
-
-### Pages de contenu — bureau (1440×900)
-- **[UI_SPEC 22] galerie : ≥ 30 modèles, colonnes, images avec alt et dimensions**
-  - Error: nombre de modèles affichés (0) ≥ 30 expect(received).toBeGreaterThanOrEqual(expected) Expected: >= 30
-  - Error: colonnes de la maçonnerie (attendu 5, mesuré 0) expect(received).toBe(expected) // Object.is equality Expected: 5
-- **[UI_SPEC 23] détail d'un modèle : bouton principal, barre collante mobile**
-  - Test timeout of 60000ms exceeded.
-  - Error: locator.getAttribute: Test timeout of 60000ms exceeded. Call log:   - waiting for getByTestId('template-card').first()
-
-### Pages de contenu — mobile (390×844)
-- **[UI_SPEC 22] galerie : ≥ 30 modèles, colonnes, images avec alt et dimensions**
-  - Error: nombre de modèles affichés (0) ≥ 30 expect(received).toBeGreaterThanOrEqual(expected) Expected: >= 30
-  - Error: colonnes de la maçonnerie (attendu 2, mesuré 0) expect(received).toBe(expected) // Object.is equality Expected: 2
-- **[UI_SPEC 23] détail d'un modèle : bouton principal, barre collante mobile**
-  - Test timeout of 60000ms exceeded.
-  - Error: locator.getAttribute: Test timeout of 60000ms exceeded. Call log:   - waiting for getByTestId('template-card').first()
-
-### Routes, SEO et pages légales
-- **[UI_SPEC brief 9] titres ≤ 60, descriptions ≤ 155 et uniques sur 5 modèles**
-  - Error: liens de détail trouvés dans /modeles expect(received).toBeGreaterThan(expected) Expected: > 0
-
-## ✅ Réussis (91)
+## ✅ Réussis (96)
 - Viewport 320x568 (mobile) — [UI_SPEC 3] aucun défilement horizontal (accueil, galerie, éditeur)
 - Viewport 320x568 (mobile) — [UI_SPEC 5-7, 16, 18, 19] dimensions des régions de l'éditeur
 - Viewport 320x568 (mobile) — [UI_SPEC 9.2] page entièrement visible, ajustée, avec les marges attendues
@@ -78,7 +56,7 @@
 - Viewport 667x375 (landscape) — [UI_SPEC 5-7, 16, 18, 19] dimensions des régions de l'éditeur
 - Viewport 667x375 (landscape) — [UI_SPEC 9.2] page entièrement visible, ajustée, avec les marges attendues
 - Viewport 667x375 (landscape) — [UI_SPEC 4] cibles tactiles ≥ 44×44
-- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 255)_
+- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 513)_
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 7-8] rail : 7 onglets, libellés, panneaux et champs de recherche
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.0] repli et dépli du panneau, recadrage de la page
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.3] panneau Texte : bouton, 12 styles de meme
@@ -109,7 +87,11 @@
 - Éditeur — mobile (390×844) — [UI_SPEC 16.6] double toucher sur un texte : barre d'édition au-dessus du clavier
 - Éditeur — mobile (390×844) — [UI_SPEC 27] axe-core mobile : aucune violation sérieuse ou critique
 - Pages de contenu — bureau (1440×900) — [UI_SPEC 21] accueil : titre, recherche, 8 formats, sections, FAQ, en-tête collant
+- Pages de contenu — bureau (1440×900) — [UI_SPEC 22] galerie : ≥ 30 modèles, colonnes, images avec alt et dimensions
+- Pages de contenu — bureau (1440×900) — [UI_SPEC 23] détail d'un modèle : bouton principal, barre collante mobile
 - Pages de contenu — mobile (390×844) — [UI_SPEC 21] accueil : titre, recherche, 8 formats, sections, FAQ, en-tête collant
+- Pages de contenu — mobile (390×844) — [UI_SPEC 22] galerie : ≥ 30 modèles, colonnes, images avec alt et dimensions
+- Pages de contenu — mobile (390×844) — [UI_SPEC 23] détail d'un modèle : bouton principal, barre collante mobile
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /mentions-legales répond 200
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /confidentialite répond 200
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /signaler répond 200
@@ -117,4 +99,5 @@
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /stickers répond 200
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /sitemap.xml répond 200
 - Routes, SEO et pages légales — [UI_SPEC 1-brief 9] la route /robots.txt répond 200
+- Routes, SEO et pages légales — [UI_SPEC brief 9] titres ≤ 60, descriptions ≤ 155 et uniques sur 5 modèles
 - Routes, SEO et pages légales — [UI_SPEC 27] axe-core : accueil et galerie

@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import { TemplateCard } from '@/components/library/TemplateCard';
 import { TemplateDetailActions } from '@/components/library/TemplateDetailActions';
 import { message, messages } from '@/config/messages.fr.ts';
+import { listContentTemplates } from '@/features/library/content-templates';
 import { listTemplatePage } from '@/features/library/service';
 import { loadDetailTemplate } from '@/features/library/template-detail';
 import type { TemplateItem } from '@/features/library/types';
@@ -63,19 +64,28 @@ export default async function TemplateDetailPage({ params }: Props) {
   }
   if (!template) notFound();
 
-  let similar: TemplateItem[] = [];
-  try {
-    const page = await listTemplatePage({
-      type: template.type,
-      category: template.categorySlug,
-      q: null,
-      sort: 'recent',
-      page: 1,
-      pageSize: 12,
-    });
-    similar = page.items.filter((item) => item.id !== template.id).slice(0, 12);
-  } catch {
-    similar = [];
+  let similar: TemplateItem[] = listContentTemplates({
+    type: template.type,
+    category: template.categorySlug,
+    q: null,
+    sort: 'recent',
+  })
+    .filter((item) => item.slug !== template.slug)
+    .slice(0, 12);
+  if (similar.length === 0) {
+    try {
+      const page = await listTemplatePage({
+        type: template.type,
+        category: template.categorySlug,
+        q: null,
+        sort: 'recent',
+        page: 1,
+        pageSize: 12,
+      });
+      similar = page.items.filter((item) => item.id !== template.id).slice(0, 12);
+    } catch {
+      similar = [];
+    }
   }
 
   const format =
@@ -123,6 +133,8 @@ export default async function TemplateDetailPage({ params }: Props) {
               <img
                 src={template.thumbnailUrl}
                 alt={message('gallery.preview', { title: template.title })}
+                width={template.width ?? 512}
+                height={template.height ?? 512}
                 className="max-h-[70dvh] w-full object-contain shadow-e3"
               />
             ) : (
