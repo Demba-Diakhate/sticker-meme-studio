@@ -79,6 +79,7 @@ function SaveIndicator({ state, onRetry }: SaveIndicatorProps) {
     return (
       <button
         type="button"
+        data-testid="save-status"
         onClick={onRetry}
         title={label}
         aria-label={label}
@@ -91,6 +92,7 @@ function SaveIndicator({ state, onRetry }: SaveIndicatorProps) {
 
   return (
     <span
+      data-testid="save-status"
       className="inline-flex h-8 shrink-0 items-center gap-1.5 px-1.5 text-xs text-muted"
       title={label}
       aria-live="polite"
@@ -137,6 +139,7 @@ export function TopBar({
   return (
     <TooltipProvider>
       <header
+        data-testid="topbar"
         data-editor-header
         className="flex h-[var(--header-h)] shrink-0 items-center gap-2 border-b border-line bg-surface pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))]"
       >
@@ -152,6 +155,7 @@ export function TopBar({
 
         <Link
           href="/"
+          data-testid="topbar-back"
           aria-label={messages['common.back']}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink hover:bg-surface-hover sm:hidden"
         >
@@ -228,6 +232,7 @@ export function TopBar({
         <div className="flex shrink-0 items-center gap-0.5 sm:hidden">
           <IconButton
             label={messages['top.undo']}
+            data-testid="undo"
             disabled={snapshot.historyCount <= 1}
             onClick={() => void editor.undo()}
           >
@@ -235,6 +240,7 @@ export function TopBar({
           </IconButton>
           <IconButton
             label={messages['top.redo']}
+            data-testid="redo"
             disabled={snapshot.futureCount === 0}
             onClick={() => void editor.redo()}
           >

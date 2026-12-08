@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import { TemplateCard } from '@/components/library/TemplateCard';
 import { TemplateDetailActions } from '@/components/library/TemplateDetailActions';
 import { message, messages } from '@/config/messages.fr.ts';
+import { listContentTemplates } from '@/features/library/content-templates';
 import { listTemplatePage } from '@/features/library/service';
 import { loadDetailTemplate } from '@/features/library/template-detail';
 import type { TemplateItem } from '@/features/library/types';
@@ -27,12 +28,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (!template) notFound();
 
+  const descriptionBase =
+    template.description?.trim() ||
+    `Personnalisez le modèle « ${template.title} » dans l’éditeur, ajoutez votre texte et téléchargez votre création.`;
+  const description = `${descriptionBase} — ${template.title}`.slice(0, 155);
+  const title = template.title.length > 60 ? `${template.title.slice(0, 57)}…` : template.title;
+
   return {
-    title: template.title,
-    description: template.description ?? messages['gallery.subtitle'],
+    title: { absolute: title },
+    description,
     openGraph: {
-      title: template.title,
-      description: template.description ?? messages['gallery.subtitle'],
+      title,
+      description,
       images: template.thumbnailUrl ? [template.thumbnailUrl] : [],
     },
   };
@@ -57,19 +64,28 @@ export default async function TemplateDetailPage({ params }: Props) {
   }
   if (!template) notFound();
 
-  let similar: TemplateItem[] = [];
-  try {
-    const page = await listTemplatePage({
-      type: template.type,
-      category: template.categorySlug,
-      q: null,
-      sort: 'recent',
-      page: 1,
-      pageSize: 12,
-    });
-    similar = page.items.filter((item) => item.id !== template.id).slice(0, 12);
-  } catch {
-    similar = [];
+  let similar: TemplateItem[] = listContentTemplates({
+    type: template.type,
+    category: template.categorySlug,
+    q: null,
+    sort: 'recent',
+  })
+    .filter((item) => item.slug !== template.slug)
+    .slice(0, 12);
+  if (similar.length === 0) {
+    try {
+      const page = await listTemplatePage({
+        type: template.type,
+        category: template.categorySlug,
+        q: null,
+        sort: 'recent',
+        page: 1,
+        pageSize: 12,
+      });
+      similar = page.items.filter((item) => item.id !== template.id).slice(0, 12);
+    } catch {
+      similar = [];
+    }
   }
 
   const format =
@@ -117,6 +133,8 @@ export default async function TemplateDetailPage({ params }: Props) {
               <img
                 src={template.thumbnailUrl}
                 alt={message('gallery.preview', { title: template.title })}
+                width={template.width ?? 512}
+                height={template.height ?? 512}
                 className="max-h-[70dvh] w-full object-contain shadow-e3"
               />
             ) : (
@@ -157,7 +175,10 @@ export default async function TemplateDetailPage({ params }: Props) {
           </section>
         </section>
 
-        <section className="hidden space-y-4 lg:block lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start">
+        <section className="space-y-4 lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start">
+          <TemplateDetailActions slug={template.slug} />
+
+          <div className="hidden space-y-4 lg:block">
           <div className="flex flex-wrap items-center gap-2">
             {template.categorySlug ? (
               <Link
@@ -173,8 +194,6 @@ export default async function TemplateDetailPage({ params }: Props) {
                 : messages['gallery.type.sticker']}
             </span>
           </div>
-
-          <TemplateDetailActions slug={template.slug} />
 
           <p className="text-md text-muted">
             {template.description ?? messages['detail.noDescription']}
@@ -205,6 +224,7 @@ export default async function TemplateDetailPage({ params }: Props) {
           >
             {messages['report.link']}
           </Link>
+          </div>
         </section>
       </div>
 

@@ -45,8 +45,8 @@ export function BottomBar({ editor, onShortcuts, onFit }: BottomBarProps) {
 
   function fit() {
     editor.fitToViewport();
+    setZoomUi(editor.snapshot.zoom, false);
     setFitMode(true);
-    setZoomUi(editor.snapshot.zoom);
     onFit();
   }
 
@@ -69,6 +69,7 @@ export function BottomBar({ editor, onShortcuts, onFit }: BottomBarProps) {
 
   return (
     <footer
+      data-testid="bottom-bar"
       aria-label="État de l’éditeur"
       className="flex h-[var(--bottombar-h)] shrink-0 items-center justify-between gap-2 border-t border-line bg-surface px-3 text-xs text-muted"
     >
@@ -90,6 +91,7 @@ export function BottomBar({ editor, onShortcuts, onFit }: BottomBarProps) {
           trigger={
             <button
               type="button"
+              data-testid="zoom-percent"
               aria-label={messages['zoom.title']}
               title={messages['zoom.title']}
               data-tabular

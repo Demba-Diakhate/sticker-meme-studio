@@ -49,6 +49,15 @@ export function UploadPanel({
     try {
       let next: StoredImport[] = [];
       for (const file of files) {
+        // Décodage réel avant mise en cache : un fichier renommé en .png
+        // mais illisible est refusé avec le message prévu par la spec.
+        try {
+          const bitmap = await createImageBitmap(file);
+          bitmap.close();
+        } catch {
+          onNotice(messages['error.invalidImage']);
+          return;
+        }
         next = await saveImport(file);
         await editor.addImageFromFile(file);
       }
@@ -71,6 +80,7 @@ export function UploadPanel({
     <div className="space-y-5">
       <input
         ref={inputRef}
+        data-testid="upload-input"
         id="panel-upload-input"
         type="file"
         accept="image/png,image/webp,image/jpeg"

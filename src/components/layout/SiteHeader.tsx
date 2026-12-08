@@ -33,6 +33,7 @@ export function SiteHeader() {
 
   return (
     <header
+      data-testid="site-header"
       className={cn(
         'sticky top-0 z-[var(--z-header)] bg-surface transition-shadow',
         scrolled ? 'border-b border-line shadow-e1' : 'border-b border-transparent'

@@ -41,18 +41,22 @@ export function EditorCanvas({
   guides = [],
   overlay,
 }: EditorCanvasProps) {
-  const scaleLabel = Math.round(displayScale * 100);
+  const scaleLabel = Math.round(zoom * 100);
   const sceneScale = Math.max(0.1, displayScale * zoom);
 
   return (
-    <section aria-label="Zone de dessin" className="relative h-full min-h-0 min-w-0 flex-1">
+    <section
+      aria-label="Zone de dessin"
+      data-testid="workspace"
+      className="relative h-full min-h-0 min-w-0 flex-1"
+    >
       {/* Zone de mesure indépendante du canvas : le ResizeObserver ne réagit pas à sa propre correction. */}
       <div
         ref={viewportRef}
         data-testid="canvas-viewport"
         className="absolute inset-0 flex items-center justify-center overflow-hidden"
       >
-        <div className="relative w-fit shadow-page-elevated" data-canvas-page>
+        <div className="relative w-fit shadow-page-elevated" data-canvas-page data-testid="canvas-host">
           {transparent ? (
             <div
               aria-hidden="true"

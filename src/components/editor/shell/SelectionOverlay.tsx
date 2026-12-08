@@ -30,9 +30,19 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-function MiniButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function MiniButton({
+  label,
+  onClick,
+  testId,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  testId?: string;
+  children: ReactNode;
+}) {
   return (
-    <IconButton label={label} onClick={onClick} className="h-7 w-7 rounded-md">
+    <IconButton label={label} data-testid={testId} onClick={onClick} className="h-9 w-9 rounded-md">
       {children}
     </IconButton>
   );
@@ -62,12 +72,13 @@ export function SelectionOverlay({ editor, containerWidth, containerHeight }: Se
     <div
       aria-label="Actions de sélection"
       className={cn(
-        'absolute z-[var(--z-popover)] flex h-8 items-center gap-0.5 rounded-lg border border-line bg-surface px-1 shadow-e2 transition-opacity duration-100',
+        'absolute z-[var(--z-popover)] flex h-11 items-center gap-0.5 rounded-lg border border-line bg-surface px-1 shadow-e2 transition-opacity duration-100',
         canShow ? 'opacity-100' : 'pointer-events-none opacity-0 delay-150'
       )}
       style={{ left, top: clamp(vertical, 8, containerHeight - 40) }}
     >
       <MiniButton
+        testId="qa-lock"
         label={snapshot.selectedLocked ? messages['selection.unlock'] : messages['selection.lock']}
         onClick={() => editor.toggleLockSelected()}
       >
@@ -78,12 +89,13 @@ export function SelectionOverlay({ editor, containerWidth, containerHeight }: Se
         )}
       </MiniButton>
       <MiniButton
+        testId="qa-duplicate"
         label={messages['selection.duplicate']}
         onClick={() => void editor.duplicateSelected()}
       >
         <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </MiniButton>
-      <MiniButton label={messages['selection.delete']} onClick={() => editor.deleteSelected()}>
+      <MiniButton testId="qa-delete" label={messages['selection.delete']} onClick={() => editor.deleteSelected()}>
         <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </MiniButton>
       <Popover
@@ -91,7 +103,7 @@ export function SelectionOverlay({ editor, containerWidth, containerHeight }: Se
         align="end"
         className="w-[280px]"
         trigger={
-          <IconButton label={messages['selection.more']} className="h-7 w-7 rounded-md">
+          <IconButton label={messages['selection.more']} data-testid="qa-more" className="h-9 w-9 rounded-md">
             <Ellipsis aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </IconButton>
         }

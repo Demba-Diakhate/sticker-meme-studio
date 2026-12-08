@@ -1,6 +1,7 @@
 import { cacheLife } from 'next/cache';
 import type { MetadataRoute } from 'next';
 import { createClient } from '@supabase/supabase-js';
+import { CONTENT_TEMPLATES } from '@/features/library/content-templates';
 import { getSiteUrl } from '@/lib/supabase/config';
 
 type PublishedRow = {
@@ -83,12 +84,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const templates = await activeTemplates();
-  const templateRoutes: MetadataRoute.Sitemap = templates.map((template) => ({
-    url: `${siteUrl}/modeles/${template.slug}`,
-    lastModified: template.updated_at ?? template.created_at,
-    changeFrequency: 'weekly' as const,
-    priority: 0.7,
-  }));
+  const contentSlugs = new Set(CONTENT_TEMPLATES.map((template) => template.slug));
+  const templateRoutes: MetadataRoute.Sitemap = [
+    ...CONTENT_TEMPLATES.map((template) => ({
+      url: `${siteUrl}/modeles/${template.slug}`,
+      lastModified: template.updatedAt ?? template.createdAt,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    })),
+    ...templates
+      .filter((template) => !contentSlugs.has(template.slug))
+      .map((template) => ({
+        url: `${siteUrl}/modeles/${template.slug}`,
+        lastModified: template.updated_at ?? template.created_at,
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+      })),
+  ];
 
   const creations = await publishedCreations();
   const creationRoutes: MetadataRoute.Sitemap = creations.flatMap((creation) => {

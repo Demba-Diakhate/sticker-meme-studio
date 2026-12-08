@@ -18,6 +18,7 @@ type BottomSheetProps = {
   onSnapChange?: (snap: 'peek' | 'full') => void;
   children: ReactNode;
   className?: string;
+  dataTestId?: string;
 };
 
 type DragState = {
@@ -39,6 +40,7 @@ export function BottomSheet({
   onSnapChange,
   children,
   className,
+  dataTestId,
 }: BottomSheetProps) {
   const titleId = `sheet-${title.replace(/\s+/g, '-').toLowerCase()}`;
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -58,7 +60,13 @@ export function BottomSheet({
       startTime: performance.now(),
       height: element.getBoundingClientRect().height,
     };
-    element.setPointerCapture(event.pointerId);
+    // La capture doit rester sur l'élément qui écoute le glissement
+    // (poignée ou en-tête), sinon les pointermove le contournent.
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture implicite du pointeur tactile : les mouvements suivent.
+    }
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -99,6 +107,7 @@ export function BottomSheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           ref={contentRef}
+          data-testid={dataTestId ?? 'bottom-sheet'}
           data-bottom-sheet="true"
           aria-modal="false"
           aria-labelledby={titleId}
@@ -115,6 +124,7 @@ export function BottomSheet({
         >
           <div
             aria-hidden="true"
+            data-testid="sheet-handle"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

@@ -20,7 +20,7 @@ import {
 import { EDITOR_LIMITS } from '@/lib/editor/constants.ts';
 import type { EditorMode } from '@/types/editor';
 
-export type DownloadKind = 'png' | 'jpeg' | 'webp' | 'whatsapp' | 'telegram';
+export type DownloadKind = 'png' | 'jpg' | 'webp' | 'sticker-whatsapp' | 'sticker-telegram';
 
 type Target = {
   format: 'png' | 'jpeg' | 'webp';
@@ -34,10 +34,18 @@ type Target = {
 
 const KINDS: ReadonlyArray<{ value: DownloadKind; label: string; hint: string }> = [
   { value: 'png', label: 'PNG', hint: messages['export.pngHint'] },
-  { value: 'jpeg', label: 'JPG', hint: messages['export.jpgHint'] },
+  { value: 'jpg', label: 'JPG', hint: messages['export.jpgHint'] },
   { value: 'webp', label: 'WebP', hint: messages['export.webpHint'] },
-  { value: 'whatsapp', label: messages['export.whatsapp'], hint: messages['export.whatsappHint'] },
-  { value: 'telegram', label: messages['export.telegram'], hint: messages['export.telegramHint'] },
+  {
+    value: 'sticker-whatsapp',
+    label: messages['export.whatsapp'],
+    hint: messages['export.whatsappHint'],
+  },
+  {
+    value: 'sticker-telegram',
+    label: messages['export.telegram'],
+    hint: messages['export.telegramHint'],
+  },
 ];
 
 const SCALES = [
@@ -69,7 +77,7 @@ export function DownloadMenu({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const [kind, setKind] = useState<DownloadKind>(mode === 'sticker' ? 'whatsapp' : 'png');
+  const [kind, setKind] = useState<DownloadKind>(mode === 'sticker' ? 'sticker-whatsapp' : 'png');
   const [scale, setScale] = useState('1');
   const [quality, setQuality] = useState(90);
   const [transparent, setTransparent] = useState(mode === 'sticker');
@@ -82,7 +90,7 @@ export function DownloadMenu({
   const target: Target = useMemo(() => {
     const width = canvasWidth;
     const height = canvasHeight;
-    if (kind === 'whatsapp') {
+    if (kind === 'sticker-whatsapp') {
       return {
         format: 'webp',
         width: 512,
@@ -93,7 +101,7 @@ export function DownloadMenu({
         sticker: true,
       };
     }
-    if (kind === 'telegram') {
+    if (kind === 'sticker-telegram') {
       const ratio = Math.min(1, 512 / Math.max(width, height));
       return {
         format: 'webp',
@@ -107,13 +115,14 @@ export function DownloadMenu({
     }
     const requested = Number(scale);
     const factor = Math.min(requested, EDITOR_LIMITS.maxDimension / Math.max(width, height));
+    const imageFormat: Target['format'] = kind === 'jpg' ? 'jpeg' : kind;
     return {
-      format: kind,
+      format: imageFormat,
       width: Math.max(1, Math.round(width * factor)),
       height: Math.max(1, Math.round(height * factor)),
-      transparent: kind === 'jpeg' ? false : transparent,
+      transparent: kind === 'jpg' ? false : transparent,
       limit: null,
-      extension: kind === 'jpeg' ? 'jpg' : kind,
+      extension: kind === 'jpg' ? 'jpg' : kind,
       sticker: false,
     };
   }, [canvasHeight, canvasWidth, kind, scale, transparent]);
@@ -213,9 +222,11 @@ export function DownloadMenu({
     <AdaptiveOverlay
       open={open}
       onOpenChange={onOpenChange}
+      contentTestId="download-popover"
       trigger={
         <button
           type="button"
+          data-testid="download-button"
           aria-label={messages['export.title']}
           title={messages['export.title']}
           className={
@@ -238,12 +249,25 @@ export function DownloadMenu({
         <p className="hidden text-lg font-semibold text-ink md:block">
           {messages['export.title']}
         </p>
-        <Select
-          label={messages['export.fileType']}
-          value={kind}
-          onValueChange={(value) => setKind(value as DownloadKind)}
-          options={KINDS.map((item) => ({ value: item.value, label: item.label }))}
-        />
+        <div className="space-y-2">
+          <label htmlFor="export-format-select" className="block text-sm font-medium text-ink">
+            {messages['export.fileType']}
+          </label>
+          <select
+            id="export-format-select"
+            data-testid="export-format-select"
+            aria-label={messages['export.fileType']}
+            value={kind}
+            onChange={(event) => setKind(event.target.value as DownloadKind)}
+            className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-focus/30"
+          >
+            {KINDS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
         <p className="text-xs text-muted">{hint}</p>
 
         {target.sticker ? null : (
@@ -267,7 +291,7 @@ export function DownloadMenu({
           />
         )}
 
-        {kind === 'jpeg' ? null : (
+        {kind === 'jpg' ? null : (
           <Switch
             label={messages['export.transparent']}
             checked={target.transparent}
@@ -310,7 +334,7 @@ export function DownloadMenu({
         />
 
         <div className="flex flex-col gap-2">
-          <Button className="h-11" onClick={() => void download()} disabled={!ready}>
+          <Button data-testid="export-submit" className="h-11" onClick={() => void download()} disabled={!ready}>
             <Check aria-hidden="true" className="h-4 w-4" />
             {messages['export.start']}
           </Button>

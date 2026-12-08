@@ -25,6 +25,7 @@ export function PanelSearch({
   return (
     <Field
       label={label}
+      data-testid="panel-search"
       name={`panel-search-${label}`}
       value={value}
       icon={<Search aria-hidden="true" className="h-4 w-4" />}

@@ -13,6 +13,7 @@ type PopoverProps = {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   className?: string;
+  contentTestId?: string;
 };
 
 export function Popover({
@@ -24,12 +25,14 @@ export function Popover({
   side = 'bottom',
   align = 'start',
   className,
+  contentTestId,
 }: PopoverProps) {
   return (
     <PopoverPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          data-testid={contentTestId}
           side={side}
           align={align}
           sideOffset={8}

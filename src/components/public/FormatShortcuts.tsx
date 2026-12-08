@@ -93,6 +93,7 @@ export function FormatShortcuts() {
             {id === 'custom' ? (
               <button
                 type="button"
+                data-testid={`home-format-${id}`}
                 onClick={() => setCustomOpen(true)}
                 className="flex w-full flex-col items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
@@ -106,6 +107,7 @@ export function FormatShortcuts() {
             ) : (
               <Link
                 href={`/editeur?format=${id}`}
+                data-testid={`home-format-${id}`}
                 className="flex w-full flex-col items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span

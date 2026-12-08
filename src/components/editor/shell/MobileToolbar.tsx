@@ -43,12 +43,14 @@ type TileProps = {
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  testId?: string;
 };
 
-function ToolTile({ label, icon: Icon, onClick, active, disabled }: TileProps) {
+function ToolTile({ label, icon: Icon, onClick, active, disabled, testId }: TileProps) {
   return (
     <button
       type="button"
+      data-testid={testId}
       aria-label={label}
       title={label}
       aria-pressed={active}
@@ -112,31 +114,55 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
         icon: isLocked ? Unlock : Lock,
         onClick: () => editor.toggleLockSelected(),
         active: isLocked,
+        testId: 'mobile-tool-lock',
       },
       {
         label: messages['common.duplicate'],
         icon: Copy,
         onClick: () => void editor.duplicateSelected(),
+        testId: 'mobile-tool-duplicate',
       },
       {
         label: messages['common.delete'],
         icon: Trash2,
         onClick: () => editor.deleteSelected(),
+        testId: 'mobile-tool-delete',
       },
     ];
 
     if (kind === 'text') {
       return [
-        { label: messages['mobile.editText'], icon: Type, onClick: () => editor.editSelectedText() },
-        { label: messages['context.font'], icon: Type, onClick: () => openSetting('font') },
-        { label: messages['context.fontSize'], icon: SlidersHorizontal, onClick: () => openSetting('font-size') },
-        { label: messages['context.color'], icon: Palette, onClick: () => openSetting('color') },
+        {
+          label: messages['mobile.editText'],
+          icon: Type,
+          onClick: () => editor.editSelectedText(),
+          testId: 'mobile-tool-edit',
+        },
+        {
+          label: messages['context.font'],
+          icon: Type,
+          onClick: () => openSetting('font'),
+          testId: 'mobile-tool-font',
+        },
+        {
+          label: messages['context.fontSize'],
+          icon: SlidersHorizontal,
+          onClick: () => openSetting('font-size'),
+          testId: 'mobile-tool-size',
+        },
+        {
+          label: messages['context.color'],
+          icon: Palette,
+          onClick: () => openSetting('color'),
+          testId: 'mobile-tool-color',
+        },
         {
           label: messages['context.bold'],
           icon: Bold,
           onClick: () =>
             editor.updateSelected({ fontWeight: snapshot.selectedFontWeight === 'bold' ? 'normal' : 'bold' }),
           active: snapshot.selectedFontWeight === 'bold',
+          testId: 'mobile-tool-style',
         },
         {
           label: messages['context.italic'],
@@ -157,11 +183,36 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
           onClick: () => editor.updateSelected({ linethrough: !snapshot.selectedLinethrough }),
           active: snapshot.selectedLinethrough,
         },
-        { label: messages['context.align'], icon: AlignCenter, onClick: () => openSetting('align') },
-        { label: messages['context.spacing'], icon: SlidersHorizontal, onClick: () => openSetting('spacing') },
-        { label: messages['context.effects'], icon: Sparkles, onClick: () => openSetting('effects') },
-        { label: messages['context.position'], icon: Settings2, onClick: () => openSetting('position') },
-        { label: messages['context.opacity'], icon: Droplet, onClick: () => openSetting('opacity') },
+        {
+          label: messages['context.align'],
+          icon: AlignCenter,
+          onClick: () => openSetting('align'),
+          testId: 'mobile-tool-align',
+        },
+        {
+          label: messages['context.spacing'],
+          icon: SlidersHorizontal,
+          onClick: () => openSetting('spacing'),
+          testId: 'mobile-tool-spacing',
+        },
+        {
+          label: messages['context.effects'],
+          icon: Sparkles,
+          onClick: () => openSetting('effects'),
+          testId: 'mobile-tool-effects',
+        },
+        {
+          label: messages['context.position'],
+          icon: Settings2,
+          onClick: () => openSetting('position'),
+          testId: 'mobile-tool-position',
+        },
+        {
+          label: messages['context.opacity'],
+          icon: Droplet,
+          onClick: () => openSetting('opacity'),
+          testId: 'mobile-tool-transparency',
+        },
         ...common,
       ];
     }
@@ -216,6 +267,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
   if (state === 'C') {
     return (
       <div
+        data-testid="text-edit-bar"
         data-mobile-toolbar
         data-text-edit-bar
         aria-label={messages['mobile.textEditing']}
@@ -289,6 +341,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
 
   return (
     <div
+      data-testid="mobile-toolbar"
       data-mobile-toolbar
       aria-label={messages['mobile.textEditing']}
       className="fixed inset-x-0 bottom-0 z-[var(--z-sheet)] h-[var(--toolbar-mobile-h)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-e2 md:hidden"
@@ -298,6 +351,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
           NAV_TOOLS.map(({ kind: toolKind, label, icon }) => (
             <ToolTile
               key={toolKind}
+              testId={`mobile-tool-${toolKind}`}
               label={label}
               icon={icon}
               onClick={() => onOpenTool(toolKind)}
@@ -308,6 +362,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
           <>
             <IconButton
               label={messages['mobile.closeSelection']}
+              data-testid="mobile-tool-close-selection"
               onClick={() => {
                 editor.clearSelection();
                 onOpenTool('');
@@ -324,6 +379,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
                 onClick={tool.onClick}
                 active={tool.active}
                 disabled={tool.disabled}
+                testId={tool.testId}
               />
             ))}
           </>

@@ -16,6 +16,7 @@ type AdaptiveOverlayProps = {
   className?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  contentTestId?: string;
 };
 
 /**
@@ -42,6 +43,7 @@ function Overlay({
   className,
   open: controlledOpen,
   onOpenChange,
+  contentTestId,
 }: AdaptiveOverlayProps & { mode: EditorLayoutMode }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -58,6 +60,7 @@ function Overlay({
         snap={snap}
         variant="settings"
         className={className}
+        dataTestId={contentTestId}
       >
         {children}
       </BottomSheet>
@@ -72,6 +75,7 @@ function Overlay({
       side={side}
       align={align}
       className={className}
+      contentTestId={contentTestId}
     >
       {children}
     </Popover>

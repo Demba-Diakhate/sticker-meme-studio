@@ -6,8 +6,7 @@ import { TemplateCard } from '@/components/library/TemplateCard';
 import { FaqAccordion } from '@/components/public/FaqAccordion';
 import { FormatShortcuts } from '@/components/public/FormatShortcuts';
 import { messages, type MessageKey } from '@/config/messages.fr.ts';
-import { listTemplatePage } from '@/features/library/service';
-import type { TemplateItem } from '@/features/library/types';
+import { listContentTemplates } from '@/features/library/content-templates';
 import { getServerAuth } from '@/features/projects/server-auth';
 import { listProjects } from '@/features/projects/service';
 import { buildThumbnailPath } from '@/features/projects/validation';
@@ -116,21 +115,14 @@ async function RecentProjects() {
   );
 }
 
-async function HomeTemplates({ type }: { type: 'meme' | 'sticker' }) {
-  let templates: TemplateItem[];
-  try {
-    const page = await listTemplatePage({
-      type,
-      category: null,
-      q: null,
-      sort: 'recent',
-      page: 1,
-      pageSize: 12,
-    });
-    templates = page.items;
-  } catch {
-    templates = [];
-  }
+/** Catalogue statique : cartes rendues dans le HTML initial de l'accueil. */
+function HomeTemplates({ type }: { type: 'meme' | 'sticker' }) {
+  const templates = listContentTemplates({
+    type,
+    category: null,
+    q: null,
+    sort: 'recent',
+  });
 
   if (templates.length === 0) {
     return (
@@ -209,6 +201,7 @@ export default function HomePage() {
           </p>
 
           <form
+            data-testid="home-search"
             action="/modeles"
             method="get"
             role="search"
@@ -251,11 +244,7 @@ export default function HomePage() {
             title={messages['home.templates.title']}
             href="/modeles"
           />
-          <Suspense
-            fallback={<p className="text-sm text-muted">{messages['library.loading']}</p>}
-          >
-            <HomeTemplates type="meme" />
-          </Suspense>
+          <HomeTemplates type="meme" />
         </section>
 
         <section className="space-y-4" aria-labelledby="home-stickers-title">
@@ -265,11 +254,7 @@ export default function HomePage() {
             description={messages['home.stickers.subtitle']}
             href="/modeles?type=sticker"
           />
-          <Suspense
-            fallback={<p className="text-sm text-muted">{messages['library.loading']}</p>}
-          >
-            <HomeTemplates type="sticker" />
-          </Suspense>
+          <HomeTemplates type="sticker" />
         </section>
 
         <section className="space-y-4" aria-labelledby="home-how-title">

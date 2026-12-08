@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { EmptyState } from './EmptyState';
 import { TemplateCard } from './TemplateCard';
 import { message, messages } from '@/config/messages.fr.ts';
-import { listCategories, listTemplatePage } from '@/features/library/service';
+import {
+  CONTENT_CATEGORIES,
+  listContentTemplates,
+} from '@/features/library/content-templates';
 import type { CategoryItem, TemplatePage } from '@/features/library/types';
 import {
   buildTemplateQuery,
@@ -52,25 +55,27 @@ export async function TemplateGallery({
         pageSize: 36,
       };
 
-  let categories: CategoryItem[] = [];
-  let page: TemplatePage = {
-    items: [],
-    total: 0,
+  // Catalogue statique (content/templates.json) : cartes rendues côté
+  // serveur dans le HTML initial, recherche/filtres/tri/pagination sur la
+  // même liste, sans appel réseau ni chargement côté navigateur.
+  const categories: CategoryItem[] = [...CONTENT_CATEGORIES];
+  const filtered = listContentTemplates({
+    type: query.type,
+    category: query.category,
+    q: query.q,
+    sort: query.sort,
+  });
+  const total = filtered.length;
+  const from = (query.page - 1) * query.pageSize;
+  const page: TemplatePage = {
+    items: filtered.slice(from, from + query.pageSize),
+    total,
     page: query.page,
     pageSize: query.pageSize,
-    totalPages: 0,
-    hasMore: false,
+    totalPages: Math.ceil(total / query.pageSize),
+    hasMore: from + query.pageSize < total,
   };
-  let loadError = false;
-  try {
-    [categories, page] = await Promise.all([
-      listCategories(),
-      listTemplatePage(query),
-    ]);
-  } catch {
-    loadError = true;
-    page = { items: [], total: 0, page: query.page, pageSize: query.pageSize, totalPages: 0, hasMore: false };
-  }
+  const loadError = false;
 
   const current = {
     q: query.q,
@@ -151,9 +156,9 @@ export async function TemplateGallery({
       </p>
 
       {page.items.length > 0 ? (
-        <ul className="columns-2 gap-2 sm:columns-3 sm:gap-4 lg:columns-4 2xl:columns-5">
+        <ul className="grid grid-cols-2 items-start gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4 wide:grid-cols-5">
           {page.items.map((template) => (
-            <li key={template.id} className="mb-2 break-inside-avoid sm:mb-4">
+            <li key={template.id} className="min-w-0">
               <TemplateCard template={template} />
             </li>
           ))}

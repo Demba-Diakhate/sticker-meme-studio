@@ -223,7 +223,7 @@ pas encore exécutés sur l'hébergé : ils restent à ajouter à la checklist d
 - Conserver les migrations versionnées comme source de vérité du schéma ; ne pas
   appliquer de changement manuel non versionné.
 
-## 10. État d’avancement hébergé (2026-11-29)
+## 10. État d’avancement hébergé (2026-11-29, mis à jour le 2026-12-03)
 
 Résultats réellement observés, à ne pas confondre avec le seul contrôle encore
 ouvert (dépassement du seuil WAF, §8).
@@ -249,4 +249,5 @@ ouvert (dépassement du seuil WAF, §8).
 | E2E hébergés (production) | `npm run e2e` **31/31 réussis** à deux reprises contre `https://sticker-meme-studio-demba-diakhates-projects.vercel.app` avant la refonte, avec les variables Supabase hébergées (11 flux, 5 sécurité/API, 15 smoke). Fixtures supprimées : `auth.users = 1`, aucun profil `E2E %`, `0` création et `0` projet. |
 | E2E production après refonte | `npm run e2e` **31/31 réussis** contre `https://sticker-meme-studio.vercel.app` après promotion de `dpl_8fwc5xixF7MCTYmxWNkqHq2MgzV7` (11 flux, 5 sécurité/API, 15 smoke), avec les variables Supabase hébergées. |
 | Promotion UI-6 — validation | Le build promu le 2026-12-01 est exactement celui validé **31/31** sur la Preview `dpl_3D4bfZBP1iR56KTmyGtjQHPLjqx4` (voir ligne Preview UI-6). Les E2E n'ont **pas** pu être rejoués intégralement sur l'alias de production : le réseau vers Vercel était très instable depuis la machine de test (TTFB observé entre 0,5 s et 22 s sur la même URL, `page.goto` en timeout jusqu'à 120 s). Plusieurs tentatives partielles ont réussi (scénario de flux 1, scénario d'accessibilité de base isolé) mais la suite complète reste **non rejouée** sur la production. Aucun `pageerror` applicatif ni régression fonctionnelle observée ; les sondes HTTP de l'alias sont vertes et le nettoyage des fixtures est vérifié (`auth.users = 1`, `0` profil E2E, `0` création, `0` projet, `0` signalement). À rejouer quand la connectivité sera stable. |
+| Itération 5 — merge et production (2026-12-03) | La PR #1 `dev → main` a été mergée (`main` = `e20d541`, merge commit du 2026-12-03 01:02 UTC), déclenchant le build de production Vercel `dpl_B5phNPgjcVGb34HcfXnZD56wb9XR` (`sticker-meme-studio-4jp7zvyax-...`, `Ready` en 35 s). Les deux alias `sticker-meme-studio.vercel.app` et `sticker-meme-studio-demba-diakhates-projects.vercel.app` pointent vers cette deployment. L'itération 5 avait été validée E2E **71/71** contre un build de production local (`next start`), budgets 16,5 ms et 1 044–1 180 ms. Contrôles HTTP rejoués sur l'alias : `/` et `/modeles` en `200`, `/login` en `200`, `/editeur` en `307`, `/modeles/slug-inexistant-xyz` en `404`. Les E2E distants n'ont pas été rejoués sur l'alias après ce merge. |
 | Sonde 404 production | `/share/[id]` publié : `200` avec le contenu attendu ; après masquage : `404`, `cache-control: no-store`, page « Page introuvable ». La sonde supprime sa propre fixture. |
