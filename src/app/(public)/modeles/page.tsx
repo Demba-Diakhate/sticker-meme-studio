@@ -10,7 +10,7 @@ export const metadata = {
 
 function GallerySkeleton() {
   return (
-    <div className="columns-2 gap-2 sm:columns-3 sm:gap-4 lg:columns-4 2xl:columns-5">
+    <div className="columns-2 gap-2 md:columns-3 md:gap-4 min-[1024px]:columns-4 min-[1440px]:columns-5">
       {Array.from({ length: 12 }, (_, index) => (
         <div
           key={index}

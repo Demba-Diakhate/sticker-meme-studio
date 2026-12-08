@@ -63,6 +63,8 @@ export function useCanvasGestures(
     const pointers = new Map<number, PointerState>();
     let longPressTimer: number | null = null;
     let lastTap = 0;
+    let lastObjectTap = 0;
+    let suppressCompatMouse = false;
     let pinch: {
       distance: number;
       zoom: number;
@@ -127,6 +129,9 @@ export function useCanvasGestures(
     function onPointerDown(event: PointerEvent) {
       if (event.pointerType !== 'touch') return;
       const target = editorRef.current.hitTest(event.clientX, event.clientY);
+      // Un appui tactile sur un objet ne doit pas produire de clic de
+      // compatibilité souris après coup (il fermerait une feuille ouverte).
+      if (target) event.preventDefault();
       pointers.set(event.pointerId, {
         x: event.clientX,
         y: event.clientY,
@@ -147,6 +152,7 @@ export function useCanvasGestures(
       if (pointers.size > 2 || !target) return;
       longPressTimer = window.setTimeout(() => {
         if (navigator.vibrate) navigator.vibrate(20);
+        suppressCompatMouse = true;
         callbacksRef.current.onLongPress?.(event.clientX, event.clientY);
         const pointer = pointers.get(event.pointerId);
         if (pointer) pointer.moved = true;
@@ -202,8 +208,18 @@ export function useCanvasGestures(
       if (!pointer) return;
       if (pointers.size < 2) pinch = null;
 
-      if (pointer.moved || pointer.target) return;
+      if (pointer.moved) return;
       const now = performance.now();
+      if (pointer.target) {
+        // Double toucher sur un objet texte : édition directe (§16.6).
+        if (now - lastObjectTap < DOUBLE_TAP_DELAY) {
+          lastObjectTap = 0;
+          editorRef.current.editSelectedText();
+        } else {
+          lastObjectTap = now;
+        }
+        return;
+      }
       const isDoubleTap = now - lastTap < DOUBLE_TAP_DELAY;
       if (isDoubleTap) {
         callbacksRef.current.onDoubleTapEmpty?.(event.clientX, event.clientY);
@@ -218,11 +234,29 @@ export function useCanvasGestures(
       event.preventDefault();
     }
 
+    function onTouchEnd(event: TouchEvent) {
+      if (!suppressCompatMouse) return;
+      suppressCompatMouse = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    // Après un appui long, le relâchement ne doit pas atteindre le canvas :
+    // Fabric passerait en édition de texte (et la feuille se fermerait).
+    function onPointerUpCapture(event: PointerEvent) {
+      if (!suppressCompatMouse) return;
+      pointers.delete(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
     stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerup', onPointerUp);
     stage.addEventListener('pointercancel', onPointerUp);
     stage.addEventListener('contextmenu', onContextMenu);
+    stage.addEventListener('touchend', onTouchEnd, { passive: false, capture: true });
+    stage.addEventListener('pointerup', onPointerUpCapture, true);
     return () => {
       clearLongPress();
       stage.removeEventListener('pointerdown', onPointerDown);
@@ -230,6 +264,8 @@ export function useCanvasGestures(
       stage.removeEventListener('pointerup', onPointerUp);
       stage.removeEventListener('pointercancel', onPointerUp);
       stage.removeEventListener('contextmenu', onContextMenu);
+      stage.removeEventListener('touchend', onTouchEnd, { capture: true });
+      stage.removeEventListener('pointerup', onPointerUpCapture, true);
     };
   }, [stageRef]);
 }

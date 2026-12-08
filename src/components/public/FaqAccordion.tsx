@@ -25,6 +25,7 @@ export function FaqAccordion() {
             <h3>
               <button
                 type="button"
+                data-testid="faq-item"
                 aria-expanded={expanded}
                 aria-controls={`faq-answer-${index}`}
                 onClick={() => setOpen(expanded ? null : index)}

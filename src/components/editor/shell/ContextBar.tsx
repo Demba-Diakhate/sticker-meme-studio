@@ -21,7 +21,6 @@ import {
 import { ColorPopover } from './ColorPopover';
 import { IconButton } from '@/components/ui/IconButton';
 import { Popover } from '@/components/ui/Popover';
-import { Select } from '@/components/ui/Select';
 import { Slider } from '@/components/ui/Slider';
 import { Switch } from '@/components/ui/Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
@@ -52,15 +51,17 @@ function ToolButton({
   label,
   pressed,
   onClick,
+  testId,
   children,
 }: {
   label: string;
   pressed?: boolean;
   onClick: () => void;
+  testId?: string;
   children: ReactNode;
 }) {
   return (
-    <IconButton label={label} aria-pressed={pressed} onClick={onClick} className="h-9 w-9">
+    <IconButton label={label} data-testid={testId} aria-pressed={pressed} onClick={onClick} className="h-9 w-9">
       {children}
     </IconButton>
   );
@@ -104,6 +105,7 @@ function OpacityControl({ editor }: { editor: EditorApi }) {
       trigger={
         <button
           type="button"
+          data-testid="ctx-transparency"
           className="inline-flex h-9 shrink-0 items-center rounded-md px-2 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           {messages['context.opacity']}
@@ -136,6 +138,7 @@ function PositionControl({
       trigger={
         <button
           type="button"
+          data-testid="ctx-position"
           className="inline-flex h-9 shrink-0 items-center rounded-md px-2 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           {messages['context.position']}
@@ -223,6 +226,7 @@ function SpacingControl({ editor }: { editor: EditorApi }) {
       trigger={
         <button
           type="button"
+          data-testid="ctx-spacing"
           className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -274,6 +278,7 @@ function EffectsControl({ editor }: { editor: EditorApi }) {
       trigger={
         <button
           type="button"
+          data-testid="ctx-effects"
           className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-ink hover:bg-surface-hover"
         >
           <Palette aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -359,9 +364,10 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
 
   return (
     <div
+      data-testid="context-bar"
       aria-label="Barre contextuelle"
       className={cn(
-        'flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-3 [scrollbar-width:none]',
+        'flex h-[var(--contextbar-h,48px)] shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-3 [scrollbar-width:none]',
         snapshot.isTransforming && 'pointer-events-none opacity-70'
       )}
     >
@@ -383,16 +389,43 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
 
       {isText ? (
         <div className="flex items-center gap-1">
-          <Select
-            label={messages['context.font']}
-            value={snapshot.selectedFontFamily}
-            options={FONT_OPTIONS}
-            onValueChange={(value) => editor.updateSelected({ fontFamily: value })}
-            className="h-9 w-40"
-          />
+          <Popover
+            contentTestId="font-picker"
+            trigger={
+              <button
+                type="button"
+                data-testid="ctx-font"
+                aria-label={messages['context.font']}
+                title={messages['context.font']}
+                className="inline-flex h-9 w-40 shrink-0 items-center justify-between gap-2 rounded-md border border-line px-2 text-sm text-ink hover:bg-surface-hover"
+              >
+                <span className="min-w-0 truncate">{snapshot.selectedFontFamily}</span>
+                <span aria-hidden="true" className="text-muted">▾</span>
+              </button>
+            }
+          >
+            <div className="max-h-[320px] overflow-y-auto" role="listbox" aria-label={messages['context.font']}>
+              {FONT_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={option.value === snapshot.selectedFontFamily}
+                  data-testid="font-row"
+                  data-font={option.value}
+                  onClick={() => editor.updateSelected({ fontFamily: option.value })}
+                  style={{ fontFamily: option.value }}
+                  className="flex min-h-11 w-full items-center rounded-md px-2 text-left text-base text-ink hover:bg-surface-hover"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </Popover>
           <div className="flex h-9 items-center rounded-md border border-line-strong">
             <button
               type="button"
+              data-testid="ctx-size-minus"
               aria-label={`${messages['context.fontSize']} −`}
               onClick={() =>
                 editor.updateSelected({ fontSize: stepFontSize(snapshot.selectedFontSize, -1) })
@@ -402,8 +435,12 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
               <Minus aria-hidden="true" className="size-4" strokeWidth={1.75} />
             </button>
             <input
+              data-testid="ctx-size-input"
               aria-label={messages['context.fontSize']}
               type="number"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
               min={6}
               max={800}
               value={Math.round(snapshot.selectedFontSize)}
@@ -415,6 +452,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             />
             <button
               type="button"
+              data-testid="ctx-size-plus"
               aria-label={`${messages['context.fontSize']} +`}
               onClick={() =>
                 editor.updateSelected({ fontSize: stepFontSize(snapshot.selectedFontSize, 1) })
@@ -431,6 +469,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             trigger={
               <button
                 type="button"
+                data-testid="ctx-color"
                 aria-label={messages['context.color']}
                 title={messages['context.color']}
                 className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md font-serif text-base font-bold text-ink hover:bg-surface-hover"
@@ -441,6 +480,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             }
           />
           <ToolButton
+            testId="ctx-bold"
             label={messages['context.bold']}
             pressed={snapshot.selectedFontWeight === 'bold'}
             onClick={() =>
@@ -452,6 +492,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             <Bold aria-hidden="true" className="size-4" strokeWidth={2} />
           </ToolButton>
           <ToolButton
+            testId="ctx-italic"
             label={messages['context.italic']}
             pressed={snapshot.selectedFontStyle === 'italic'}
             onClick={() =>
@@ -463,6 +504,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             <Italic aria-hidden="true" className="size-4" strokeWidth={2} />
           </ToolButton>
           <ToolButton
+            testId="ctx-underline"
             label={messages['context.underline']}
             pressed={snapshot.selectedUnderline}
             onClick={() => editor.updateSelected({ underline: !snapshot.selectedUnderline })}
@@ -470,6 +512,7 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             <Underline aria-hidden="true" className="size-4" strokeWidth={2} />
           </ToolButton>
           <ToolButton
+            testId="ctx-strike"
             label={messages['context.strikethrough']}
             pressed={snapshot.selectedLinethrough}
             onClick={() => editor.updateSelected({ linethrough: !snapshot.selectedLinethrough })}
@@ -477,6 +520,23 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
             <Strikethrough aria-hidden="true" className="size-4" strokeWidth={2} />
           </ToolButton>
           <ToolButton
+            testId="ctx-case"
+            label={messages['context.case']}
+            onClick={() => {
+              const current = snapshot.selectedText;
+              let next = current.toUpperCase();
+              if (current === next && /[A-ZÀ-ÖØ-Þ]/.test(current)) {
+                next = current.toLowerCase();
+              } else if (current === current.toLowerCase() && /[a-zà-öø-ÿ]/.test(current)) {
+                next = current.charAt(0).toUpperCase() + current.slice(1);
+              }
+              editor.updateSelected({ text: next });
+            }}
+          >
+            <span aria-hidden="true" className="text-xs font-bold leading-none">Aa</span>
+          </ToolButton>
+          <ToolButton
+            testId="ctx-align"
             label={messages['context.align']}
             onClick={() => {
               const order = ['left', 'center', 'right'] as const;

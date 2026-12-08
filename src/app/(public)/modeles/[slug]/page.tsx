@@ -27,12 +27,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (!template) notFound();
 
+  const descriptionBase =
+    template.description?.trim() ||
+    `Personnalisez le modèle « ${template.title} » dans l’éditeur, ajoutez votre texte et téléchargez votre création.`;
+  const description = `${descriptionBase} — ${template.title}`.slice(0, 155);
+  const title = template.title.length > 60 ? `${template.title.slice(0, 57)}…` : template.title;
+
   return {
-    title: template.title,
-    description: template.description ?? messages['gallery.subtitle'],
+    title: { absolute: title },
+    description,
     openGraph: {
-      title: template.title,
-      description: template.description ?? messages['gallery.subtitle'],
+      title,
+      description,
       images: template.thumbnailUrl ? [template.thumbnailUrl] : [],
     },
   };
@@ -157,7 +163,10 @@ export default async function TemplateDetailPage({ params }: Props) {
           </section>
         </section>
 
-        <section className="hidden space-y-4 lg:block lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start">
+        <section className="space-y-4 lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start">
+          <TemplateDetailActions slug={template.slug} />
+
+          <div className="hidden space-y-4 lg:block">
           <div className="flex flex-wrap items-center gap-2">
             {template.categorySlug ? (
               <Link
@@ -173,8 +182,6 @@ export default async function TemplateDetailPage({ params }: Props) {
                 : messages['gallery.type.sticker']}
             </span>
           </div>
-
-          <TemplateDetailActions slug={template.slug} />
 
           <p className="text-md text-muted">
             {template.description ?? messages['detail.noDescription']}
@@ -205,6 +212,7 @@ export default async function TemplateDetailPage({ params }: Props) {
           >
             {messages['report.link']}
           </Link>
+          </div>
         </section>
       </div>
 

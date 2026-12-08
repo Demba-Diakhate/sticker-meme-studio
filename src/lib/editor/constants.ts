@@ -85,6 +85,7 @@ export const ALLOWED_OBJECT_TYPES = [
   'FabricImage',
   'Image',
   'Path',
+  'Group',
 ] as const;
 
 /**
@@ -92,6 +93,7 @@ export const ALLOWED_OBJECT_TYPES = [
  * survive à une sauvegarde ou à une annulation. Fabric ne les sérialise pas par défaut.
  */
 export const SERIALIZED_EXTRA_PROPERTIES = [
+  'editorId',
   'selectable',
   'evented',
   'lockMovementX',
@@ -177,6 +179,8 @@ export const ALLOWED_OBJECT_PROPERTIES = [
   'lockScalingX',
   'lockScalingY',
   'lockRotation',
+  'objects',
+  'editorId',
 ] as const;
 
 export const EMOJI_CHOICES = ['😀', '😂', '🥳', '😎', '🤯', '🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉'] as const;
@@ -235,7 +239,7 @@ export const MEME_TEXT_STYLES: readonly StyledTextPreset[] = [
   {
     id: 'classic',
     label: messages['text.style.classic'],
-    fontFamily: 'Impact',
+    fontFamily: 'Anton',
     fontSize: 96,
     fill: '#FFFFFF',
     stroke: '#000000',
@@ -357,18 +361,30 @@ export const FONT_SIZE_STEPS = [
 ] as const;
 
 /**
- * Polices système sûres et réellement disponibles : aucun fichier de police
- * non licencié n'est embarqué. L'auto-hébergement OFL est arbitré au lot UI-3.
+ * Familles proposées dans le sélecteur de police (UI_SPEC.md §12.2).
+ * Les noms sont ceux de la spécification ; à défaut de police embarquée,
+ * le navigateur retombe sur une police locale du même style.
  */
 export const SELECTION_FONT_FAMILIES = [
-  'Arial',
-  'Impact',
-  'Georgia',
-  'Trebuchet MS',
-  'Verdana',
-  'Times New Roman',
-  'Courier New',
-  'Comic Sans MS',
+  'Anton',
+  'Bebas Neue',
+  'Oswald',
+  'Bangers',
+  'Luckiest Guy',
+  'Permanent Marker',
+  'Pacifico',
+  'Lobster',
+  'Inter',
+  'Poppins',
+  'Montserrat',
+  'Roboto Condensed',
+  'Nunito',
+  'Caveat',
+  'Patrick Hand',
+  'Shadows Into Light',
+  'Playfair Display',
+  'DM Serif Display',
+  'Space Mono',
 ] as const;
 
 /** Palette exacte de la spec, lignées dans l'ordre (UI_SPEC.md §12.1). */

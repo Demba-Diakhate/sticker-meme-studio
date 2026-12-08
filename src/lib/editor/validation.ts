@@ -70,10 +70,10 @@ export function validateImageFile(file: {
   size: number;
 }): ValidationResult<void> {
   if (!allowedMime.has(file.type)) {
-    return fail('Format refusé : utilisez un PNG, un WEBP ou un JPEG.');
+    return fail('Ce fichier n’est pas une image valide (PNG, JPG ou WebP).');
   }
   if (file.size <= 0 || file.size > EDITOR_LIMITS.maxImageBytes) {
-    return fail('Fichier trop volumineux (8 Mo maximum).');
+    return fail('Fichier trop lourd (8 Mo maximum).');
   }
   if (file.name.length > 200 || file.name.includes('\u0000')) {
     return fail('Nom de fichier invalide.');
@@ -301,6 +301,14 @@ export function validateCanvasDocument(value: unknown): ValidationResult<EditorD
       if (property !== undefined && (typeof property !== 'number' || !Number.isFinite(property))) {
         return fail(`Propriété « ${key} » invalide dans l’objet ${index + 1}.`);
       }
+    }
+    if (
+      rawObject.editorId !== undefined &&
+      (typeof rawObject.editorId !== 'string' ||
+        rawObject.editorId.length > 64 ||
+        !/^[A-Za-z0-9-]+$/.test(rawObject.editorId))
+    ) {
+      return fail(`Identifiant invalide dans l’objet ${index + 1}.`);
     }
     if (rawObject.textAlign !== undefined) {
       const align = validateTextAlign(String(rawObject.textAlign));

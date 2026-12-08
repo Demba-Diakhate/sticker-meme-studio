@@ -19,6 +19,7 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & {
   hint?: string;
   icon?: ReactNode;
   clearable?: boolean;
+  'data-testid'?: string;
 };
 
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(

@@ -88,6 +88,8 @@ const RAIL_ITEMS: RailItem[] = [
   },
 ];
 
+const ZOOM_PERCENT_STEPS = [10, 25, 50, 75, 100, 125, 150, 200, 300, 400, 800] as const;
+
 const SETTING_SHEETS = new Set([
   'font',
   'font-size',
@@ -157,8 +159,36 @@ export function EditorLayout({
   const { fitToViewport } = editor;
   const router = useRouter();
   const breakpoint = useBreakpoint();
-  const isMobile = breakpoint.mode === 'mobile';
-  const margin = breakpoint.mode === 'mobile' ? 16 : breakpoint.mode === 'tablet' ? 24 : 32;
+  // Dimensions par mode (UI_SPEC.md §3, §5, §16, §18) : le paysage compact
+  // (hauteur ≤ 500 px) prime sur la largeur, la tablette étroite superpose
+  // son panneau, le mobile utilise la barre d'outils du bas.
+  const layout = (() => {
+    const { width: w, height: h } = breakpoint;
+    if (w > h && h <= 500) {
+      return { mode: 'landscape' as const, header: 44, rail: 56, contextBar: 44, bottomBar: undefined, mobileToolbar: undefined, panel: undefined, margin: 16 };
+    }
+    if (w < 768) {
+      return { mode: 'mobile' as const, header: 48, rail: undefined, contextBar: undefined, bottomBar: undefined, mobileToolbar: 64, panel: undefined, margin: w >= 480 ? 24 : 16 };
+    }
+    if (w < 900) {
+      return { mode: 'tablet' as const, header: 52, rail: 64, contextBar: 48, bottomBar: 44, mobileToolbar: undefined, panel: undefined, margin: 24 };
+    }
+    if (w < 1024) {
+      return { mode: 'tablet' as const, header: 52, rail: 64, contextBar: 48, bottomBar: 44, mobileToolbar: undefined, panel: 300, margin: 24 };
+    }
+    if (w < 1280) {
+      return { mode: 'desktop' as const, header: 56, rail: 64, contextBar: 48, bottomBar: 44, mobileToolbar: undefined, panel: 320, margin: 32 };
+    }
+    return { mode: 'desktop' as const, header: 56, rail: 72, contextBar: 48, bottomBar: 44, mobileToolbar: undefined, panel: 360, margin: 32 };
+  })();
+  const isMobile = layout.mode === 'mobile';
+  const showRail = layout.rail !== undefined;
+  const showContext = layout.contextBar !== undefined;
+  const showBottom = layout.bottomBar !== undefined;
+  const panelOverlay =
+    layout.mode === 'landscape' || (layout.mode === 'tablet' && layout.panel === undefined);
+  const panelWidth = layout.panel ?? 300;
+  const margin = layout.margin;
 
   const [activeProjectId, setActiveProjectId] = useState<string | null>(initialProjectId);
   const [projectTitle, setProjectTitle] = useState(initialTitle ?? '');
@@ -290,6 +320,47 @@ export function EditorLayout({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // Pont de test de l'audit UI : actif uniquement quand le harnais demande
+  // explicitement un accès par localStorage.e2e === '1' (UI_AUDIT.md §1.2).
+  useEffect(() => {
+    let enabled = false;
+    try {
+      enabled = window.localStorage.getItem('e2e') === '1';
+    } catch {
+      enabled = false;
+    }
+    if (!enabled) return;
+    const testWindow = window as unknown as {
+      __EDITOR_TEST__?: {
+        getState: () => ReturnType<typeof editor.getTestState>;
+        addText: (text?: string) => string;
+        selectById: (id: string) => void;
+      };
+    };
+    testWindow.__EDITOR_TEST__ = {
+      getState: () => editor.getTestState(),
+      addText: (text) => editor.addText(text),
+      selectById: (id) => editor.selectById(id),
+    };
+    return () => {
+      delete testWindow.__EDITOR_TEST__;
+    };
+  }, [editor]);
+
+  // Ctrl+molette : zoom de la vue par paliers continus bornés 10–800 % (§9.2).
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const factor = Math.exp(-event.deltaY * 0.0015);
+      editor.zoomAroundPoint(editor.snapshot.zoom * factor, event.clientX, event.clientY);
+    };
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, [editor]);
+
   useCanvasGestures(stageRef, editor, {
     onEmptyTap: () => {
       editor.clearSelection();
@@ -333,6 +404,11 @@ export function EditorLayout({
           if (editor.snapshot.selectedCount > 0) void editor.duplicateSelected();
           return;
         }
+        if (key === 'g') {
+          if (event.shiftKey) editor.ungroupSelected();
+          else editor.groupSelected();
+          return;
+        }
         if (key === 'u') {
           if (inCanvas) editor.updateSelected({ underline: !editor.snapshot.selectedUnderline });
           return;
@@ -352,6 +428,12 @@ export function EditorLayout({
         editor.clearSelection();
         return;
       }
+      if (modifier && key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) void editor.redo();
+        else void editor.undo();
+        return;
+      }
       if (modifier && key === 'a') {
         event.preventDefault();
         editor.selectAll();
@@ -367,7 +449,26 @@ export function EditorLayout({
         editor.setZoom(1);
         return;
       }
-      if (inCanvas && event.key === 'Tab') {
+      if (modifier && (key === '=' || key === '+')) {
+        event.preventDefault();
+        const currentPercent = Math.round(editor.snapshot.zoom * 100);
+        const next = ZOOM_PERCENT_STEPS.find((step) => step > currentPercent) ?? 800;
+        editor.setZoom(next / 100);
+        return;
+      }
+      if (modifier && (key === '-' || key === '_')) {
+        event.preventDefault();
+        const currentPercent = Math.round(editor.snapshot.zoom * 100);
+        const previous = [...ZOOM_PERCENT_STEPS].reverse().find((step) => step < currentPercent) ?? 10;
+        editor.setZoom(previous / 100);
+        return;
+      }
+      // Tab ne cycle les objets que lorsque le canvas lui-même a le focus :
+      // depuis le corps de page, la traversal clavier normale reste active
+      // (parcours vers « Télécharger », UI_SPEC.md §27).
+      const canvasFocused =
+        target?.tagName === 'CANVAS' || Boolean(target?.closest('[data-testid="canvas-stage"]'));
+      if (canvasFocused && event.key === 'Tab') {
         event.preventDefault();
         editor.selectNext(event.shiftKey ? 'previous' : 'next');
         return;
@@ -385,6 +486,18 @@ export function EditorLayout({
           event.preventDefault();
           editor.nudgeSelected(delta[0], delta[1]);
         }
+        return;
+      }
+      if (inCanvas && (event.key === 'Delete' || event.key === 'Backspace')) {
+        if (editor.snapshot.selectedCount > 0) {
+          event.preventDefault();
+          editor.deleteSelected();
+        }
+        return;
+      }
+      if (inCanvas && key === 't' && !modifier && !event.altKey) {
+        event.preventDefault();
+        editor.addText();
         return;
       }
       if (inCanvas && event.key === 'Enter' && !target?.closest('button')) {
@@ -579,7 +692,17 @@ export function EditorLayout({
       className="editor-shell flex min-h-0 flex-1 flex-col"
       data-panel-collapsed={panelCollapsed}
       data-text-editing={editor.snapshot.textEditing}
-      style={{ '--keyboard-inset': `${effectiveKeyboardInset}px` } as CSSProperties}
+      style={
+        {
+          '--keyboard-inset': `${effectiveKeyboardInset}px`,
+          '--header-h': `${layout.header}px`,
+          '--rail-w': `${layout.rail ?? 0}px`,
+          '--panel-w': `${panelCollapsed ? 0 : panelWidth}px`,
+          '--contextbar-h': `${layout.contextBar ?? 48}px`,
+          '--bottombar-h': `${layout.bottomBar ?? 44}px`,
+          '--workspace-margin': `${margin}px`,
+        } as CSSProperties
+      }
     >
       <TopBar
         editor={editor}
@@ -611,8 +734,19 @@ export function EditorLayout({
         onMobileMenu={() => openSheet('file', 'peek')}
       />
 
-      <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[var(--rail-w)_var(--panel-w)_minmax(0,1fr)]">
+      <div
+        className="relative grid min-h-0 flex-1 overflow-hidden"
+        style={{
+          gridTemplateColumns: isMobile
+            ? 'minmax(0,1fr)'
+            : panelOverlay
+              ? `${layout.rail}px minmax(0,1fr)`
+              : `${layout.rail}px ${panelCollapsed ? 0 : panelWidth}px minmax(0,1fr)`,
+        }}
+      >
+        {showRail ? (
         <nav
+          data-testid="rail"
           data-editor-rail
           role="tablist"
           aria-label="Outils de l’éditeur"
@@ -628,7 +762,8 @@ export function EditorLayout({
             const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
             tabs[(next + tabs.length) % tabs.length]?.focus();
           }}
-          className="hidden w-[var(--rail-w)] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-2 [scrollbar-width:none] md:flex"
+          style={{ width: layout.rail }}
+          className="flex shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-line bg-surface py-2 [scrollbar-width:none]"
         >
           <span className="mb-2 text-2xs font-bold uppercase tracking-widest text-muted">Studio</span>
           {RAIL_ITEMS.map((item) => {
@@ -637,6 +772,7 @@ export function EditorLayout({
             return (
               <button
                 key={item.id}
+                data-testid={`rail-tab-${item.id}`}
                 type="button"
                 role="tab"
                 title={item.label}
@@ -644,8 +780,9 @@ export function EditorLayout({
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onClick={() => openRail(item)}
+                style={{ width: (layout.rail ?? 72) - 8 }}
                 className={cn(
-                  'flex min-h-16 w-[calc(var(--rail-w)-8px)] shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-gray-600 transition hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500',
+                  'flex min-h-16 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-semibold text-gray-600 transition hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500',
                   active && 'bg-primary-tint text-brand-700'
                 )}
               >
@@ -655,27 +792,43 @@ export function EditorLayout({
             );
           })}
         </nav>
+        ) : null}
 
+        {!isMobile ? (
         <aside
+          data-testid="side-panel"
           aria-label="Panneau de création"
-          className={cn(
-            'hidden min-w-0 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-[var(--dur-panel)] ease-brand md:flex md:w-[var(--panel-w)]'
-          )}
+          style={
+            panelOverlay
+              ? {
+                  position: 'absolute',
+                  left: layout.rail,
+                  top: 0,
+                  bottom: 0,
+                  width: panelCollapsed ? 0 : panelWidth,
+                  zIndex: 'var(--z-panel)',
+                }
+              : { width: panelCollapsed ? 0 : panelWidth }
+          }
+          className="flex min-w-0 flex-col overflow-hidden border-r border-line bg-surface shadow-e2 transition-[width] duration-[var(--dur-panel)] ease-brand"
         >
           <div className="min-h-0 min-w-[280px] flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-4">
-            <div id={`panel-${leftTab}`} className="min-w-0">
+            <div id={`panel-${leftTab}`} data-testid={`panel-${leftTab}`} className="min-w-0">
               {createPanel}
             </div>
           </div>
         </aside>
+        ) : null}
 
+        {showRail ? (
         <button
           type="button"
+          data-testid="panel-collapse-handle"
           aria-label={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
           title={panelCollapsed ? messages['top.expandPanel'] : messages['top.collapsePanel']}
           onClick={toggleCollapsed}
-          style={{ left: 'calc(var(--rail-w) + var(--panel-w) - 8px)' }}
-          className="absolute top-1/2 z-[var(--z-panel)] hidden h-[72px] w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover md:flex"
+          style={{ left: (layout.rail ?? 0) + (panelCollapsed ? 0 : panelWidth) - 8 }}
+          className="absolute top-1/2 z-[var(--z-panel)] flex h-[72px] w-4 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-line bg-surface text-muted hover:bg-surface-hover"
         >
           {panelCollapsed ? (
             <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
@@ -683,11 +836,12 @@ export function EditorLayout({
             <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
           )}
         </button>
+        ) : null}
 
         <section aria-label="Espace de travail" className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="hidden shrink-0 md:block">
+          {showContext ? (
             <ContextBar editor={editor} resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />} />
-          </div>
+          ) : null}
 
           {editor.snapshot.error ? (
             <p
@@ -699,7 +853,7 @@ export function EditorLayout({
           ) : null}
 
           {notice ? (
-            <p role="status" className="px-3 pt-2 text-xs text-muted">
+            <p role="status" data-testid="toast" className="px-3 pt-2 text-xs text-muted">
               {notice}
             </p>
           ) : null}
@@ -749,9 +903,9 @@ export function EditorLayout({
             />
           </div>
 
-          <div className="hidden shrink-0 md:block">
+          {showBottom ? (
             <BottomBar editor={editor} onShortcuts={() => setShortcutsOpen(true)} onFit={applyFit} />
-          </div>
+          ) : null}
         </section>
       </div>
 
@@ -766,13 +920,14 @@ export function EditorLayout({
               }}
               title={sheetTitle(sheet.kind)}
               snap={sheet.snap}
+              dataTestId={sheet.kind === 'selection' ? 'context-sheet' : 'bottom-sheet'}
               variant={SETTING_SHEETS.has(sheet.kind) ? 'settings' : 'navigation'}
               onSnapChange={(next) => openSheet(sheet.kind ?? '', next)}
             >
               {SETTING_SHEETS.has(sheet.kind) ? (
                 renderSheetContent(sheet.kind)
               ) : (
-                <div id={`panel-${leftTab}`} className="min-w-0">
+                <div id={`panel-${leftTab}`} data-testid={`panel-${leftTab}`} className="min-w-0">
                   {createPanel}
                 </div>
               )}

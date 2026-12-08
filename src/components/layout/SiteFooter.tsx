@@ -25,9 +25,9 @@ const COLUMNS = [
   {
     title: messages['footer.legal'],
     links: [
-      { href: '/terms', label: messages['footer.terms'] },
-      { href: '/privacy', label: messages['footer.privacy'] },
-      { href: '/copyright', label: messages['footer.copyrightLink'] },
+      { href: '/mentions-legales', label: messages['footer.legalNotice'] },
+      { href: '/confidentialite', label: messages['footer.privacy'] },
+      { href: '/a-propos', label: messages['footer.about'] },
     ],
   },
 ] as const;

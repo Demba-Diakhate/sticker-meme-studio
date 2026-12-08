@@ -12,6 +12,7 @@ export function TemplateCard({ template }: { template: TemplateItem }) {
     <article className="group">
       <Link
         href={`/modeles/${template.slug}`}
+        data-testid="template-card"
         className="block overflow-hidden rounded-xl border border-line bg-surface shadow-e1 transition-transform duration-100 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <div className="relative w-full bg-gray-100" style={{ aspectRatio: ratio }}>
@@ -20,6 +21,8 @@ export function TemplateCard({ template }: { template: TemplateItem }) {
             <img
               src={template.thumbnailUrl}
               alt={message('gallery.preview', { title: template.title })}
+              width={template.width ?? 512}
+              height={template.height ?? 512}
               loading="lazy"
               className="size-full object-contain"
             />

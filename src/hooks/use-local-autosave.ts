@@ -7,6 +7,9 @@ import type { EditorMode } from '@/types/editor';
 /** Clé unique du brouillon local : une seule œuvre « en cours » par navigateur. */
 export const DRAFT_KEY = 'meme-studio:draft.v1';
 
+/** Identifiant d'URL du brouillon local, pour restaurer après rechargement. */
+export const LOCAL_DRAFT_PROJECT_ID = 'draft-local';
+
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 export type LocalDraft = {
@@ -86,6 +89,19 @@ export function useLocalAutosave(editor: EditorApi, title: string): Autosave {
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       lastWriteRef.current = Date.now();
       setSaveState('saved');
+      // Sur l'éditeur public, l'URL porte l'identifiant du brouillon local
+      // (`?p=draft-local`) pour que le rechargement le restaure directement.
+      try {
+        if (window.location.pathname === '/editeur') {
+          const url = new URL(window.location.href);
+          if (!url.searchParams.has('p') && !url.searchParams.has('project')) {
+            url.searchParams.set('p', LOCAL_DRAFT_PROJECT_ID);
+            window.history.replaceState(null, '', url.toString());
+          }
+        }
+      } catch {
+        // L'historique reste optionnel : le brouillon local est déjà écrit.
+      }
     } catch {
       // Quota dépassé ou stockage bloqué (navigation privée).
       setSaveState('failed');

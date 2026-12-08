@@ -156,6 +156,30 @@
     bottom: calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom));
   }
 
+  /* Cibles tactiles ≥ 44 × 44 sur pointeur grossier (UI_SPEC.md §4) :
+     les contrôles compacts du bureau gardent leur taille au pointeur fin. */
+  @media (pointer: coarse) {
+    .editor-shell button,
+    .editor-shell a[href],
+    .editor-shell input:not([type='hidden']):not(.sr-only),
+    .editor-shell select,
+    .editor-shell textarea,
+    .editor-shell [role='switch'],
+    .editor-shell [role='checkbox'] {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .editor-shell input.sr-only {
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .editor-shell [role='switch'] > span {
+      margin-top: 14px;
+    }
+  }
+
   @media (orientation: landscape) and (max-height: 500px) {
     .editor-shell[data-text-editing='true'] [data-editor-header],
     .editor-shell[data-text-editing='true'] [data-editor-rail],

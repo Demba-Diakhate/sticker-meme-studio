@@ -209,6 +209,7 @@ export default function HomePage() {
           </p>
 
           <form
+            data-testid="home-search"
             action="/modeles"
             method="get"
             role="search"

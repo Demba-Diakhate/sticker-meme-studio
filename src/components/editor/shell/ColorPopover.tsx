@@ -12,10 +12,11 @@ type ColorPopoverProps = {
   value: string;
   onChange: (color: string) => void;
   trigger?: ReactNode;
+  triggerTestId?: string;
 };
 
 /** Sélecteur de couleur compact (UI_SPEC.md §12.1), sans dépendance externe. */
-export function ColorPopover({ label, value, onChange, trigger }: ColorPopoverProps) {
+export function ColorPopover({ label, value, onChange, trigger, triggerTestId }: ColorPopoverProps) {
   const [custom, setCustom] = useState(value || '#FFFFFF');
 
   async function pickWithEyeDropper() {
@@ -34,11 +35,13 @@ export function ColorPopover({ label, value, onChange, trigger }: ColorPopoverPr
   return (
     <Popover
       align="start"
+      contentTestId="color-picker"
       className="w-[296px]"
       trigger={
         trigger ?? (
           <button
             type="button"
+            data-testid={triggerTestId}
             aria-label={label}
             title={label}
             className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-ink hover:bg-surface-hover"
@@ -83,6 +86,8 @@ export function ColorPopover({ label, value, onChange, trigger }: ColorPopoverPr
           <button
             key={color}
             type="button"
+            data-testid="color-default-swatch"
+            data-color={color}
             aria-label={color}
             title={color}
             onClick={() => {

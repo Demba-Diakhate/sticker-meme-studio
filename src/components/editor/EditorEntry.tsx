@@ -10,7 +10,7 @@ import { messages } from '@/config/messages.fr.ts';
 import type { EditorTab } from '@/features/editor/ui-store.ts';
 import type { ProjectSummary } from '@/features/projects/types';
 import type { TemplateItem } from '@/features/library/types';
-import { readDraft } from '@/hooks/use-local-autosave.ts';
+import { LOCAL_DRAFT_PROJECT_ID, readDraft } from '@/hooks/use-local-autosave.ts';
 import {
   DEFAULT_CREATION_FORMAT,
   customCreationFormat,
@@ -141,6 +141,26 @@ export function EditorEntry() {
       const modelSlug = query.get('modele');
       const formatId = query.get('format');
 
+      if (projectId === LOCAL_DRAFT_PROJECT_ID) {
+        const draft = readDraft();
+        const validated = draft ? validateCanvasDocument(draft.document) : null;
+        if (validated?.ok && (validated.value.mode === 'meme' || validated.value.mode === 'sticker')) {
+          if (!cancelled) {
+            setConfig({
+              mode: validated.value.mode,
+              format: formatForDocument(validated.value),
+              document: validated.value,
+              projectId: null,
+              title: draft?.title,
+              notice: null,
+              tab,
+            });
+          }
+        } else if (!cancelled) {
+          setConfig(blankConfig(null, tab));
+        }
+        return;
+      }
       if (projectId) {
         const loaded = await loadProject(projectId);
         if (!cancelled) setConfig({ ...loaded, tab });

@@ -53,6 +53,7 @@ export function TextPanel({ editor }: { editor: EditorApi }) {
       <PanelSearch label={messages['search.text']} value={query} onChange={setQuery} />
       <Button
         fullWidth
+        data-testid="text-add-button"
         disabled={disabled}
         className="h-11"
         onClick={() =>
@@ -98,9 +99,10 @@ export function TextPanel({ editor }: { editor: EditorApi }) {
       {memeStyles.length > 0 ? (
         <PanelSection title={messages['text.memeStyles']}>
           <div className="grid grid-cols-2 gap-2">
-            {memeStyles.map((style) => (
+            {memeStyles.map((style, styleIndex) => (
               <button
                 key={style.id}
+                data-testid={`meme-style-${styleIndex + 1}`}
                 type="button"
                 disabled={disabled}
                 onClick={() => addMeme(style)}

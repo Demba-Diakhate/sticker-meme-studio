@@ -151,7 +151,7 @@ export async function TemplateGallery({
       </p>
 
       {page.items.length > 0 ? (
-        <ul className="columns-2 gap-2 sm:columns-3 sm:gap-4 lg:columns-4 2xl:columns-5">
+        <ul className="columns-2 gap-2 md:columns-3 md:gap-4 min-[1024px]:columns-4 min-[1440px]:columns-5">
           {page.items.map((template) => (
             <li key={template.id} className="mb-2 break-inside-avoid sm:mb-4">
               <TemplateCard template={template} />
