@@ -324,6 +324,9 @@ export const messages = {
   'error.storageFull':
     'Espace de stockage insuffisant. Téléchargez votre travail pour ne pas le perdre.',
   'error.projectNotFound': 'Projet introuvable',
+  'notFound.title': 'Page introuvable',
+  'notFound.description': 'Le lien demandé n’existe pas ou la création n’est plus disponible.',
+  'notFound.home': 'Retour à l’accueil',
   'error.templateLoad': 'Ce modèle ne peut pas être appliqué.',
   'error.projectLoad': 'Ce projet ne peut pas être ouvert.',
   'confirm.deleteProject': 'Supprimer ce projet ?',
