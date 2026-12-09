@@ -489,10 +489,11 @@ export function EditorLayout({
         return;
       }
       if (inCanvas && (event.key === 'Delete' || event.key === 'Backspace')) {
-        if (editor.snapshot.selectedCount > 0) {
-          event.preventDefault();
-          editor.deleteSelected();
-        }
+        // deleteSelected lit la sélection directement sur le canvas et ne
+        // fait rien sans sélection : aucun garde-fou sur le snapshot React
+        // (asynchrone) pour éviter une suppression manquée après selectById.
+        event.preventDefault();
+        editor.deleteSelected();
         return;
       }
       if (inCanvas && key === 't' && !modifier && !event.altKey) {
