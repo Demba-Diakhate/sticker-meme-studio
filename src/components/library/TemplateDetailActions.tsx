@@ -28,29 +28,42 @@ export function TemplateDetailActions({ slug }: { slug: string }) {
   };
 
   return (
-    <div
-      data-testid="template-cta-bar"
-      className="fixed inset-x-0 bottom-0 z-[var(--z-header)] border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-e2 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
-    >
-      <div className="lg:space-y-3">
-        <Link href={href} data-testid="template-customize" className={PRIMARY_LINK}>
-          <WandSparkles aria-hidden="true" className="size-5" />
-          {messages['template.customize']}
-        </Link>
-        <Button
-          variant="secondary"
-          fullWidth
-          className="hidden min-h-11 lg:inline-flex"
-          onClick={() => void copyLink()}
-        >
-          {copied ? (
-            <Check aria-hidden="true" className="size-4" />
-          ) : (
-            <Copy aria-hidden="true" className="size-4" />
-          )}
-          {copied ? messages['detail.copied'] : messages['template.copyLink']}
-        </Button>
+    <>
+      <div
+        data-testid="template-cta-bar"
+        className="fixed inset-x-0 bottom-0 z-[var(--z-header)] border-t border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-e2 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      >
+        <div className="lg:space-y-3">
+          <Link href={href} data-testid="template-customize" className={PRIMARY_LINK}>
+            <WandSparkles aria-hidden="true" className="size-5" />
+            {messages['template.customize']}
+          </Link>
+          <Button
+            variant="secondary"
+            fullWidth
+            data-testid="template-copy-link"
+            className="hidden min-h-11 lg:inline-flex"
+            onClick={() => void copyLink()}
+          >
+            {copied ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : (
+              <Copy aria-hidden="true" className="size-4" />
+            )}
+            {copied ? messages['detail.copied'] : messages['template.copyLink']}
+          </Button>
+        </div>
       </div>
-    </div>
+      {copied ? (
+        <p
+          role="status"
+          data-testid="toast"
+          className="fixed bottom-24 right-4 z-[var(--z-toast)] flex items-center gap-2 rounded-md border border-success/40 bg-surface px-4 py-3 text-sm font-medium text-ink shadow-e2 lg:bottom-6"
+        >
+          <Check aria-hidden="true" className="size-4 text-success" strokeWidth={1.75} />
+          {messages['detail.copied']}
+        </p>
+      ) : null}
+    </>
   );
 }

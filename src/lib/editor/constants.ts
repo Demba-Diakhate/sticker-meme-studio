@@ -94,6 +94,7 @@ export const ALLOWED_OBJECT_TYPES = [
  */
 export const SERIALIZED_EXTRA_PROPERTIES = [
   'editorId',
+  'adjustments',
   'selectable',
   'evented',
   'lockMovementX',
@@ -181,6 +182,7 @@ export const ALLOWED_OBJECT_PROPERTIES = [
   'lockRotation',
   'objects',
   'editorId',
+  'adjustments',
 ] as const;
 
 export const EMOJI_CHOICES = ['😀', '😂', '🥳', '😎', '🤯', '🔥', '💥', '✨', '❤️', '👍', '🙏', '🎉'] as const;

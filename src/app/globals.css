@@ -188,12 +188,16 @@
       display: none;
     }
 
+    /* !important sur left/right/width : la couche utilities (inset-x-0 du
+       composant) primerait sinon sur cette règle de base. */
     [data-bottom-sheet='true'] {
       top: var(--header-h);
       bottom: 0;
-      left: auto;
-      right: 0;
-      width: min(360px, 45vw);
+      left: auto !important;
+      right: 0 !important;
+      inset-inline-start: auto !important;
+      inset-inline-end: 0 !important;
+      width: min(360px, 45vw) !important;
       height: calc(100dvh - var(--header-h)) !important;
       max-height: none !important;
       border-radius: var(--radius-xl) 0 0 var(--radius-xl);

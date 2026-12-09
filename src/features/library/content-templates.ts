@@ -43,7 +43,8 @@ function contentProjectData(template: RawContentTemplate): unknown {
     background: template.type === 'sticker' ? null : '#ffffff',
     objects: [
       {
-        type: 'FabricImage',
+        // Type sérialisé réel de Fabric 7 (le désérialiseur n’enregistre plus « FabricImage »).
+        type: 'Image',
         src: `/templates/${template.image}`,
         left: 0,
         top: 0,

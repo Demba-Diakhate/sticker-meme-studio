@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
+import { messages } from '@/config/messages.fr.ts';
 
 export default function GlobalError({
   error,
@@ -15,15 +16,15 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="max-w-md rounded-2xl border border-white/10 bg-slate-900/70 p-8 text-center">
-        <h1 className="text-2xl font-bold text-white">Une erreur est survenue</h1>
-        <p className="mt-3 text-sm text-slate-300">
-          Veuillez réessayer. Si le problème persiste, rechargez la page.
+    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-50 to-app px-4 py-16">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-e2">
+        <h1 className="text-2xl font-bold text-ink">{messages['errorBoundary.title']}</h1>
+        <p className="mt-3 text-md leading-relaxed text-muted">
+          {messages['errorBoundary.description']}
         </p>
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="mt-6 flex justify-center">
           <Button type="button" onClick={reset}>
-            Réessayer
+            {messages['errorBoundary.retry']}
           </Button>
         </div>
       </div>

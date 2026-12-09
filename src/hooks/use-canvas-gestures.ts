@@ -128,6 +128,17 @@ export function useCanvasGestures(
 
     function onPointerDown(event: PointerEvent) {
       if (event.pointerType !== 'touch') return;
+      // Les boutons de la mini-barre ne sont pas des gestes canvas : sans ce
+      // garde-fou, le toucher du vide désélectionne avant le clic et le
+      // bouton perd l’événement (mini-barre en pointer-events:none).
+      const origin = event.target as HTMLElement | null;
+      if (
+        origin?.closest(
+          '[data-testid="qa-more"], [data-testid="qa-delete"], [data-testid="qa-duplicate"], [data-testid="qa-lock"]',
+        )
+      ) {
+        return;
+      }
       const target = editorRef.current.hitTest(event.clientX, event.clientY);
       // Un appui tactile sur un objet ne doit pas produire de clic de
       // compatibilité souris après coup (il fermerait une feuille ouverte).

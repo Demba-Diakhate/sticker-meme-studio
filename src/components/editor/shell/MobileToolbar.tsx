@@ -330,6 +330,7 @@ export function MobileToolbar({ editor, activeSheet, onOpenTool, onNotice }: Mob
         </div>
         <button
           type="button"
+          data-testid="text-edit-done"
           onClick={() => editor.exitTextEditing()}
           className="h-11 shrink-0 self-center px-4 text-base font-semibold text-brand-700"
         >

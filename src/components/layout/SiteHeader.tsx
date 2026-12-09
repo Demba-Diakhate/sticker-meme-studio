@@ -70,7 +70,7 @@ export function SiteHeader() {
           <CreateDesignMenu />
           <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <DialogPrimitive.Trigger asChild>
-              <IconButton label={messages['nav.menu']} className="lg:hidden">
+              <IconButton label={messages['nav.menu']} data-testid="site-menu-button" className="lg:hidden">
                 <Menu aria-hidden="true" className="size-5" />
               </IconButton>
             </DialogPrimitive.Trigger>
@@ -80,6 +80,7 @@ export function SiteHeader() {
                 onClick={() => setMenuOpen(false)}
               />
               <DialogPrimitive.Content
+                data-testid="site-drawer"
                 aria-label={messages['nav.mobile']}
                 className="fixed inset-y-0 right-0 z-[var(--z-modal)] flex w-[88vw] max-w-sm flex-col gap-1 bg-surface p-4 text-ink shadow-e4 lg:hidden"
               >

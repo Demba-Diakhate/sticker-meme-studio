@@ -118,6 +118,12 @@ for (const template of templates) {
         svg.includes(`width="${template.width}"`) && svg.includes(`height="${template.height}"`),
         `Modèle ${label} : dimensions SVG différentes de templates.json.`,
       );
+      check(!svg.includes('undefined'), `Modèle ${label} : valeur undefined dans le SVG.`);
+      // Un attribut dupliqué rend le XML invalide (image rejetée par le navigateur).
+      const duplicateFill = [...svg.matchAll(/<[^>]+>/g)].some(
+        (tag) => (tag[0].match(/fill=/g) ?? []).length > 1,
+      );
+      check(!duplicateFill, `Modèle ${label} : attribut fill dupliqué dans le SVG.`);
     }
   }
 }

@@ -50,6 +50,12 @@ function Overlay({
   const setOpen = onOpenChange ?? setInternalOpen;
 
   if (mode === 'mobile') {
+    // La feuille mobile est pleine largeur : les classes de largeur du
+    // popover bureau (w-[...], max-w-[...]) sont retirées sur ce mode.
+    const sheetClassName = (className ?? '')
+      .split(' ')
+      .filter((name) => name && !name.startsWith('w-[') && !name.startsWith('max-w-['))
+      .join(' ');
     return (
       <BottomSheet
         trigger={trigger}
@@ -59,10 +65,9 @@ function Overlay({
         description={description}
         snap={snap}
         variant="settings"
-        className={className}
-        dataTestId={contentTestId}
+        className={sheetClassName || undefined}
       >
-        {children}
+        {contentTestId ? <div data-testid={contentTestId}>{children}</div> : children}
       </BottomSheet>
     );
   }

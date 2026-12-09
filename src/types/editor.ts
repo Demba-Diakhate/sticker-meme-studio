@@ -40,6 +40,15 @@ export type ObjectBounds = {
   height: number;
 };
 
+/** Réglages d’image du panneau « Modifier l’image » (valeurs −100 à 100). */
+export type ImageAdjustments = {
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  warmth?: number;
+  blur?: number;
+};
+
 export type EditorSnapshot = {
   ready: boolean;
   width: number;
@@ -71,6 +80,7 @@ export type EditorSnapshot = {
   layers: LayerInfo[];
   guides: GuideLine[];
   selectedBounds: ObjectBounds | null;
+  selectedAdjustments: ImageAdjustments | null;
   selectedFontFamily: string;
   selectedFontWeight: string;
   selectedFontStyle: string;

@@ -1,10 +1,32 @@
 # Rapport d'audit UI
 
-- Site testé : https://sticker-meme-studio.vercel.app
-- Date : 2026-12-09T00:51:32.219Z
-- **Réussis : 96 · Échecs : 0 · Total : 96**
+- Site testé : http://localhost:3000
+- Date : 2026-12-09T08:20:16.213Z
+- **Réussis : 112 · Échecs : 1 · Total : 113**
 
-## ✅ Réussis (96)
+## ❌ Échecs (1)
+
+### Série 2 (complément) — Galerie et détail (bureau 1440×900)
+- **[UI_SPEC 23] détail : fil d'Ariane, colonne de 400, similaires, signalement, copie du lien, ouverture**
+  - TimeoutError: page.waitForFunction: Timeout 20000ms exceeded.   63 |   64 | async function waitReady(page: Page) {
+
+## ✅ Réussis (112)
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 13.2] copier / couper / coller ; suppression avec toast « Annuler »
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 13.2] ordre des calques au clavier : Ctrl+] / [ et Ctrl+Alt+] / [
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 12.1] couleur : saisie hexadécimale et couleurs récentes
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 12.2] police : sélection, aperçu au survol, retour à la valeur choisie
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 8.4] import : image réduite à 60 % max, centrée et sélectionnée
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 11.2] « Modifier l'image » : ajustements et retour
+- Série 2 (complément) — Éditeur bureau 1440×900 — [UI_SPEC 8.4] dépôt d'un fichier : superposition puis ajout
+- Série 2 (complément) — Éditeur mobile 390×844 — [UI_SPEC 16.5] feuille Couleur : hauteur, pastilles de 36, sélection visible, zoom restauré
+- Série 2 (complément) — Éditeur mobile 390×844 — [UI_SPEC 16.3, 17] appui long : feuille de menu aux lignes de 48 px ; bouton « Plus »
+- Série 2 (complément) — Éditeur mobile 390×844 — [UI_SPEC 16.5, 15] téléchargement : feuille du bas pleine largeur avec le bouton principal
+- Série 2 (complément) — Éditeur mobile 390×844 — [UI_SPEC 16.6] édition de texte : « Terminé » ferme la barre, l'objet reste sélectionné
+- Série 2 (complément) — Tablette 820×1180 — [UI_SPEC 18] panneau superposé : au-dessus de la page, replié au toucher du canvas
+- Série 2 (complément) — Téléphone en paysage 844×390 — [UI_SPEC 19.1] les feuilles deviennent des feuilles latérales à droite
+- Série 2 (complément) — En-tête du site mobile 390×844 — [UI_SPEC 21.1] tiroir de navigation : largeur 88 vw, liens de 56 px, Échap
+- Série 2 (complément) — En-tête du site mobile 390×844 — [UI_SPEC 21.2] les 8 raccourcis de formats défilent horizontalement sans faire déborder la page
+- Série 2 (complément) — Galerie et détail (bureau 1440×900) — [UI_SPEC 22] galerie : tri, pastilles collantes, recherche, aucun résultat, survol
 - Viewport 320x568 (mobile) — [UI_SPEC 3] aucun défilement horizontal (accueil, galerie, éditeur)
 - Viewport 320x568 (mobile) — [UI_SPEC 5-7, 16, 18, 19] dimensions des régions de l'éditeur
 - Viewport 320x568 (mobile) — [UI_SPEC 9.2] page entièrement visible, ajustée, avec les marges attendues
@@ -56,7 +78,7 @@
 - Viewport 667x375 (landscape) — [UI_SPEC 5-7, 16, 18, 19] dimensions des régions de l'éditeur
 - Viewport 667x375 (landscape) — [UI_SPEC 9.2] page entièrement visible, ajustée, avec les marges attendues
 - Viewport 667x375 (landscape) — [UI_SPEC 4] cibles tactiles ≥ 44×44
-- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 1321)_
+- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 518)_
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 7-8] rail : 7 onglets, libellés, panneaux et champs de recherche
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.0] repli et dépli du panneau, recadrage de la page
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.3] panneau Texte : bouton, 12 styles de meme

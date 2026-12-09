@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   AlignCenter,
   AlignCenterHorizontal,
@@ -33,6 +33,9 @@ import type { ObjectBounds } from '@/types/editor';
 type ContextBarProps = {
   editor: EditorApi;
   resize: ReactNode;
+  onEditImage?: () => void;
+  /** Paysage téléphone : la couleur s’ouvre en feuille latérale (§19.1). */
+  onColorTap?: () => void;
 };
 
 type StylePatch = Parameters<EditorApi['updateSelected']>[0];
@@ -348,8 +351,12 @@ function EffectsControl({ editor }: { editor: EditorApi }) {
 }
 
 /** Barre contextuelle de 48 px, dont le contenu dépend de la sélection (UI_SPEC.md §11). */
-export function ContextBar({ editor, resize }: ContextBarProps) {
+export function ContextBar({ editor, resize, onEditImage, onColorTap }: ContextBarProps) {
   const { snapshot } = editor;
+  // Aperçu de police au survol (§12.2) : la police choisie est restaurée si
+  // le sélecteur se ferme sans sélection (Échap ou clic extérieur).
+  const chosenFontRef = useRef<string | null>(null);
+  const [fontOpen, setFontOpen] = useState(false);
   const type = snapshot.selectedType?.toLowerCase() ?? '';
   const isText = type.includes('text') && snapshot.selectedCount === 1;
   const isImage = type.includes('image') && snapshot.selectedCount === 1;
@@ -391,12 +398,22 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
         <div className="flex items-center gap-1">
           <Popover
             contentTestId="font-picker"
+            open={fontOpen}
+            onOpenChange={(nextOpen) => {
+              setFontOpen(nextOpen);
+              if (!nextOpen && chosenFontRef.current && snapshot.selectedFontFamily !== chosenFontRef.current) {
+                editor.updateSelected({ fontFamily: chosenFontRef.current });
+              }
+            }}
             trigger={
               <button
                 type="button"
                 data-testid="ctx-font"
                 aria-label={messages['context.font']}
                 title={messages['context.font']}
+                onClick={() => {
+                  chosenFontRef.current = snapshot.selectedFontFamily;
+                }}
                 className="inline-flex h-9 w-40 shrink-0 items-center justify-between gap-2 rounded-md border border-line px-2 text-sm text-ink hover:bg-surface-hover"
               >
                 <span className="min-w-0 truncate">{snapshot.selectedFontFamily}</span>
@@ -413,7 +430,12 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
                   aria-selected={option.value === snapshot.selectedFontFamily}
                   data-testid="font-row"
                   data-font={option.value}
-                  onClick={() => editor.updateSelected({ fontFamily: option.value })}
+                  onMouseEnter={() => editor.updateSelected({ fontFamily: option.value })}
+                  onClick={() => {
+                    chosenFontRef.current = option.value;
+                    editor.updateSelected({ fontFamily: option.value });
+                    setFontOpen(false);
+                  }}
                   style={{ fontFamily: option.value }}
                   className="flex min-h-11 w-full items-center rounded-md px-2 text-left text-base text-ink hover:bg-surface-hover"
                 >
@@ -462,23 +484,37 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
             </button>
           </div>
-          <ColorPopover
-            label={messages['context.color']}
-            value={color}
-            onChange={(value) => editor.updateSelected({ fill: value })}
-            trigger={
-              <button
-                type="button"
-                data-testid="ctx-color"
-                aria-label={messages['context.color']}
-                title={messages['context.color']}
-                className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md font-serif text-base font-bold text-ink hover:bg-surface-hover"
-              >
-                A
-                <span className="mt-0.5 h-0.5 w-5 rounded" style={{ backgroundColor: color }} />
-              </button>
-            }
-          />
+          {onColorTap ? (
+            <button
+              type="button"
+              data-testid="ctx-color"
+              aria-label={messages['context.color']}
+              title={messages['context.color']}
+              onClick={onColorTap}
+              className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md font-serif text-base font-bold text-ink hover:bg-surface-hover"
+            >
+              A
+              <span className="mt-0.5 h-0.5 w-5 rounded" style={{ backgroundColor: color }} />
+            </button>
+          ) : (
+            <ColorPopover
+              label={messages['context.color']}
+              value={color}
+              onChange={(value) => editor.updateSelected({ fill: value })}
+              trigger={
+                <button
+                  type="button"
+                  data-testid="ctx-color"
+                  aria-label={messages['context.color']}
+                  title={messages['context.color']}
+                  className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md font-serif text-base font-bold text-ink hover:bg-surface-hover"
+                >
+                  A
+                  <span className="mt-0.5 h-0.5 w-5 rounded" style={{ backgroundColor: color }} />
+                </button>
+              }
+            />
+          )}
           <ToolButton
             testId="ctx-bold"
             label={messages['context.bold']}
@@ -555,6 +591,16 @@ export function ContextBar({ editor, resize }: ContextBarProps) {
 
       {(isImage || isShape) && !multiple ? (
         <div className="flex items-center gap-1">
+          {isImage ? (
+            <button
+              type="button"
+              data-testid="ctx-edit-image"
+              onClick={onEditImage}
+              className="inline-flex h-9 shrink-0 items-center rounded-md px-2 text-xs font-medium text-ink hover:bg-surface-hover"
+            >
+              {messages['context.editImage']}
+            </button>
+          ) : null}
           <ColorPopover
             label={messages['context.color']}
             value={color}

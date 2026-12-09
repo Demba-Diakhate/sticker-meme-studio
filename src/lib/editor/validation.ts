@@ -336,11 +336,65 @@ export function validateCanvasDocument(value: unknown): ValidationResult<EditorD
     ) {
       return fail(`Opération de composition non autorisée dans l’objet ${index + 1}.`);
     }
-    if (
-      rawObject.filters !== undefined &&
-      (!Array.isArray(rawObject.filters) || rawObject.filters.length > 0)
-    ) {
-      return fail(`Filtre non autorisé dans l’objet ${index + 1}.`);
+    // Filtres Fabric des réglages d’image : seuls les cinq réglages du panneau
+    // « Modifier l’image » sont acceptés, avec des paramètres bornés.
+    if (rawObject.filters !== undefined) {
+      const allowedFilterTypes = new Set([
+        'Brightness',
+        'Contrast',
+        'Saturation',
+        'HueRotation',
+        'Blur',
+      ]);
+      const allowedFilterParams: Record<string, readonly string[]> = {
+        Brightness: ['brightness'],
+        Contrast: ['contrast'],
+        Saturation: ['saturation'],
+        HueRotation: ['rotation'],
+        Blur: ['blur'],
+      };
+      let filtersOk = Array.isArray(rawObject.filters) && rawObject.filters.length <= 5;
+      if (filtersOk) {
+        for (const filter of rawObject.filters as unknown[]) {
+          if (!isRecord(filter) || typeof filter.type !== 'string' || !allowedFilterTypes.has(filter.type)) {
+            filtersOk = false;
+            break;
+          }
+          const allowedParams = allowedFilterParams[filter.type] ?? [];
+          for (const [key, value] of Object.entries(filter)) {
+            if (key === 'type') continue;
+            if (!allowedParams.includes(key) || typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > 4) {
+              filtersOk = false;
+              break;
+            }
+          }
+          if (!filtersOk) break;
+        }
+      }
+      if (!filtersOk) {
+        return fail(`Filtre non autorisé dans l’objet ${index + 1}.`);
+      }
+    }
+    if (rawObject.adjustments !== undefined && rawObject.adjustments !== null) {
+      const allowedKeys = new Set(['brightness', 'contrast', 'saturation', 'warmth', 'blur']);
+      let adjustmentsOk = isRecord(rawObject.adjustments);
+      if (adjustmentsOk) {
+        for (const [key, value] of Object.entries(rawObject.adjustments as Record<string, unknown>)) {
+          if (
+            !allowedKeys.has(key) ||
+            typeof value !== 'number' ||
+            !Number.isFinite(value) ||
+            value < -100 ||
+            value > 100
+          ) {
+            adjustmentsOk = false;
+            break;
+          }
+        }
+      }
+      if (!adjustmentsOk) {
+        return fail(`Réglages d’image invalides dans l’objet ${index + 1}.`);
+      }
     }
     if (rawObject.type === 'Path') {
       const pathCheck = validateShapePath(rawObject.path);

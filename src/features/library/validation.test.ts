@@ -70,7 +70,8 @@ test('parseTemplateQuery valide le type, la catégorie, la recherche et le tri',
     pageSize: 36,
   });
   assert.equal(parseTemplateQuery({ type: 'all', category: 'Humour' }).ok, false);
-  assert.equal(parseTemplateQuery({ sort: 'popular' }).ok, false);
+  assert.equal(parseTemplateQuery({ sort: 'popular' }).ok, true);
+  assert.equal(parseTemplateQuery({ sort: 'pertinence' }).ok, false);
   assert.equal(parseTemplateQuery({ page: '0' }).ok, false);
   assert.equal(isSlug('reactions'), true);
   assert.equal(isSlug('réactions'), false);

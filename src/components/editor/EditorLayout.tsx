@@ -19,6 +19,7 @@ import { ExportDialog } from './ExportDialog';
 import { Properties } from './Properties';
 import { PublishDialog } from './PublishDialog';
 import { BackgroundPanel } from './panels/BackgroundPanel';
+import { EditImagePanel } from './panels/EditImagePanel';
 import { ElementsPanel } from './panels/ElementsPanel';
 import { ProjectsPanel } from './panels/ProjectsPanel';
 import { TemplatesPanel } from './panels/TemplatesPanel';
@@ -26,6 +27,7 @@ import { TextPanel } from './panels/TextPanel';
 import { ToolsPanel } from './panels/ToolsPanel';
 import { UploadPanel } from './panels/UploadPanel';
 import { BottomBar } from './shell/BottomBar';
+import { ColorPickerPanel } from './shell/ColorPopover';
 import { ContextBar } from './shell/ContextBar';
 import { DownloadMenu } from './shell/DownloadMenu';
 import { MobileToolbar } from './shell/MobileToolbar';
@@ -195,6 +197,12 @@ export function EditorLayout({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(initialNotice);
+  const [deleteToastOpen, setDeleteToastOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const dragCounterRef = useRef(0);
+  const prevTabRef = useRef<RailTab>('templates');
+  const sheetZoomRestoreRef = useRef<{ zoom: number; fitMode: boolean } | null>(null);
+  const wasSheetOpenRef = useRef(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const effectiveKeyboardInset = isMobile ? keyboardInset : 0;
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -216,7 +224,7 @@ export function EditorLayout({
   const setTextEditingUi = useEditorUi((state) => state.setTextEditing);
   const fitMode = useEditorUi((state) => state.fitMode);
   const fitModeRef = useRef(fitMode);
-  const leftTab: RailTab = (activeTab ?? 'templates') as RailTab;
+  const leftTab: EditorTab = activeTab ?? 'templates';
 
   const canvasDisplayWidth = editor.snapshot.width * editor.snapshot.zoom * editor.snapshot.displayScale;
   const canvasDisplayHeight = editor.snapshot.height * editor.snapshot.zoom * editor.snapshot.displayScale;
@@ -257,8 +265,10 @@ export function EditorLayout({
   useEffect(() => setTextEditingUi(editor.snapshot.textEditing), [editor.snapshot.textEditing, setTextEditingUi]);
 
   useEffect(() => {
-    if (!isMobile && sheet.open) closeSheet();
-  }, [closeSheet, isMobile, sheet.open]);
+    // Les feuilles vivent sur mobile et en paysage téléphone (latérales) ;
+    // elles se ferment hors de ces modes.
+    if (!isMobile && layout.mode !== 'landscape' && sheet.open) closeSheet();
+  }, [closeSheet, isMobile, layout.mode, sheet.open]);
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
@@ -320,6 +330,123 @@ export function EditorLayout({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // Toast « Annuler » après suppression (§13.2) : restauré via l’historique.
+  useEffect(() => {
+    const onDeleted = () => setDeleteToastOpen(true);
+    window.addEventListener('editor:deleted', onDeleted);
+    return () => window.removeEventListener('editor:deleted', onDeleted);
+  }, []);
+
+  useEffect(() => {
+    if (!deleteToastOpen) return;
+    const timer = window.setTimeout(() => setDeleteToastOpen(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [deleteToastOpen]);
+
+  // Dépôt de fichiers (§8.4) : superposition pendant le glisser, ajout au lâcher.
+  useEffect(() => {
+    const hasFiles = (event: DragEvent) =>
+      Array.from(event.dataTransfer?.types ?? []).includes('Files');
+    const onDragEnter = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragCounterRef.current += 1;
+      setDragOver(true);
+    };
+    const onDragOver = (event: DragEvent) => {
+      if (hasFiles(event)) event.preventDefault();
+    };
+    const onDragLeave = () => {
+      dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+      if (dragCounterRef.current === 0) setDragOver(false);
+    };
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragCounterRef.current = 0;
+      setDragOver(false);
+      const files = Array.from(event.dataTransfer?.files ?? []);
+      void (async () => {
+        for (const file of files) await editor.addImageFromFile(file);
+      })();
+    };
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [editor]);
+
+  // Toucher extérieur à la feuille mobile (§16.5) : ferme la feuille et
+  // désélectionne. Listener fenêtre en capture car les zones tactiles
+  // élargies des boutons voisins (barre supérieure) peuvent intercepter un
+  // toucher du haut du canvas avant qu’il n’atteigne le stage.
+  useEffect(() => {
+    if (!isMobile || !sheet.open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          '[data-testid="bottom-sheet"], [data-testid="context-sheet"], [data-testid="mobile-toolbar"], [data-testid="text-edit-bar"]',
+        )
+      ) {
+        return;
+      }
+      if (editor.hitTest(event.clientX, event.clientY)) return;
+      editor.clearSelection();
+      closeSheet();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
+  }, [isMobile, sheet.open, editor, closeSheet]);
+
+  // Feuille mobile (§16.5) : la page est rajustée dans la zone visible
+  // au-dessus de la feuille, puis le zoom précédent est restauré à la fermeture.
+  useEffect(() => {
+    if (!isMobile) return;
+    if (sheet.open && !wasSheetOpenRef.current) {
+      wasSheetOpenRef.current = true;
+      // Recentrage réservé aux feuilles de réglage : déplacer le canvas
+      // pendant l’ouverture d’une feuille de menu (contexte) casserait le
+      // tap en cours (cible déplacée entre pointerdown et click).
+      if (!sheet.kind || !SETTING_SHEETS.has(sheet.kind)) return;
+      sheetZoomRestoreRef.current = {
+        zoom: editor.snapshot.zoom,
+        fitMode: useEditorUi.getState().fitMode,
+      };
+      const timer = window.setTimeout(() => {
+        const sheetEl = document.querySelector<HTMLElement>('[data-testid="bottom-sheet"]');
+        const viewportEl = document.querySelector<HTMLElement>('[data-testid="canvas-viewport"]');
+        if (!sheetEl || !viewportEl) return;
+        const sheetRect = sheetEl.getBoundingClientRect();
+        const viewportRect = viewportEl.getBoundingClientRect();
+        fitToViewport({
+          width: Math.max(0, viewportRect.width - margin * 2),
+          height: Math.max(0, viewportRect.height - sheetRect.height - margin * 2),
+        });
+        // Le canvas reste centré dans la zone complète : décale la vue vers
+        // le haut pour que la sélection reste au-dessus de la feuille.
+        editor.panBy(0, -sheetRect.height / 2);
+      }, 80);
+      return () => window.clearTimeout(timer);
+    }
+    if (!sheet.open && wasSheetOpenRef.current) {
+      wasSheetOpenRef.current = false;
+      const saved = sheetZoomRestoreRef.current;
+      sheetZoomRestoreRef.current = null;
+      if (saved) {
+        editor.setZoom(saved.zoom);
+        setFitModeUi(saved.fitMode);
+      }
+    }
+  }, [sheet.open, sheet.kind, isMobile, editor, fitToViewport, margin, setFitModeUi]);
+
   // Pont de test de l'audit UI : actif uniquement quand le harnais demande
   // explicitement un accès par localStorage.e2e === '1' (UI_AUDIT.md §1.2).
   useEffect(() => {
@@ -365,6 +492,7 @@ export function EditorLayout({
     onEmptyTap: () => {
       editor.clearSelection();
       if (sheet.open) closeSheet();
+      else if (panelOverlay && !panelCollapsed) useEditorUi.getState().setPanelCollapsed(true);
     },
     onDoubleTapEmpty: () => {
       if (useEditorUi.getState().fitMode) {
@@ -417,6 +545,27 @@ export function EditorLayout({
       }
 
       if (typing) return;
+
+      if (modifier && !event.altKey && !event.shiftKey && (key === 'c' || key === 'x' || key === 'v')) {
+        event.preventDefault();
+        if (key === 'c') void editor.copySelected();
+        else if (key === 'x') void editor.cutSelected();
+        else void editor.pasteClipboard();
+        return;
+      }
+      if (modifier && (key === ']' || key === '[')) {
+        event.preventDefault();
+        editor.arrangeSelected(
+          key === ']'
+            ? event.altKey
+              ? 'front'
+              : 'forward'
+            : event.altKey
+              ? 'back'
+              : 'backward',
+        );
+        return;
+      }
 
       if (event.key === '?') {
         event.preventDefault();
@@ -547,12 +696,23 @@ export function EditorLayout({
     window.dispatchEvent(new CustomEvent(name));
   }
 
+  function openEditImage() {
+    if (RAIL_ITEMS.some((item) => item.id === leftTab)) {
+      prevTabRef.current = leftTab as RailTab;
+    }
+    openTab('edit-image');
+  }
+
   function openTool(kind: string) {
     if (!kind) {
       closeSheet();
       return;
     }
     openSheet(kind, 'peek');
+    if (kind === 'edit-image') {
+      openEditImage();
+      return;
+    }
     if (RAIL_ITEMS.some((item) => item.id === kind)) openTab(kind as RailTab);
   }
 
@@ -628,29 +788,85 @@ export function EditorLayout({
       );
     }
     if (kind === 'selection') {
+      const contextRows: Array<{
+        testId: string;
+        label: string;
+        onClick: () => void;
+      }> = [
+        {
+          testId: 'cm-duplicate',
+          label: messages['selection.duplicate'],
+          onClick: () => {
+            void editor.duplicateSelected();
+            closeSheet();
+          },
+        },
+        {
+          testId: 'cm-delete',
+          label: messages['selection.delete'],
+          onClick: () => {
+            editor.deleteSelected();
+            closeSheet();
+          },
+        },
+        {
+          testId: 'cm-lock',
+          label: editor.snapshot.selectedLocked
+            ? messages['selection.unlock']
+            : messages['selection.lock'],
+          onClick: () => {
+            editor.toggleLockSelected();
+            closeSheet();
+          },
+        },
+        {
+          testId: 'cm-select-all',
+          label: messages['shortcuts.selectAll'],
+          onClick: () => {
+            editor.selectAll();
+            closeSheet();
+          },
+        },
+        {
+          testId: 'cm-align-center',
+          label: messages['align.title'],
+          onClick: () => {
+            editor.alignSelected('centerX');
+            closeSheet();
+          },
+        },
+      ];
       return (
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              editor.selectAll();
-              closeSheet();
-            }}
-            className="h-11 rounded-md bg-surface-hover text-sm text-ink"
-          >
-            {messages['shortcuts.selectAll']}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              editor.alignSelected('centerX');
-              closeSheet();
-            }}
-            className="h-11 rounded-md bg-surface-hover text-sm text-ink"
-          >
-            {messages['align.title']}
-          </button>
+        <div className="space-y-1" role="menu" aria-label={messages['common.more']}>
+          {contextRows.map((row) => (
+            <button
+              key={row.testId}
+              type="button"
+              role="menuitem"
+              data-testid={row.testId}
+              onClick={row.onClick}
+              className="flex min-h-12 w-full items-center rounded-md px-4 text-left text-base font-medium text-ink hover:bg-surface-hover"
+            >
+              {row.label}
+            </button>
+          ))}
         </div>
+      );
+    }
+    if (kind === 'color') {
+      return (
+        <ColorPickerPanel
+          value={editor.snapshot.selectedFill}
+          onChange={(value) => editor.updateSelected({ fill: value })}
+        />
+      );
+    }
+    if (kind === 'stroke') {
+      return (
+        <ColorPickerPanel
+          value={editor.snapshot.selectedStroke || '#FFFFFF'}
+          onChange={(value) => editor.updateSelected({ stroke: value })}
+        />
       );
     }
     return <Properties editor={editor} />;
@@ -670,6 +886,8 @@ export function EditorLayout({
         return <BackgroundPanel editor={editor} mode={mode} />;
       case 'tools':
         return <ToolsPanel editor={editor} onNotice={setNotice} />;
+      case 'edit-image':
+        return <EditImagePanel editor={editor} onBack={() => openTab(prevTabRef.current)} />;
       case 'projects':
         return (
           <ProjectsPanel
@@ -841,7 +1059,12 @@ export function EditorLayout({
 
         <section aria-label="Espace de travail" className="flex min-h-0 min-w-0 flex-1 flex-col">
           {showContext ? (
-            <ContextBar editor={editor} resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />} />
+            <ContextBar
+              editor={editor}
+              resize={<ResizeMenu editor={editor} mode={mode} onNotice={setNotice} />}
+              onEditImage={openEditImage}
+              onColorTap={layout.mode === 'landscape' ? () => openSheet('color') : undefined}
+            />
           ) : null}
 
           {editor.snapshot.error ? (
@@ -857,6 +1080,27 @@ export function EditorLayout({
             <p role="status" data-testid="toast" className="px-3 pt-2 text-xs text-muted">
               {notice}
             </p>
+          ) : null}
+
+          {deleteToastOpen ? (
+            <div
+              role="status"
+              data-testid="toast"
+              className="mx-3 mt-2 flex items-center gap-3 rounded-md border border-line bg-surface px-4 py-1 text-sm text-ink shadow-e1"
+            >
+              <span className="min-w-0">{messages['toast.elementDeleted']}</span>
+              <button
+                type="button"
+                data-testid="toast-action"
+                onClick={() => {
+                  setDeleteToastOpen(false);
+                  void editor.undo();
+                }}
+                className="inline-flex min-h-11 shrink-0 items-center font-semibold text-primary hover:text-primary-hover hover:underline"
+              >
+                {messages['common.undo']}
+              </button>
+            </div>
           ) : null}
 
           <div
@@ -898,6 +1142,7 @@ export function EditorLayout({
                     editor={editor}
                     containerWidth={canvasDisplayWidth}
                     containerHeight={canvasDisplayHeight}
+                    onOpenContextMenu={isMobile ? () => openSheet('selection') : undefined}
                   />
                 </>
               }
@@ -910,9 +1155,11 @@ export function EditorLayout({
         </section>
       </div>
 
-      {isMobile ? (
+      {isMobile || layout.mode === 'landscape' ? (
         <>
-          <MobileToolbar editor={editor} activeSheet={sheet.kind} onOpenTool={openTool} onNotice={setNotice} />
+          {isMobile ? (
+            <MobileToolbar editor={editor} activeSheet={sheet.kind} onOpenTool={openTool} onNotice={setNotice} />
+          ) : null}
           {sheet.open && sheet.kind ? (
             <BottomSheet
               open
@@ -935,6 +1182,18 @@ export function EditorLayout({
             </BottomSheet>
           ) : null}
         </>
+      ) : null}
+
+      {dragOver ? (
+        <div
+          data-testid="drop-overlay"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-overlay/50 p-6"
+        >
+          <div className="flex min-h-[50dvh] w-full max-w-2xl items-center justify-center rounded-2xl border-2 border-dashed border-white/70 bg-surface/90 p-8 text-center shadow-e2">
+            <p className="text-xl font-semibold text-ink">{messages['upload.drop']}</p>
+          </div>
+        </div>
       ) : null}
 
       <SaveDialog

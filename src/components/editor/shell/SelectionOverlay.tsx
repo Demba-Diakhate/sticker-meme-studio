@@ -24,6 +24,8 @@ type SelectionOverlayProps = {
   editor: EditorApi;
   containerWidth: number;
   containerHeight: number;
+  /** Sur mobile, « Plus » ouvre la feuille de menu contextuel (§16.3). */
+  onOpenContextMenu?: () => void;
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -49,7 +51,7 @@ function MiniButton({
 }
 
 /** Mini-barre flottante au-dessus de la sélection (UI_SPEC.md §11.3). */
-export function SelectionOverlay({ editor, containerWidth, containerHeight }: SelectionOverlayProps) {
+export function SelectionOverlay({ editor, containerWidth, containerHeight, onOpenContextMenu }: SelectionOverlayProps) {
   const { snapshot } = editor;
   const bounds = snapshot.selectedBounds;
   const canShow =
@@ -98,6 +100,25 @@ export function SelectionOverlay({ editor, containerWidth, containerHeight }: Se
       <MiniButton testId="qa-delete" label={messages['selection.delete']} onClick={() => editor.deleteSelected()}>
         <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </MiniButton>
+      {onOpenContextMenu ? (
+        <IconButton
+          label={messages['selection.more']}
+          data-testid="qa-more"
+          onClick={onOpenContextMenu}
+          onPointerDown={(event) => {
+            // Le clic tactile peut être rétargeté au canvas si la mini-barre
+            // se re-rend entre pointerup et click : ouvrir dès le toucher
+            // (le clic souris/clavier reste géré par onClick).
+            if (event.pointerType === 'touch') {
+              event.preventDefault();
+              onOpenContextMenu();
+            }
+          }}
+          className="h-9 w-9 rounded-md"
+        >
+          <Ellipsis aria-hidden="true" className="size-4" strokeWidth={1.75} />
+        </IconButton>
+      ) : (
       <Popover
         side="bottom"
         align="end"
@@ -171,6 +192,7 @@ export function SelectionOverlay({ editor, containerWidth, containerHeight }: Se
           </button>
         </div>
       </Popover>
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ export type CreationQuery = {
   pageSize: number;
 };
 
-export type TemplateSort = 'recent' | 'alpha';
+export type TemplateSort = 'recent' | 'alpha' | 'popular';
 
 export type TemplateQuery = {
   type: CreationTypeFilter;
@@ -56,7 +56,7 @@ function isCreationSort(value: string): value is CreationSort {
 }
 
 function isTemplateSort(value: string): value is TemplateSort {
-  return value === 'recent' || value === 'alpha';
+  return value === 'recent' || value === 'alpha' || value === 'popular';
 }
 
 export function isSlug(value: string): boolean {

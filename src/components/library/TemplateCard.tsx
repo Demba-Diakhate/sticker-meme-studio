@@ -32,7 +32,10 @@ export function TemplateCard({ template }: { template: TemplateItem }) {
             </div>
           )}
           <span className="pointer-events-none absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/60 to-transparent p-3 pt-10 md:block">
-            <span className="inline-flex min-h-8 items-center rounded-md border border-white/40 px-3 text-sm font-medium text-white">
+            <span
+              data-testid="template-card-cta"
+              className="inline-flex min-h-8 items-center rounded-md border border-white/40 px-3 text-sm font-medium text-white"
+            >
               {messages['gallery.customize']}
             </span>
           </span>
