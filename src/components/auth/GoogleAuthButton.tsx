@@ -3,6 +3,7 @@
 import { useFormStatus } from 'react-dom';
 import { signInWithGoogle } from '@/features/auth/actions';
 import { Button } from '@/components/ui/Button';
+import { messages } from '@/config/messages.fr.ts';
 
 /** Bouton OAuth intégré au formulaire Auth existant : pas de formulaire imbriqué. */
 export function GoogleAuthButton() {
@@ -17,7 +18,7 @@ export function GoogleAuthButton() {
       fullWidth
       disabled={pending}
     >
-      {pending ? 'Redirection…' : 'Continuer avec Google'}
+      {pending ? messages['auth.googleRedirecting'] : messages['auth.google']}
     </Button>
   );
 }

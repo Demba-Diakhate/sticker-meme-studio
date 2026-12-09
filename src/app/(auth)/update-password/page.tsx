@@ -1,15 +1,16 @@
 import { UpdatePasswordForm } from '@/components/auth/UpdatePasswordForm';
 import { AuthShell } from '@/components/layout/AuthShell';
+import { messages } from '@/config/messages.fr.ts';
 
 export const metadata = {
-  title: 'Nouveau mot de passe',
+  title: messages['auth.update.title'],
 };
 
 export default function UpdatePasswordPage() {
   return (
     <AuthShell
-      title="Nouveau mot de passe"
-      description="Choisissez un nouveau mot de passe pour sécuriser votre compte."
+      title={messages['auth.update.title']}
+      description={messages['auth.update.description']}
     >
       <UpdatePasswordForm />
     </AuthShell>

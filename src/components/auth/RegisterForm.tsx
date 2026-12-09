@@ -3,8 +3,10 @@
 import { useActionState } from 'react';
 import { signUp } from '@/features/auth/actions';
 import type { AuthState } from '@/types/auth';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { messages } from '@/config/messages.fr.ts';
 import { GoogleAuthButton } from './GoogleAuthButton';
 
 const initialState: AuthState = {};
@@ -17,52 +19,44 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
       <input type="hidden" name="next" value={nextPath ?? '/dashboard'} />
 
       <Field
-        label="Nom affiché"
+        label={messages['auth.displayName']}
         name="displayName"
         autoComplete="nickname"
-        placeholder="Votre pseudo"
+        placeholder={messages['auth.displayNamePlaceholder']}
         required
         error={state.fieldErrors?.displayName?.[0]}
       />
       <Field
-        label="Adresse email"
+        label={messages['auth.email']}
         name="email"
         type="email"
         autoComplete="email"
-        placeholder="vous@exemple.com"
+        placeholder={messages['auth.emailPlaceholder']}
         required
         error={state.fieldErrors?.email?.[0]}
       />
       <Field
-        label="Mot de passe"
+        label={messages['auth.password']}
         name="password"
         type="password"
         autoComplete="new-password"
-        placeholder="8 caractères minimum, dont une lettre et un chiffre"
+        placeholder={messages['auth.passwordRulesPlaceholder']}
         required
         error={state.fieldErrors?.password?.[0]}
       />
 
-      {state.error ? (
-        <p role="alert" className="rounded-lg bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          {state.error}
-        </p>
-      ) : null}
+      {state.error ? <Alert variant="danger">{state.error}</Alert> : null}
 
-      {state.success ? (
-        <p role="status" className="rounded-lg bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-          {state.success}
-        </p>
-      ) : null}
+      {state.success ? <Alert variant="success">{state.success}</Alert> : null}
 
-      <Button type="submit" fullWidth disabled={pending}>
-        {pending ? 'Création…' : 'Créer mon compte'}
+      <Button type="submit" fullWidth disabled={pending} loading={pending}>
+        {pending ? messages['auth.register.submitting'] : messages['auth.register.submit']}
       </Button>
 
-      <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-slate-500">
-        <span className="h-px flex-1 bg-white/10" />
-        <span>ou</span>
-        <span className="h-px flex-1 bg-white/10" />
+      <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-muted">
+        <span className="h-px flex-1 bg-line" />
+        <span>{messages['auth.or']}</span>
+        <span className="h-px flex-1 bg-line" />
       </div>
 
       <GoogleAuthButton />
