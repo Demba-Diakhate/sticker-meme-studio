@@ -107,6 +107,10 @@ export function BottomSheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           ref={contentRef}
+          // Le focus du textarea caché de Fabric (clic canvas) ne doit pas
+          // fermer la feuille non modale : la fermeture au toucher extérieur
+          // est gérée par l’éditeur (§16.5).
+          onFocusOutside={(event) => event.preventDefault()}
           data-testid={dataTestId ?? 'bottom-sheet'}
           data-bottom-sheet="true"
           aria-modal="false"

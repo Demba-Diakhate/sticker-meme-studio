@@ -89,11 +89,10 @@ export function FormatShortcuts() {
     <>
       <ul className="flex snap-x snap-proximity gap-6 overflow-x-auto px-4 pb-2 sm:justify-center sm:px-0">
         {SHORTCUTS.map(({ id, label, icon: Icon, color }) => (
-          <li key={id} className="w-22 shrink-0 snap-start text-center sm:w-22">
+          <li key={id} data-testid={`home-format-${id}`} className="w-22 shrink-0 snap-start text-center sm:w-22">
             {id === 'custom' ? (
               <button
                 type="button"
-                data-testid={`home-format-${id}`}
                 onClick={() => setCustomOpen(true)}
                 className="flex w-full flex-col items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
@@ -107,7 +106,6 @@ export function FormatShortcuts() {
             ) : (
               <Link
                 href={`/editeur?format=${id}`}
-                data-testid={`home-format-${id}`}
                 className="flex w-full flex-col items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span

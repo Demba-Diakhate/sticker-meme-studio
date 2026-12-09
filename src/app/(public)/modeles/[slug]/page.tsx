@@ -64,14 +64,23 @@ export default async function TemplateDetailPage({ params }: Props) {
   }
   if (!template) notFound();
 
-  let similar: TemplateItem[] = listContentTemplates({
+  const sameCategory = listContentTemplates({
     type: template.type,
     category: template.categorySlug,
     q: null,
     sort: 'recent',
-  })
-    .filter((item) => item.slug !== template.slug)
-    .slice(0, 12);
+  }).filter((item) => item.slug !== template.slug);
+  // Compléter avec les autres modèles du même type pour toujours proposer
+  // au moins six suggestions (UI_SPEC §23).
+  const sameType = listContentTemplates({
+    type: template.type,
+    category: null,
+    q: null,
+    sort: 'recent',
+  }).filter(
+    (item) => item.slug !== template.slug && !sameCategory.some((entry) => entry.slug === item.slug),
+  );
+  let similar: TemplateItem[] = [...sameCategory, ...sameType].slice(0, 12);
   if (similar.length === 0) {
     try {
       const page = await listTemplatePage({
@@ -98,7 +107,7 @@ export default async function TemplateDetailPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-[1200px] px-4 pb-28 pt-6 sm:px-6 lg:pb-16">
-      <nav aria-label="Fil d’Ariane" className="text-sm text-muted">
+      <nav data-testid="breadcrumb" aria-label="Fil d’Ariane" className="text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-2">
           <li>
             <Link href="/modeles" className="hover:text-primary hover:underline">
@@ -175,7 +184,10 @@ export default async function TemplateDetailPage({ params }: Props) {
           </section>
         </section>
 
-        <section className="space-y-4 lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start">
+        <section
+          data-testid="template-info"
+          className="space-y-4 lg:sticky lg:top-[calc(var(--site-header-h)+24px)] lg:self-start"
+        >
           <TemplateDetailActions slug={template.slug} />
 
           <div className="hidden space-y-4 lg:block">
@@ -220,6 +232,7 @@ export default async function TemplateDetailPage({ params }: Props) {
 
           <Link
             href={`/signaler?modele=${encodeURIComponent(template.slug)}`}
+            data-testid="template-report"
             className="inline-flex min-h-11 items-center text-sm text-muted hover:text-danger hover:underline"
           >
             {messages['report.link']}
@@ -229,7 +242,11 @@ export default async function TemplateDetailPage({ params }: Props) {
       </div>
 
       {similar.length > 0 ? (
-        <section className="mt-12 space-y-4" aria-labelledby="similar-templates-title">
+        <section
+          data-testid="similar-templates"
+          className="mt-12 space-y-4"
+          aria-labelledby="similar-templates-title"
+        >
           <h2 id="similar-templates-title" className="text-2xl font-bold text-ink">
             {messages['template.similar']}
           </h2>

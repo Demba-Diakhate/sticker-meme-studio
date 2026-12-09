@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { CategoryChip } from './CategoryChip';
 import { EmptyState } from './EmptyState';
+import { GallerySearchInput } from './GallerySearchInput';
 import { TemplateCard } from './TemplateCard';
 import { message, messages } from '@/config/messages.fr.ts';
 import {
@@ -13,27 +15,19 @@ import {
   type CreationTypeFilter,
   type TemplateSort,
 } from '@/features/library/validation';
-import { cn } from '@/lib/utils/cn';
 
 function categoryLink(
   category: string | null,
-  query: { q: string | null; type: CreationTypeFilter; sort: TemplateSort },
+  query: { type: CreationTypeFilter; sort: TemplateSort },
   label: string,
   active: boolean
 ) {
   return (
-    <Link
-      href={`/modeles${buildTemplateQuery({ ...query, category })}`}
-      aria-current={active ? 'page' : undefined}
-      className={cn(
-        'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium',
-        active
-          ? 'border-primary bg-primary text-on-brand'
-          : 'border-line bg-surface text-ink hover:bg-surface-hover'
-      )}
-    >
-      {label}
-    </Link>
+    <CategoryChip
+      href={`/modeles${buildTemplateQuery({ q: null, ...query, category })}`}
+      label={label}
+      active={active}
+    />
   );
 }
 
@@ -78,7 +72,6 @@ export async function TemplateGallery({
   const loadError = false;
 
   const current = {
-    q: query.q,
     type: query.type,
     sort: query.sort,
   };
@@ -93,14 +86,7 @@ export async function TemplateGallery({
             <label htmlFor="gallery-search" className="sr-only">
               {messages['gallery.search']}
             </label>
-            <input
-              id="gallery-search"
-              name="q"
-              type="search"
-              defaultValue={query.q ?? ''}
-              placeholder={messages['gallery.search']}
-              className="h-11 min-w-0 flex-1 bg-transparent text-md text-ink outline-none placeholder:text-muted"
-            />
+            <GallerySearchInput defaultValue={query.q ?? ''} />
           </div>
           <div className="flex items-center gap-2 sm:ml-auto">
             <label htmlFor="gallery-sort" className="text-sm text-muted">
@@ -108,10 +94,12 @@ export async function TemplateGallery({
             </label>
             <select
               id="gallery-sort"
+              data-testid="gallery-sort"
               name="sort"
               defaultValue={query.sort}
               className="min-h-11 rounded-md border border-line bg-surface px-3 text-sm text-ink"
             >
+              <option value="popular">{messages['gallery.sort.popular']}</option>
               <option value="recent">{messages['gallery.sort.recent']}</option>
               <option value="alpha">{messages['gallery.sort.alpha']}</option>
             </select>
@@ -126,6 +114,7 @@ export async function TemplateGallery({
       </form>
 
       <nav
+        data-testid="category-bar"
         aria-label={messages['gallery.suggestions']}
         className="sticky top-[var(--site-header-h)] z-[var(--z-panel)] -mx-4 flex gap-2 overflow-x-auto border-b border-transparent bg-surface px-4 py-3 sm:mx-0 sm:rounded-lg sm:px-0"
       >

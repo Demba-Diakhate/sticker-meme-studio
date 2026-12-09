@@ -37,6 +37,7 @@ import type {
   EditorSnapshot,
   ExportImageOptions,
   GuideLine,
+  ImageAdjustments,
   ObjectBounds,
   ShadowValue,
   StyledTextPreset,
@@ -53,6 +54,7 @@ export type EditorTestObject = {
   top: number;
   width: number;
   height: number;
+  index: number;
   angle: number;
   opacity: number;
   locked: boolean;
@@ -60,6 +62,7 @@ export type EditorTestObject = {
   fontFamily?: string;
   fontSize?: number;
   fill?: string;
+  adjustments?: Record<string, number> | null;
   screenRect: { x: number; y: number; width: number; height: number };
 };
 
@@ -105,6 +108,7 @@ const INITIAL_SNAPSHOT: EditorSnapshot = {
   layers: [],
   guides: [],
   selectedBounds: null,
+  selectedAdjustments: null,
   selectedFontFamily: 'Arial',
   selectedFontWeight: 'normal',
   selectedFontStyle: 'normal',
@@ -435,6 +439,10 @@ export type EditorApi = {
   replaceSelectedImage: (file: File) => Promise<void>;
   deleteSelected: () => void;
   duplicateSelected: () => Promise<void>;
+  copySelected: () => Promise<void>;
+  cutSelected: () => Promise<void>;
+  pasteClipboard: () => Promise<void>;
+  applyImageAdjustments: (values: ImageAdjustments) => void;
   toggleLockSelected: () => void;
   selectLayer: (index: number) => void;
   toggleLayerVisibility: (index: number) => void;
@@ -524,6 +532,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
   const eraserRefreshRef = useRef(0);
   const displayScaleRef = useRef(1);
   const objectIdsRef = useRef(new WeakMap<FabricObject, string>());
+  const clipboardRef = useRef<FabricObject[]>([]);
   const objectIdCounterRef = useRef(0);
   const lastViewportRef = useRef({ width: 0, height: 0 });
   const composingRef = useRef(false);
@@ -626,6 +635,11 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     const selectedBounds: ObjectBounds | null = bounds
       ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }
       : null;
+    const rawAdjustments = (selected as { adjustments?: unknown } | undefined)?.adjustments;
+    const selectedAdjustments: ImageAdjustments | null =
+      rawAdjustments && typeof rawAdjustments === 'object' && !Array.isArray(rawAdjustments)
+        ? (rawAdjustments as ImageAdjustments)
+        : null;
     const format = EDITOR_FORMATS[mode].find(
       (item) => item.width === canvas.width && item.height === canvas.height
     );
@@ -663,6 +677,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
       eraserSize: eraserSettingsRef.current.size,
       guides: current.guides,
       selectedBounds,
+      selectedAdjustments,
       selectedFontFamily:
         typeof (selected as { fontFamily?: unknown } | undefined)?.fontFamily === 'string'
           ? String((selected as { fontFamily?: unknown }).fontFamily)
@@ -1306,9 +1321,10 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         return;
       }
 
+      // Import réduit à 60 % maximum de la page, centré (UI_SPEC §8.4).
       const scale = Math.min(
-        (canvas.width * 0.8) / image.width,
-        (canvas.height * 0.8) / image.height,
+        (canvas.width * 0.6) / image.width,
+        (canvas.height * 0.6) / image.height,
         1
       );
       image.set({
@@ -1446,7 +1462,94 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     canvas.discardActiveObject();
     canvas.requestRenderAll();
     commit();
+    // Toast « Annuler » de la coquille (UI_SPEC §13.2) : l’annulation passe
+    // par l’historique existant.
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('editor:deleted'));
+    }
   }, [commit, requireCanvas]);
+
+  const copySelected = useCallback(async () => {
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+    if (selected.length === 0) return;
+    clipboardRef.current = await Promise.all(selected.map((object) => object.clone()));
+  }, [requireCanvas]);
+
+  const cutSelected = useCallback(async () => {
+    const canvas = requireCanvas();
+    if (!canvas) return;
+    const selected = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
+    if (selected.length === 0) return;
+    clipboardRef.current = await Promise.all(selected.map((object) => object.clone()));
+    selected.forEach((object) => canvas.remove(object));
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    commit();
+  }, [commit, requireCanvas]);
+
+  const pasteClipboard = useCallback(async () => {
+    const canvas = requireCanvas();
+    const fabric = fabricRef.current;
+    if (!canvas || !fabric || clipboardRef.current.length === 0) return;
+    if (canvas.getObjects().length + clipboardRef.current.length > EDITOR_LIMITS.maxObjects) {
+      setError('Limite d’éléments atteinte.');
+      return;
+    }
+    const copies = await Promise.all(clipboardRef.current.map((object) => object.clone()));
+    copies.forEach((copy) => {
+      (copy as unknown as Record<string, unknown>).editorId = undefined;
+      copy.set({ left: (copy.left ?? 0) + 24, top: (copy.top ?? 0) + 24 });
+      canvas.add(copy);
+    });
+    if (copies.length === 1) {
+      canvas.setActiveObject(copies[0]);
+    } else if (copies.length > 1) {
+      canvas.setActiveObject(new fabric.ActiveSelection(copies, { canvas }));
+    }
+    canvas.requestRenderAll();
+    commit();
+  }, [commit, requireCanvas, setError]);
+
+  /** Applique les réglages du panneau « Modifier l’image » aux images sélectionnées. */
+  const applyImageAdjustments = useCallback(
+    (values: ImageAdjustments) => {
+      const canvas = requireCanvas();
+      const fabric = fabricRef.current;
+      if (!canvas || !fabric) return;
+      const targets = canvas
+        .getActiveObjects()
+        .filter((object) => !isOverlayObject(object) && isImageObject(object));
+      if (targets.length === 0) return;
+      const clamp = (value: number | undefined) =>
+        Math.max(-100, Math.min(100, Math.round(value ?? 0)));
+      const normalized: Required<ImageAdjustments> = {
+        brightness: clamp(values.brightness),
+        contrast: clamp(values.contrast),
+        saturation: clamp(values.saturation),
+        warmth: clamp(values.warmth),
+        blur: clamp(values.blur),
+      };
+      targets.forEach((object) => {
+        const filters = [
+          new fabric.filters.Brightness({ brightness: normalized.brightness / 100 }),
+          new fabric.filters.Contrast({ contrast: normalized.contrast / 100 }),
+          new fabric.filters.Saturation({ saturation: normalized.saturation / 100 }),
+          new fabric.filters.HueRotation({ rotation: normalized.warmth * 0.01 }),
+          new fabric.filters.Blur({ blur: Math.max(0, normalized.blur) / 100 }),
+        ];
+        object.set('filters', filters);
+        (object as unknown as Record<string, unknown>).adjustments = { ...normalized };
+        const image = object as unknown as { applyFilters?: () => void };
+        image.applyFilters?.();
+        object.set('dirty', true);
+      });
+      canvas.requestRenderAll();
+      commit();
+    },
+    [commit, requireCanvas]
+  );
 
   const duplicateSelected = useCallback(async () => {
     const canvas = requireCanvas();
@@ -2276,7 +2379,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     const objects = canvas
       .getObjects()
       .filter((object) => !isOverlayObject(object))
-      .map((object): EditorTestObject => {
+      .map((object, index): EditorTestObject => {
         let bounds = { left: object.left ?? 0, top: object.top ?? 0, width: 0, height: 0 };
         try {
           bounds = object.getBoundingRect();
@@ -2295,6 +2398,7 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
           top: object.top ?? 0,
           width: scaledWidth,
           height: scaledHeight,
+          index,
           angle: Number(object.angle ?? 0),
           opacity: Number(object.opacity ?? 1),
           locked: object.selectable === false,
@@ -2312,6 +2416,11 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
         const fontSize = (object as { fontSize?: unknown }).fontSize;
         if (typeof fontSize === 'number') entry.fontSize = fontSize;
         if (typeof object.fill === 'string') entry.fill = object.fill;
+        const rawAdjustments = (object as { adjustments?: unknown }).adjustments;
+        entry.adjustments =
+          rawAdjustments && typeof rawAdjustments === 'object' && !Array.isArray(rawAdjustments)
+            ? { ...(rawAdjustments as Record<string, number>) }
+            : null;
         return entry;
       });
     const activeObjects = canvas.getActiveObjects().filter((object) => !isOverlayObject(object));
@@ -2369,6 +2478,10 @@ export function useEditor({ mode }: { mode: EditorMode }): EditorApi {
     replaceSelectedImage,
     deleteSelected,
     duplicateSelected,
+    copySelected,
+    cutSelected,
+    pasteClipboard,
+    applyImageAdjustments,
     toggleLockSelected,
     selectLayer,
     toggleLayerVisibility,

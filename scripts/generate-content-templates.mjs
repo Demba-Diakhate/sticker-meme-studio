@@ -23,7 +23,10 @@ const ellipse = (cx, cy, rx, ry, fill, extra = '') =>
   `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
 const line = (x1, y1, x2, y2, stroke, width = 9, extra = '') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" ${extra}/>`;
-const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
+const path = (d, fill, extra = '') =>
+  // Évite les attributs dupliqués (fill déjà présent dans extra) : un SVG
+  // XML invalide ne se charge ni en <img> ni dans Fabric.
+  extra.includes('fill=') ? `<path d="${d}" ${extra}/>` : `<path d="${d}" fill="${fill}" ${extra}/>`;
 const poly = (points, fill, extra = '') => `<polygon points="${points}" fill="${fill}" ${extra}/>`;
 
 function starPoints(cx, cy, outer, inner, count = 5) {
@@ -173,7 +176,13 @@ function buildSvg(def) {
     type === 'sticker'
       ? ''
       : `<rect width="${width}" height="${height}" fill="${bg}"/>${circle(width * 0.12, height * 0.16, Math.min(width, height) * 0.05, '#FFFFFF', 'opacity="0.5"')}${circle(width * 0.88, height * 0.82, Math.min(width, height) * 0.04, '#FFFFFF', 'opacity="0.45"')}${circle(width * 0.82, height * 0.14, Math.min(width, height) * 0.025, '#FFFFFF', 'opacity="0.6"')}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">${background}<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(4)})">${MOTIFS[motif](palette, variant)}</g></svg>\n`;
+  const namedPalette = {
+    background: palette[0] ?? '',
+    main: palette[1] ?? '#263238',
+    second: palette[2] ?? '#90A4AE',
+    accent: palette[3] ?? '#F43F7A',
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">${background}<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(4)})">${MOTIFS[motif](namedPalette, variant)}</g></svg>\n`;
 }
 
 const templates = DEFS.map((def, index) => {
