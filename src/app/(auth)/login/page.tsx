@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { AuthShell } from '@/components/layout/AuthShell';
+import { Alert } from '@/components/ui/Alert';
+import { messages } from '@/config/messages.fr.ts';
 import { safeNextPath } from '@/lib/permissions/routes';
 
 type LoginPageProps = {
@@ -14,45 +16,48 @@ async function LoginFormWithParams({ searchParams }: LoginPageProps) {
   const nextPath = safeNextPath(requestedNext ?? null);
 
   return (
-    <>
+    <div className="space-y-5">
       {query.error === 'confirmation' ? (
-        <p role="alert" className="mb-5 rounded-lg bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          Le lien de confirmation est invalide ou a expiré. Demandez-en un nouveau.
-        </p>
+        <Alert variant="danger">{messages['auth.error.confirmation']}</Alert>
       ) : null}
       {query.error === 'oauth' ? (
-        <p role="alert" className="mb-5 rounded-lg bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          La connexion Google n’a pas abouti. Réessayez ou utilisez votre email et votre mot de passe.
-        </p>
+        <Alert variant="danger">{messages['auth.error.oauth']}</Alert>
       ) : null}
       <LoginForm nextPath={nextPath} />
-    </>
+    </div>
   );
 }
+
+const FOOTER_LINK =
+  'inline-flex min-h-11 items-center font-semibold text-primary hover:text-primary-hover hover:underline';
 
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <AuthShell
-      title="Connexion"
-      description="Retrouvez vos projets et continuez à créer vos memes et stickers."
+      title={messages['auth.login.title']}
+      description={messages['auth.login.description']}
       footer={
         <>
           <p>
-            Pas encore de compte ?{' '}
-            <Link href="/register" className="font-semibold text-violet-300 hover:text-violet-200">
-              Inscrivez-vous
+            {messages['auth.login.noAccount']}{' '}
+            <Link href="/register" className={FOOTER_LINK}>
+              {messages['auth.login.registerLink']}
             </Link>
           </p>
-          <p className="mt-2">
-            <Link href="/forgot-password" className="text-violet-300 hover:text-violet-200">
-              Mot de passe oublié ?
+          <p>
+            <Link href="/forgot-password" className={FOOTER_LINK}>
+              {messages['auth.login.forgotLink']}
             </Link>
           </p>
         </>
       }
     >
       <Suspense
-        fallback={<p role="status" className="text-sm text-slate-500">Chargement du formulaire…</p>}
+        fallback={
+          <p role="status" className="text-sm text-muted">
+            {messages['auth.login.loading']}
+          </p>
+        }
       >
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>

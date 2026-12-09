@@ -1,15 +1,20 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { messages, message, type MessageKey } from '@/config/messages.fr.ts';
 import { MODERATION_ACTIONS, type ModerationAction } from '@/features/moderation/validation';
 import type { ModerationStatus } from '@/types/database';
 
-const LABELS: Record<ModerationAction, string> = {
-  hide: 'Masquer',
-  remove: 'Retirer du contenu interdit',
-  restore: 'Restaurer',
+const SELECT_CLASS =
+  'min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-focus/30';
+
+const ACTION_LABEL_KEYS: Record<ModerationAction, MessageKey> = {
+  hide: 'admin.action.hide',
+  remove: 'admin.action.remove',
+  restore: 'admin.action.restore',
 };
 
 export function CreationModerationForm({
@@ -20,19 +25,21 @@ export function CreationModerationForm({
   status: ModerationStatus;
 }) {
   const router = useRouter();
+  const actionId = useId();
+  const reasonId = useId();
   const [action, setAction] = useState<ModerationAction>('hide');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [messageText, setMessageText] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !reason.trim()) return;
-    if (action === 'remove' && !window.confirm('Retirer définitivement cette création publique ?')) {
+    if (action === 'remove' && !window.confirm(messages['admin.moderation.confirmRemove'])) {
       return;
     }
     setBusy(true);
-    setMessage(null);
+    setMessageText(null);
     try {
       const response = await fetch(`/api/admin/creations/${encodeURIComponent(creationId)}/moderate`, {
         method: 'POST',
@@ -41,45 +48,66 @@ export function CreationModerationForm({
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setMessage(body?.error ?? 'Modération impossible.');
+        setMessageText(body?.error ?? messages['admin.moderation.impossible']);
         return;
       }
       setReason('');
       router.refresh();
     } catch {
-      setMessage('Modération impossible.');
+      setMessageText(messages['admin.moderation.impossible']);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-2">
-      <p className="text-xs text-slate-400">Statut actuel : {status}</p>
-      <select
-        value={action}
-        onChange={(event) => setAction(event.target.value as ModerationAction)}
-        className="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white"
-        aria-label="Action de modération"
-      >
-        {MODERATION_ACTIONS.map((value) => (
-          <option key={value} value={value}>
-            {LABELS[value]}
-          </option>
-        ))}
-      </select>
-      <input
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        maxLength={500}
-        required
-        placeholder="Raison de la modération (obligatoire)"
-        className="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white"
-      />
-      <Button type="submit" disabled={busy || !reason.trim()}>
-        {busy ? 'Enregistrement…' : 'Appliquer'}
-      </Button>
-      {message ? <p className="text-xs text-rose-200">{message}</p> : null}
+    <form onSubmit={(event) => void submit(event)}>
+      <fieldset className="space-y-3">
+        <legend className="sr-only">{messages['admin.moderation.actionLabel']}</legend>
+        <p className="text-sm font-medium text-muted">
+          {message('admin.moderation.currentStatus', { status })}
+        </p>
+        <div className="space-y-1">
+          <label htmlFor={actionId} className="block text-sm font-medium text-ink">
+            {messages['admin.moderation.actionLabel']}
+          </label>
+          <select
+            id={actionId}
+            value={action}
+            onChange={(event) => setAction(event.target.value as ModerationAction)}
+            className={SELECT_CLASS}
+            aria-label={messages['admin.moderation.actionLabel']}
+          >
+            {MODERATION_ACTIONS.map((value) => (
+              <option key={value} value={value}>
+                {messages[ACTION_LABEL_KEYS[value]]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={reasonId} className="sr-only">
+            {messages['admin.moderation.reasonPlaceholder']}
+          </label>
+          <input
+            id={reasonId}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            maxLength={500}
+            required
+            placeholder={messages['admin.moderation.reasonPlaceholder']}
+            className={SELECT_CLASS}
+          />
+        </div>
+        <Button type="submit" disabled={busy || !reason.trim()} loading={busy}>
+          {busy ? messages['admin.decision.saving'] : messages['admin.moderation.submit']}
+        </Button>
+        {messageText ? (
+          <Alert variant="danger" className="px-3 py-2 text-xs">
+            {messageText}
+          </Alert>
+        ) : null}
+      </fieldset>
     </form>
   );
 }

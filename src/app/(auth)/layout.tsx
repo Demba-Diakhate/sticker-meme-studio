@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-900">{children}</div>;
+  return (
+    <div className="min-h-dvh bg-gradient-to-b from-brand-50 via-app to-app text-ink">
+      {children}
+    </div>
+  );
 }
