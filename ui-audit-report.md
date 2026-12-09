@@ -1,7 +1,7 @@
 # Rapport d'audit UI
 
 - Site testé : https://sticker-meme-studio.vercel.app
-- Date : 2026-12-08T22:00:34.501Z
+- Date : 2026-12-09T00:51:32.219Z
 - **Réussis : 96 · Échecs : 0 · Total : 96**
 
 ## ✅ Réussis (96)
@@ -56,7 +56,7 @@
 - Viewport 667x375 (landscape) — [UI_SPEC 5-7, 16, 18, 19] dimensions des régions de l'éditeur
 - Viewport 667x375 (landscape) — [UI_SPEC 9.2] page entièrement visible, ajustée, avec les marges attendues
 - Viewport 667x375 (landscape) — [UI_SPEC 4] cibles tactiles ≥ 44×44
-- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 898)_
+- Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 25] chargement sans erreur, canvas prêt, page 1080×1080 blanche _(temps-de-chargement-ms: 1321)_
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 7-8] rail : 7 onglets, libellés, panneaux et champs de recherche
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.0] repli et dépli du panneau, recadrage de la page
 - Éditeur — fonctionnel (bureau 1440×900) — [UI_SPEC 8.3] panneau Texte : bouton, 12 styles de meme
